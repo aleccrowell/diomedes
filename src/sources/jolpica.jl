@@ -5,9 +5,14 @@ F1 race results from the Jolpica API (https://github.com/jolpica/jolpica-f1),
 the maintained successor to the Ergast API, with the same schema. Covers 1950
 to the present.
 
-Unauthenticated limits are 4 req/s burst and 500 req/hour sustained. A full
-history is roughly 300 paged requests; responses are cached, so this is a
-one-off cost. Pass `refresh=true` to re-fetch (e.g. the in-progress season).
+Unauthenticated limits are 4 req/s burst and 500 req/hour sustained; the default
+limiter keeps to one request per 0.3 s and 450 per rolling hour (#166). Results
+are 2–5 paged requests a season (about 300 for 1950–2024), but lap times
+(`fetch_laps`: the lap model, and the partial-distance race data via
+`cumulative_laps`) are 10–12 a race, about 6,700 for 1996–2026, so a cold fetch of
+everything takes ~15 hours at the hourly limit. Responses are cached (keyed by URL,
+so the cache directory can be copied from another machine), so it is a one-off cost. Pass `refresh=true` to
+re-fetch (e.g. the in-progress season).
 `suspended_ms` (red-flag suspension included in official times, see
 `suspension_ms`): races whose winner's average lap is anomalously slow against
 the fastest lap (`suspect_suspension`) have their lap times fetched and checked,
@@ -21,7 +26,7 @@ Base.@kwdef struct JolpicaF1 <: DataSource
     cache_dir::String = joinpath(default_cache_dir(), "jolpica")
     refresh::Bool = false
     include_indy500::Bool = false
-    limiter::RateLimiter = RateLimiter(0.3)
+    limiter::RateLimiter = RateLimiter(0.3; per_hour = 450)
 end
 
 const JOLPICA_PAGE = 100  # API maximum

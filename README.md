@@ -47,6 +47,9 @@ julia> gap_effects_table(chain, g).competitors             # negative = faster, 
 ```
 
 API responses are cached under `data/cache/` (override with `DIOMEDES_CACHE`).
+Jolpica allows 500 requests an hour and the client waits when that is spent: results
+are quick, but lap times (lap model, partial-distance data) take ~15 hours to fetch
+the first time. To set up another machine, copy `data/cache/` across instead.
 Full-history fits take from about an hour to most of a day on a Raspberry Pi 5;
 the scripts in `scripts/` run them as one process per chain with resumable
 checkpoints (see the manual's "Running long fits").
