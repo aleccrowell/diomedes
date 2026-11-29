@@ -89,6 +89,43 @@ function jolpica_fixture_cache()
 end
 
 @testset "Diomedes" begin
+    @testset "rate limiting and retries (#166)" begin
+        # a fake clock: nap advances it
+        clock = Ref(1000.0)
+        now() = clock[]
+        nap(d) = (clock[] += d; nothing)
+        rl = Diomedes.RateLimiter(0.3; per_hour = 3)
+        for _ in 1:3; Diomedes.wait!(rl; now, nap); end
+        @test clock[] ≈ 1000.6                                  # spaced by 0.3 s
+        Diomedes.wait!(rl; now, nap)                            # the hour's budget is spent: wait for the first to age out
+        @test clock[] ≈ 1000.0 + 3600 && length(rl.recent) == 3
+        rl0 = Diomedes.RateLimiter(0.3)                         # no hourly cap: spacing only
+        for _ in 1:10; Diomedes.wait!(rl0; now, nap); end
+        @test isempty(rl0.recent)
+        @test JolpicaF1().limiter.per_hour == 450
+        # 429: keeps waiting (Retry-After honoured) instead of giving up after a few tries
+        R = Diomedes.HTTP.Response
+        dir = mktempdir()
+        n = Ref(0)
+        get429(u; kw...) = (n[] += 1; n[] <= 8 ? R(429, ["Retry-After" => "300"]) : R(200, "ok"))
+        t0 = clock[]
+        body = Diomedes.cached_get("https://example.org/a"; cache_dir = dir, limiter = Diomedes.RateLimiter(0.0),
+                                   get = get429, nap)
+        @test body == "ok" && n[] == 9 && clock[] - t0 ≈ 8 * 300
+        @test Diomedes.cached_get("https://example.org/a"; cache_dir = dir, limiter = Diomedes.RateLimiter(0.0),
+                                  get = (u; kw...) -> error("not fetched again"), nap) == "ok"            # cached
+        # but not forever: max_wait bounds the total
+        @test_throws ErrorException Diomedes.cached_get("https://example.org/b"; cache_dir = dir, limiter = Diomedes.RateLimiter(0.0),
+                                                        get = (u; kw...) -> R(429),
+                                                        nap, max_wait = 100)
+        # 5xx: max_retries attempts
+        m = Ref(0)
+        @test_throws ErrorException Diomedes.cached_get("https://example.org/c"; cache_dir = dir, limiter = Diomedes.RateLimiter(0.0),
+                                                        get = (u; kw...) -> (m[] += 1; R(503)),
+                                                        nap, max_retries = 3)
+        @test m[] == 3
+    end
+
     @testset "schema" begin
         @test validate_results(empty_results()) isa DataFrame
         @test_throws ArgumentError validate_results(select(empty_results(), Not(:machine_id)))

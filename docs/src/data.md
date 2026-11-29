@@ -58,6 +58,15 @@ HTTP sources cache every response on disk under `data/cache/` (or
 `DIOMEDES_CACHE`), keyed by URL, and back off on HTTP 429 and 5xx responses. Pass
 `refresh = true` to a source to re-fetch, for example for a season still in progress.
 
+Jolpica allows 4 requests a second in bursts and 500 an hour. [`JolpicaF1`](@ref)
+keeps to one request per 0.3 s and 450 per rolling hour, waiting when the hour's
+budget is spent; on HTTP 429 it waits out `Retry-After` for up to about an hour.
+Results are cheap (about 300 requests for 1950–2024), but lap times are about 11
+requests a race (about 6,700 for 1996–2026, used by the lap model and the
+partial-distance race data), so a cold fetch of everything takes around 15 hours.
+Because the cache is keyed by URL it is portable: copy `data/cache/` from a machine
+that has it, or point `DIOMEDES_CACHE` at a shared copy, to skip the fetch.
+
 ## Adding a series
 
 1. Define a subtype of [`DataSource`](@ref).
