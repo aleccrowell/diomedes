@@ -591,13 +591,31 @@ end
 function lap_h(a, b, β, sl, dv, η, td, tm, fage, cx, xr, ηt, φ, cv, wv, rwk::RaceWalk, ctx, cond, d::LapData)
     T = promote_type(eltype(a), eltype(b), eltype(β), eltype(sl), eltype(dv), eltype(η), eltype(td), eltype(tm),
                      eltype(fage), eltype(cx), eltype(xr), eltype(ηt), eltype(φ), eltype(cv), eltype(wv))
-    rw = !isempty(rwk.lap)
     h = Vector{T}(undef, length(d.y))
-    hbar = zeros(T, length(d.races))
-    nm, nc = length(d.machines), length(d.competitors)
     ncv = cond.on ? (ctx.short ? last(COND_KAPPA) : COND_RAIN) : 0   # = length(cond_names(ctx.short)), without allocating
     rdm = cond.on ? race_age_means(cond, d) : Float64[]             # `racedegc`: each race's mean age, else zeros
-    for j in eachindex(d.y)
+    args = (a, b, β, sl, dv, η, td, tm, fage, cx, xr, ηt, φ, cv, wv, rwk, ctx, cond, d, ncv, rdm)
+    rs = lap_chunks(length(d.y))
+    if length(rs) == 1
+        hbar = zeros(T, length(d.races))
+        _lap_h_rows!(h, hbar, first(rs), args...)
+    else                    # within-chain threads (#168): each chunk its own race sums
+        hbs = [zeros(T, length(d.races)) for _ in rs]
+        Threads.@threads :static for ci in eachindex(rs)
+            _lap_h_rows!(h, hbs[ci], rs[ci], args...)
+        end
+        hbar = reduce(+, hbs)
+    end
+    hbar ./= d.race_n
+    return h, hbar
+end
+
+function _lap_h_rows!(h, hbar, js, a, b, β, sl, dv, η, td, tm, fage, cx, xr, ηt, φ, cv, wv, rwk::RaceWalk, ctx, cond,
+                      d::LapData, ncv, rdm)
+    T = eltype(h)
+    rw = !isempty(rwk.lap)
+    nm, nc = length(d.machines), length(d.competitors)
+    for j in js
         st = lap_age(cond, d, j) / 10          # the true tyre age with `tyreage` (#124), else the stint age
         h[j] = a[d.comp[j]] + sl[d.comp[j]] * d.agec[j] + b[d.mach[j]] + dv[d.mach[j]] * d.posc[j] +
                η[1] * d.lead[j] + β[2d.era[j] - 1] * st + β[2d.era[j]] * st^2 +
@@ -621,18 +639,49 @@ function lap_h(a, b, β, sl, dv, η, td, tm, fage, cx, xr, ηt, φ, cv, wv, rwk:
         end
         hbar[d.race[j]] += h[j]
     end
-    hbar ./= d.race_n
-    return h, hbar
+    return nothing
 end
+
+"""
+    lap_chunks(N) -> Vector{UnitRange{Int}}
+
+The rows 1:N split for within-chain threads (#168): one range per thread, or one range
+(the serial path, bit-identical to the unthreaded code) with one thread, with
+`LAP_THREADS[] = 1`, or for fewer than `LAP_THREAD_MIN` rows. With more threads the
+gradient sums are taken per chunk and added, so they agree with one thread to rounding.
+"""
+function lap_chunks(N::Int)
+    nt = LAP_THREADS[] > 0 ? min(LAP_THREADS[], Threads.nthreads()) : Threads.nthreads()
+    (nt <= 1 || N < LAP_THREAD_MIN[]) && return [1:N]
+    b = round.(Int, range(0, N; length = nt + 1))
+    return [(b[k] + 1):b[k + 1] for k in 1:nt]
+end
+"Threads per lap-likelihood loop: 0 for all of Julia's threads (`--threads`), 1 for the serial path (#168)."
+const LAP_THREADS = Ref(0)
+"Fewest rows worth splitting across threads (#168)."
+const LAP_THREAD_MIN = Ref(2000)
 
 # The clean laps' per-lap mean gradients gμ (and the race intercepts' gγ) taken back to the terms
 # of h (drivers, cars, slopes, tyres, conditions, …), added into the arrays of `G`. h enters every
 # lap of its race through the race mean: dμ_k/dh_j = [k = j] - 1/n_race. Shared by `lap_loglik`'s
 # rule and `lap_f01`'s (#128).
 function _lap_h_pullback!(G, gμ, gγ, rw::Bool, rwk::RaceWalk, ctx, cond, d::LapData, ncvg, rdmg)
+    rs = lap_chunks(length(d.y))
+    if length(rs) == 1
+        _lap_h_pullback_rows!(G, first(rs), gμ, gγ, rw, rwk, ctx, cond, d, ncvg, rdmg)
+    else                    # within-chain threads (#168): each chunk its own gradient arrays, then added
+        Gs = [map(zero, G) for _ in rs]
+        Threads.@threads :static for ci in eachindex(rs)
+            _lap_h_pullback_rows!(Gs[ci], rs[ci], gμ, gγ, rw, rwk, ctx, cond, d, ncvg, rdmg)
+        end
+        for Gc in Gs, (x, y) in zip(G, Gc); x .+= y; end
+    end
+    return G
+end
+
+function _lap_h_pullback_rows!(G, js, gμ, gγ, rw::Bool, rwk::RaceWalk, ctx, cond, d::LapData, ncvg, rdmg)
     nm, nc = length(d.machines), length(d.competitors)
-    N = length(d.y)
-    for j in 1:N
+    for j in js
         gh = gμ[j] - gγ[d.race[j]] / d.race_n[d.race[j]]
         st = lap_age(cond, d, j) / 10
         G.ga[d.comp[j]] += gh; G.gb[d.mach[j]] += gh
@@ -665,7 +714,7 @@ function _lap_h_pullback!(G, gμ, gγ, rw::Bool, rwk::RaceWalk, ctx, cond, d::La
             end
         end
     end
-    return G
+    return nothing
 end
 
 # One clean lap's shortfall-branch derivatives scattered into the gradients: pμ, pπ and pλ are
@@ -691,6 +740,118 @@ end
     return nothing
 end
 
+# The clean laps' main pass over the rows `js` (see `_lap_vg`), accumulating into `g` (the gradient
+# arrays, as `_short_scatter!` takes them) and `S` (∂σ, ∂ρ, ∂λ2, the log density); per-lap outputs
+# (gμ, and with the incident term V1, P, Qm) are written at their own rows, so chunks can run on
+# their own threads (#168)
+function _lap_pass!(g, S, js, h, hbar, γ, δ, σ, πr, λr, πd, ρ, λ2, sh, κ, cv, I, V1, P, Qm, Lr, lqr, noπd, ρd, lρd, lρ,
+                    big, cshort, κπ, κλ, ctx, cond, d::LapData)
+    inc = I !== nothing
+    nc, nm = length(d.competitors), length(d.machines)
+    gπr, gπd, gμ, gγ, gδ, gλr = g.gπr, g.gπd, g.gμ, g.gγ, g.gδ, g.gλr
+    # a driver's laps in a race are consecutive, so their π is computed once (afresh in each chunk)
+    rc_last, q, lq = (0, 0), 0.0, (0.0, 0.0)
+    λl, xb, λb = 0.0, 0.0, 0.0
+    for j in js
+        r, y, c = d.race[j], d.y[j], d.comp[j]
+        μ = γ[r] + δ[r] * d.fracc[j] + h[j] - hbar[r]
+        if ctx.short        # driver and car-season shortfall offsets, μ the mean pace (#113; see lap_loglik)
+            m = d.mach[j]
+            if (r, c) != rc_last                    # a driver's laps in a race: consecutive, one machine
+                xb = Lr[r] + (big ? 0.0 : πd[c]) + sh[c] + sh[nc + m]
+                λb = λr[r] * exp(sh[nc + nm + c] + sh[2nc + nm + m])
+                rc_last = (r, c)
+            end
+            f = ctx.fpace ? ctx.fp[j] : 0.0         # the field pace on the shortfall, per lap
+            cq, cλ = cshort ? cond_short(cv, cond, j) : (0.0, 0.0)   # wet tyres and rain on the shortfall (#116)
+            x = xb + κπ * f + cq
+            q = logistic(x)
+            lq = (-log1pexp(x), x - log1pexp(x))
+            λl = λb * exp(κλ * f + cλ)
+            qb = logistic(xb)
+            e = μ - qb * λb                         # the edge from the base shortfall (see lap_loglik)
+            if big
+                ρl, lρl = noπd ? (ρ, lρ) : (ρd[c], lρd[c])
+                v, pμ, pσ, pπ, pλ, pρ, pλ2 = pacebig_row_vg(y, 0.0, 0.0, false, e, σ, q, λl, ρl, λ2, lq, lρl)
+                S[3] += pλ2
+                if noπd
+                    S[2] += pρ
+                else
+                    w = pρ * ρl * (1 - ρl)
+                    S[2] += w / (ρ * (1 - ρ)); gπd[c] += w
+                end
+            elseif inc                              # log f₀ and the incident's log f₁, one EMG of the lap's loss for both
+                r0, r1 = paceloss_inc_row_vg(y, e, σ, q, λl, I.λI1[r], I.λI2[r], I.ρI, lq)
+                v, pμ, pσ, pπ, pλ = r0
+            else
+                v, pμ, pσ, pπ, pλ = paceloss_row_vg(y, e, σ, q, λl, lq)
+            end
+            S[4] += v
+            if inc                                  # scattered after the pass
+                v1, p1μ, p1σ, p1q, p1λ, p1I1, p1I2, p1ρ = r1
+                V1[j] = v1 - v
+                P[1, j] = pμ; P[2, j] = pσ; P[3, j] = pπ; P[4, j] = pλ
+                P[5, j] = p1μ; P[6, j] = p1σ; P[7, j] = p1q; P[8, j] = p1λ
+                P[9, j] = p1I1; P[10, j] = p1I2; P[11, j] = p1ρ
+                Qm[1, j] = q; Qm[2, j] = λl; Qm[3, j] = qb; Qm[4, j] = λb
+                continue
+            end
+            _short_scatter!(g, j, r, c, m, nc, nm, pμ, pπ, pλ, q, λl, qb, λb, f, big, cshort, πr, λr, ctx, cond, d)
+            S[1] += pσ
+            continue
+        end
+        if noπd || big
+            q, lq = πr[r], lqr[r]
+        elseif (r, c) != rc_last
+            x = Lr[r] + πd[c]
+            q = logistic(x)
+            lq = (-log1pexp(x), x - log1pexp(x))
+            rc_last = (r, c)
+        end
+        if big
+            ρl, lρl = noπd ? (ρ, lρ) : (ρd[c], lρd[c])
+            v, pμ, pσ, pπ, pλ, pρ, pλ2 = pacebig_row_vg(y, 0.0, 0.0, false, μ, σ, q, λr[r], ρl, λ2, lq, lρl)
+            S[3] += pλ2
+            if noπd
+                S[2] += pρ
+            else
+                w = pρ * ρl * (1 - ρl)               # ∂ℓ/∂(logit of the lap's big-loss share)
+                S[2] += w / (ρ * (1 - ρ)); gπd[c] += w
+            end
+            gπr[r] += pπ
+        else
+            v, pμ, pσ, pπ, pλ = paceloss_row_vg(y, μ, σ, q, λr[r], lq)
+            w = pπ * q * (1 - q)                     # ∂ℓ/∂(logit of the lap's π)
+            gπr[r] += w / (πr[r] * (1 - πr[r])); gπd[c] += w
+        end
+        S[4] += v
+        gμ[j] = pμ
+        gγ[r] += pμ; gδ[r] += pμ * d.fracc[j]
+        S[1] += pσ; gλr[r] += pλ
+    end
+    return nothing
+end
+
+# The incident term's scatter over the rows `js` (see `_lap_vg`): each lap's f₀ and f₁ partials
+# weighted by its posterior incident share, into `g`, gλI1, gλI2 and S (∂σ, ∂ρI)
+function _inc_scatter!(g, gλI1, gλI2, S, js, V1, P, Qm, R, lπ, lD, πr, λr, cshort, ctx, cond, d::LapData)
+    nc, nm = length(d.competitors), length(d.machines)
+    for j in js
+        r, c, m, k = d.race[j], d.comp[j], d.mach[j], R.gc[j]
+        w1 = exp(lπ[k] + V1[j] - log(R.n[k]) - lD[k])
+        w0 = 1 - w1
+        pμ = w0 * P[1, j] + w1 * P[5, j]
+        S[1] += w0 * P[2, j] + w1 * P[6, j]
+        pπ = w0 * P[3, j] + w1 * P[7, j]
+        pλ = w0 * P[4, j] + w1 * P[8, j]
+        gλI1[r] += w1 * P[9, j]; gλI2[r] += w1 * P[10, j]; S[2] += w1 * P[11, j]
+        f = ctx.fpace ? ctx.fp[j] : 0.0
+        _short_scatter!(g, j, r, c, m, nc, nm, pμ, pπ, pλ, Qm[1, j], Qm[2, j], Qm[3, j], Qm[4, j], f, false, cshort,
+                        πr, λr, ctx, cond, d)
+    end
+    return nothing
+end
+
 # `lap_loglik`'s value and gradients, and with an incident term `I` (`lap_loglik_inc`, #128) the
 # clean laps' share of it: each lap's log f₁ is taken in the same pass as its log f₀, and its
 # gradients are scattered after the pass, weighted by the lap's posterior incident share.
@@ -713,7 +874,6 @@ function _lap_vg(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λ
     gη, gtd, gtm = zeros(length(η)), zeros(length(td)), zeros(length(tm))
     gfage, gcx = zeros(length(fage)), zeros(length(cx))
     nm = length(d.machines)
-    gσ, gρ, gλ2, val = 0.0, 0.0, 0.0, 0.0
     big = !iszero(ρ)
     lρ = big ? (log1p(-ρ), log(ρ)) : (0.0, 0.0)
     gπr, gλr, gπd = zeros(length(πr)), zeros(length(λr)), zeros(length(πd))
@@ -732,86 +892,25 @@ function _lap_vg(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λ
     # with big losses the drivers' offsets are on the big-loss share (#108), once per driver
     ρd = big && !noπd ? [logistic(logit(ρ) + o) for o in πd] : Float64[]
     lρd = big && !noπd ? [(log1p(-p), log(p)) for p in ρd] : Tuple{Float64,Float64}[]
-    # without: on π; a driver's laps in a race are consecutive, so their π is computed once
-    rc_last, q, lq = (0, 0), 0.0, (0.0, 0.0)
-    λl, xb, λb = 0.0, 0.0, 0.0
-    for j in 1:N
-        r, y, c = d.race[j], d.y[j], d.comp[j]
-        μ = γ[r] + δ[r] * d.fracc[j] + h[j] - hbar[r]
-        if ctx.short        # driver and car-season shortfall offsets, μ the mean pace (#113; see lap_loglik)
-            m = d.mach[j]
-            if (r, c) != rc_last                    # a driver's laps in a race: consecutive, one machine
-                xb = Lr[r] + (big ? 0.0 : πd[c]) + sh[c] + sh[nc + m]
-                λb = λr[r] * exp(sh[nc + nm + c] + sh[2nc + nm + m])
-                rc_last = (r, c)
-            end
-            f = ctx.fpace ? ctx.fp[j] : 0.0         # the field pace on the shortfall, per lap
-            cq, cλ = cshort ? cond_short(cv, cond, j) : (0.0, 0.0)   # wet tyres and rain on the shortfall (#116)
-            x = xb + κπ * f + cq
-            q = logistic(x)
-            lq = (-log1pexp(x), x - log1pexp(x))
-            λl = λb * exp(κλ * f + cλ)
-            qb = logistic(xb)
-            e = μ - qb * λb                         # the edge from the base shortfall (see lap_loglik)
-            if big
-                ρl, lρl = noπd ? (ρ, lρ) : (ρd[c], lρd[c])
-                v, pμ, pσ, pπ, pλ, pρ, pλ2 = pacebig_row_vg(y, 0.0, 0.0, false, e, σ, q, λl, ρl, λ2, lq, lρl)
-                gλ2 += pλ2
-                if noπd
-                    gρ += pρ
-                else
-                    w = pρ * ρl * (1 - ρl)
-                    gρ += w / (ρ * (1 - ρ)); gπd[c] += w
-                end
-            elseif inc                              # log f₀ and the incident's log f₁, one EMG of the lap's loss for both
-                r0, r1 = paceloss_inc_row_vg(y, e, σ, q, λl, I.λI1[r], I.λI2[r], I.ρI, lq)
-                v, pμ, pσ, pπ, pλ = r0
-            else
-                v, pμ, pσ, pπ, pλ = paceloss_row_vg(y, e, σ, q, λl, lq)
-            end
-            val += v
-            if inc                                  # scattered after the pass
-                v1, p1μ, p1σ, p1q, p1λ, p1I1, p1I2, p1ρ = r1
-                V1[j] = v1 - v
-                P[1, j] = pμ; P[2, j] = pσ; P[3, j] = pπ; P[4, j] = pλ
-                P[5, j] = p1μ; P[6, j] = p1σ; P[7, j] = p1q; P[8, j] = p1λ
-                P[9, j] = p1I1; P[10, j] = p1I2; P[11, j] = p1ρ
-                Qm[1, j] = q; Qm[2, j] = λl; Qm[3, j] = qb; Qm[4, j] = λb
-                continue
-            end
-            _short_scatter!(gsc, j, r, c, m, nc, nm, pμ, pπ, pλ, q, λl, qb, λb, f, big, cshort, πr, λr, ctx, cond, d)
-            gσ += pσ
-            continue
+    V1o, Po, Qmo = inc ? (V1, P, Qm) : (Float64[], zeros(0, 0), zeros(0, 0))
+    pargs = (h, hbar, γ, δ, σ, πr, λr, πd, ρ, λ2, sh, κ, cv, I, V1o, Po, Qmo, Lr, lqr, noπd, ρd, lρd, lρ, big, cshort, κπ, κλ,
+             ctx, cond, d)
+    S = zeros(4)
+    rs = lap_chunks(N)
+    if length(rs) == 1
+        _lap_pass!(gsc, S, first(rs), pargs...)
+    else                    # within-chain threads (#168): each chunk its own sums (gμ and the per-lap arrays are by row)
+        gs = [map(x -> x === gμ ? gμ : zero(x), gsc) for _ in rs]
+        Ss = [zeros(4) for _ in rs]
+        Threads.@threads :static for ci in eachindex(rs)
+            _lap_pass!(gs[ci], Ss[ci], rs[ci], pargs...)
         end
-        if noπd || big
-            q, lq = πr[r], lqr[r]
-        elseif (r, c) != rc_last
-            x = Lr[r] + πd[c]
-            q = logistic(x)
-            lq = (-log1pexp(x), x - log1pexp(x))
-            rc_last = (r, c)
+        for (gc, Sc) in zip(gs, Ss)
+            for (x, y) in zip(gsc, gc); x === y || (x .+= y); end
+            S .+= Sc
         end
-        if big
-            ρl, lρl = noπd ? (ρ, lρ) : (ρd[c], lρd[c])
-            v, pμ, pσ, pπ, pλ, pρ, pλ2 = pacebig_row_vg(y, 0.0, 0.0, false, μ, σ, q, λr[r], ρl, λ2, lq, lρl)
-            gλ2 += pλ2
-            if noπd
-                gρ += pρ
-            else
-                w = pρ * ρl * (1 - ρl)               # ∂ℓ/∂(logit of the lap's big-loss share)
-                gρ += w / (ρ * (1 - ρ)); gπd[c] += w
-            end
-            gπr[r] += pπ
-        else
-            v, pμ, pσ, pπ, pλ = paceloss_row_vg(y, μ, σ, q, λr[r], lq)
-            w = pπ * q * (1 - q)                     # ∂ℓ/∂(logit of the lap's π)
-            gπr[r] += w / (πr[r] * (1 - πr[r])); gπd[c] += w
-        end
-        val += v
-        gμ[j] = pμ
-        gγ[r] += pμ; gδ[r] += pμ * d.fracc[j]
-        gσ += pσ; gλr[r] += pλ
     end
+    gσ, gρ, gλ2, val = S
     gI = nothing
     if inc
         # the driver-races: log D_g = log((1 - π_g) + π_g·M_g), M_g the mean of f₁/f₀ over the group's
@@ -828,20 +927,23 @@ function _lap_vg(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λ
         val += sum(lD)
         gso = [isfinite(I.so[k]) ? exp(lπ[k] + I.so[k] - log(R.n[k]) - lD[k]) : 0.0 for k in 1:ng]
         gπg = [expm1(lme[k]) * exp(-lD[k]) for k in 1:ng]
-        gλI1, gλI2, gρI = zeros(length(I.λI1)), zeros(length(I.λI2)), 0.0
-        for j in 1:N
-            r, c, m, k = d.race[j], d.comp[j], d.mach[j], R.gc[j]
-            w1 = exp(lπ[k] + V1[j] - log(R.n[k]) - lD[k])
-            w0 = 1 - w1
-            pμ = w0 * P[1, j] + w1 * P[5, j]
-            gσ += w0 * P[2, j] + w1 * P[6, j]
-            pπ = w0 * P[3, j] + w1 * P[7, j]
-            pλ = w0 * P[4, j] + w1 * P[8, j]
-            gλI1[r] += w1 * P[9, j]; gλI2[r] += w1 * P[10, j]; gρI += w1 * P[11, j]
-            f = ctx.fpace ? ctx.fp[j] : 0.0
-            _short_scatter!(gsc, j, r, c, m, nc, nm, pμ, pπ, pλ, Qm[1, j], Qm[2, j], Qm[3, j], Qm[4, j], f, false, cshort,
-                            πr, λr, ctx, cond, d)
+        gλI1, gλI2 = zeros(length(I.λI1)), zeros(length(I.λI2))
+        S2 = [gσ, 0.0]                      # ∂σ (continuing the main pass's sum, as the serial code did), ∂ρI
+        iargs = (V1, P, Qm, R, lπ, lD, πr, λr, cshort, ctx, cond, d)
+        if length(rs) == 1
+            _inc_scatter!(gsc, gλI1, gλI2, S2, first(rs), iargs...)
+        else
+            gs = [map(x -> x === gμ ? gμ : zero(x), gsc) for _ in rs]
+            g1s, g2s, S2s = [zero(gλI1) for _ in rs], [zero(gλI2) for _ in rs], [zeros(2) for _ in rs]
+            Threads.@threads :static for ci in eachindex(rs)
+                _inc_scatter!(gs[ci], g1s[ci], g2s[ci], S2s[ci], rs[ci], iargs...)
+            end
+            for ci in eachindex(rs)
+                for (x, y) in zip(gsc, gs[ci]); x === y || (x .+= y); end
+                gλI1 .+= g1s[ci]; gλI2 .+= g2s[ci]; S2 .+= S2s[ci]
+            end
         end
+        gσ, gρI = S2
         gI = (gλI1, gλI2, gρI, gso, gπg)
     end
     G = (; ga, gb, gsl, gdv, gβ, gη, gtd, gtm, gfage, gcx, gxr, gηt, gφ, gcv, gwv)
