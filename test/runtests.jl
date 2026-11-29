@@ -1622,7 +1622,8 @@ end
         @test sum(cr2.agec[cr2.comp .== b]) + nlr * mean(lm2.args.d.agec[d.comp .== bl]) ≈ 0 atol = 1e-9
         @test g.age_years[lapage] == d.age_years
 
-        jm = joint_effects(rm, lm, jd)
+        # dev = :both (#128's first fit): a deviation in each part
+        jm = joint_effects(rm, lm, jd; dev = :both)
         vns = string.(collect(keys(Turing.DynamicPPL.VarInfo(jm))))
         @test all(in(vns), ["σ_a", "a", "τ_l", "τ_age", "e_age", "τ_slope", "u_slope", "race.σ", "lap.σ"])
         @test !any(in(vns), ["race.σ_comp", "race.z_comp", "race.τ_slope", "race.u_slope", "race.τ_age", "race.e_age",
@@ -1681,7 +1682,7 @@ end
         rdraw = merge(θr, (; σ_comp = 0.5, z_comp = randn(rng, nr), τ_age = 0.1, e_age = randn(rng, na - 1), τ_slope = 0.4,
                              u_slope = randn(rng, nr)))
         ldraw = merge(θl, (; σ_comp = 0.3, a_comp = 0.2 .* randn(rng, nl), τ_slope = 0.2, u_slope = randn(rng, nl)))
-        p = Diomedes.joint_init_values(rdraw, ldraw, jd)
+        p = Diomedes.joint_init_values(rdraw, ldraw, jd; dev = :both)
         @test p.σ_a == 0.5 && all(iszero, p.δ_r) && p.τ_age == 0.1 && p.e_age == rdraw.e_age && p.τ_slope == 0.4
         @test !any(haskey(p.race, k) for k in (:z_comp, :τ_slope, :u_slope, :τ_age, :e_age))
         @test !any(haskey(p.lap, k) for k in (:a_comp, :τ_slope, :u_slope))
@@ -1691,8 +1692,39 @@ end
         alj = aj[jd.lap_idx] .+ jd.Pl * p.δ_l
         @test alj .- mean(alj) ≈ ldraw.a_comp .- mean(ldraw.a_comp)
         ch = Turing.sample(Xoshiro(1), jm, Turing.NUTS(20, 0.8; adtype = Diomedes.gap_sampler().adtype), 10;
-                           progress = false, initial_params = joint_init(rdraw, ldraw, jd))
+                           progress = false, initial_params = joint_init(rdraw, ldraw, jd; dev = :both))
         @test size(ch[:τ_l]) == (10, 1) && all(isfinite, Array(ch[:τ_l]))
+        # dev = :lap (the default): a driver in both has a = their race effect and a lap deviation only
+        jl = joint_effects(rm, lm, jd)
+        vnl = string.(collect(keys(Turing.DynamicPPL.VarInfo(jl))))
+        @test all(in(vnl), ["σ_a", "a", "τ_l", "δ_l"]) && !any(in(vnl), ["τ_r", "δ_r"])
+        θl2 = (; (k => v for (k, v) in pairs(θj) if k ∉ (:τ_r, :δ_r))...)
+        lp_l = lp_shared - logpdf(H(0.5), θj.τ_r) - sum(logpdf.(Normal(0, θj.τ_r), θj.δ_r))
+        @test logjoint(jl, (; θl2..., race = θr, lap = θl)) ≈
+              lp_l + logjoint(Diomedes.race_given(rm2, a[jd.race_idx], fage, jd.Sr * sl), θr) +
+              logjoint(Diomedes.lap_given(lm2, al, jd.Sl * sl, fage[lapage]), θl)
+        rdl = LDF(jl, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = Diomedes.gap_sampler().adtype)
+        fdl = LDF(jl, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = AutoForwardDiff())
+        let x = 0.3 .* randn(rng, LDP.dimension(rdl))
+            @test LDP.logdensity_and_gradient(rdl, x)[2] ≈ LDP.logdensity_and_gradient(fdl, x)[2]
+        end
+        pl = Diomedes.joint_init_values(rdraw, ldraw, jd)
+        @test !haskey(pl, :τ_r) && !haskey(pl, :δ_r) && pl.a == p.a && pl.δ_l == p.δ_l
+        @test_throws ArgumentError joint_effects(rm, lm, jd; dev = :race)
+        # restarting a dev = :lap fit from a dev = :both draw: each driver in both keeps both effects
+        let dr = (; θj..., Symbol("race.σ") => 0.3, Symbol("lap.σ") => 0.5)
+            v = Diomedes.joint_restart_values(dr, jd)
+            @test !haskey(v, :τ_r) && !haskey(v, :δ_r) && v.race.σ == 0.3 && v.lap.σ == 0.5 && v.τ_l == θj.τ_l
+            @test v.a[jd.race_idx] ≈ ar                                      # the race effects
+            @test v.a[jd.lap_idx] .+ jd.Pl * v.δ_l ≈ al                      # the lap effects
+            @test v.a[setdiff(eachindex(v.a), jd.both)] == θj.a[setdiff(eachindex(v.a), jd.both)]
+        end
+        # the metric from a dev = :both fit, matched by name (τ_r, δ_r dropped)
+        let (jr2, n2) = Diomedes.varranges(jl), (jo2, no2) = Diomedes.varranges(jm)
+            Mm = Diomedes.joint_metric_from(jl, jm, collect(1.0:no2))
+            @test length(Mm) == n2 && Mm[jr2["σ_a"]] == jo2["σ_a"] .* 1.0 && Mm[jr2["δ_l"]] == jo2["δ_l"] .* 1.0 &&
+                  Mm[jr2["race.σ"]] == jo2["race.σ"] .* 1.0
+        end
         # the race model's starting values as a function (shared with fit_paceloss)
         iv = Diomedes.paceloss_init_values(g, rm; rng = Xoshiro(2), loss_duration = true, era = :rw, pace_scale = true,
                                            age = true, slopes = true)
@@ -1725,6 +1757,17 @@ end
         @test !haskey(pv.race, :τ_dinc) && !haskey(pv.lap, :a_ρ) && !haskey(pv.lap, :δ_λ2)
         @test pv.lap.a_πi == rdrawi.a_π && pv.lap.δ_λi == rdrawi.δ_λ2
         @test haskey(Diomedes.joint_init_values(rdrawi, ldrawi, jd).race, :τ_dinc)   # without: the race part's own
+        # the warm metric: the lap part from a lap fit's variances, the race part and the shared terms
+        # from a race fit's (here the same models, each variance its index), unit elsewhere
+        jr, nj = Diomedes.varranges(jmi)
+        lr, nlr = Diomedes.varranges(lmi)
+        rr, nrr = Diomedes.varranges(rmi)
+        Mw = Diomedes.joint_warm_metric(jmi, lmi, collect(1.0:nlr); race = (rmi, collect(1.0:nrr) .+ 1000))
+        @test length(Mw) == nj && Mw[jr["lap.σ"]] == lr["σ"] .* 1.0 && Mw[jr["race.σ"]] == rr["σ"] .+ 1000.0
+        @test Mw[jr["e_age"]] == rr["e_age"] .+ 1000.0 && Mw[jr["τ_inc"]] == rr["τ_dinc"] .+ 1000.0
+        @test all(==(median(rr["u_dinc"] .+ 1000.0)), Mw[jr["u_inc"]])          # another length: the block's median
+        @test all(==(1.0), Mw[jr["a"]]) && Mw[jr["lap.a_πi"]] == lr["a_πi"] .* 1.0   # here the lap fit has them
+        @test Diomedes.joint_warm_metric(jmi, lmi, collect(1.0:nlr))[jr["race.σ"]] == [1.0]
         chi = Turing.sample(Xoshiro(1), jmi, Turing.NUTS(10, 0.8; adtype = Diomedes.gap_sampler().adtype), 5;
                             progress = false, initial_params = joint_init(rdrawi, ldrawi, jd; incident = true))
         @test all(isfinite, Array(chi[:τ_inc]))

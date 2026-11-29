@@ -1,6 +1,7 @@
 # The joint race + lap model (#128): one chain, or a combine of saved chains.
 #
-#   julia --project scripts/joint_fit.jl chain <k> [draws=1000] [warmup=500] [block=25] [delta=0.8] [probe]
+#   julia --project scripts/joint_fit.jl chain <k> [draws=1000] [warmup=500] [block=25] [delta=0.8] [dev=lap|both]
+#                                             [warmfrom=<dev = :both joint tag>] [race_warm=true] [probe]
 #   julia --project scripts/joint_fit.jl combine [<n>=4] [probe]
 #   julia --project scripts/joint_fit.jl bench [n=10]
 #
@@ -15,7 +16,11 @@
 #
 # Chain k starts at the race model's starting values (`paceloss_init_values`; the published
 # race fit covers other seasons) and the last draw of chain k of the lap fit (`joint_init`).
-# It is saved in blocks (`run_nuts_checkpointed`) under output/joint_<tag>_chain<k>.
+# It is saved in blocks (`run_nuts_checkpointed`) under output/joint_<tag>_chain<k>. Drivers in both
+# parts have a shared ability equal to their race effect and a lap deviation (`dev=lap`, tag
+# _lapdev; `dev=both`, #128's first fit, gave the race part a deviation too). With `warmfrom`, chain k
+# starts from chain k of a `dev=both` fit instead (its last draw re-expressed, its adapted metric and
+# step size) and warms up for 300 iterations.
 # `bench` times one log density and gradient of the joint model (cost and hard stops).
 using Diomedes, Statistics, Printf, Random, Serialization, CSV, DataFrames
 import Turing
@@ -25,6 +30,7 @@ include("gap_data.jl")
 const RACE_MODE = "jolpica1950-2020+partial"
 const RACE_MODEL = "pl_durc_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc"
 const LAP_SEASONS = 2021:2026
+const RACE_WARM_MODE = "jolpica1950-2026+partial"   # the published race fit, for `race_warm`
 const LAP_TAG = "laps_2021-2026_recorded_slopes_lead_tyremgmt_starts_circ_track_dinc_big_rwalk_nostartdrv_rwrel_traffic_fpace_short_cond_wetallg_wetrace_racedegc_tyreage_pitfix_keepslow_keepwet"
 
 opt(k, d) = (i = findfirst(a -> startswith(a, k * "="), ARGS); i === nothing ? d : String(split(ARGS[i], "="; limit = 2)[2]))
@@ -32,7 +38,8 @@ args = filter(a -> !occursin('=', a) && a != "probe", ARGS)
 action = get(args, 1, "bench")
 probe = "probe" in ARGS
 alllaps = opt("alllaps", "true") == "true"     # alllaps=false: the lap part on clean laps only (diagnostics)
-tag = "joint_" * RACE_MODEL * "_inc" * (alllaps ? "" : "_cleanlaps") * (probe ? "_probe" : "")
+dev = Symbol(opt("dev", "lap"))                 # :lap (a = the race effect) or :both (#128's first fit)
+tag = "joint_" * RACE_MODEL * "_inc" * (dev === :lap ? "_lapdev" : "") * (alllaps ? "" : "_cleanlaps") * (probe ? "_probe" : "")
 
 function race_model()
     _, g = gap_data(RACE_MODE; io = devnull)
@@ -78,7 +85,7 @@ if action == "bench"
     g, rm, _ = race_model()
     d, lm, lm_std = lap_model()
     jd = JointDrivers(g, d)
-    jm = joint_effects(rm, lm, jd)
+    jm = joint_effects(rm, lm, jd; dev)
     LDF = Turing.DynamicPPL.LogDensityFunction
     LDP = Turing.DynamicPPL.LogDensityProblems
     f = LDF(jm, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = Diomedes.gap_sampler().adtype)
@@ -93,26 +100,52 @@ elseif action == "chain"
     g, rm, s = race_model()
     d, lm, lm_std = lap_model()
     jd = JointDrivers(g, d)
-    jm = joint_effects(rm, lm, jd)
-    r0 = Diomedes.paceloss_init_values(g, rm; rng = Xoshiro(k), loss_duration = s.loss_duration, era = s.era,
-                                       pace_scale = s.pace_scale, age = s.age, big_loss = s.big_loss, slopes = s.slopes,
-                                       dev = s.dev, race_mean = s.race_mean, circ = s.circ, track = s.track, walk = s.walk,
-                                       walk1 = s.walk1, works = s.works, dinc = s.dinc)
-    lc = block_chain_k(LAP_TAG, k)
-    # the lap fit's last draw, with the other laps' terms (not in that fit) started from the laps
-    l0 = alllaps ? merge(Diomedes.draw_params(lc), Diomedes.other_laps_init(d, lm.args.xl)) : Diomedes.draw_params(lc)
-    init = joint_init(r0, l0, jd; incident = true)
-    # warm-up from a metric with the lap fit's adapted variances on the lap part (see joint_warm_metric)
-    la = Diomedes.checkpoint_adapted("output/$(LAP_TAG)_chain$(k)")
-    M0 = Diomedes.joint_warm_metric(jm, lm_std, la.Minv)
+    jm = joint_effects(rm, lm, jd; dev)
     δ = parse(Float64, opt("delta", "0.8"))
-    external = lap_warm_sampler(M0, 0.1 * la.ϵ; δ)
-    println("joint chain $k: $(jd); race part from its starting values, lap part from lap chain $k's last draw; ",
-            "metric warm on the lap part"); flush(stdout)
+    wf = opt("warmfrom", "")
+    if !isempty(wf)
+        # warmfrom=<tag of a dev = :both joint fit>: chain k's last draw, re-expressed for dev = :lap (each
+        # driver in both keeps both effects), and its adapted metric and step size, matched by name
+        dev === :lap || error("warmfrom maps a dev = :both fit onto dev = :lap")
+        init = Turing.InitFromParams(Diomedes.joint_restart_values(Diomedes.draw_params(block_chain_k(wf, k)), jd))
+        ad = Diomedes.checkpoint_adapted("output/$(wf)_chain$(k)")
+        M0 = Diomedes.joint_metric_from(jm, joint_effects(rm, lm, jd; dev = :both), ad.Minv)
+        external = lap_warm_sampler(M0, ad.ϵ; δ)
+        println("joint chain $k (dev = $dev): $(jd); from chain $k of $wf (last draw, adapted metric, step ",
+                round(ad.ϵ; sigdigits = 3), ")"); flush(stdout)
+    else
+        r0 = Diomedes.paceloss_init_values(g, rm; rng = Xoshiro(k), loss_duration = s.loss_duration, era = s.era,
+                                           pace_scale = s.pace_scale, age = s.age, big_loss = s.big_loss, slopes = s.slopes,
+                                           dev = s.dev, race_mean = s.race_mean, circ = s.circ, track = s.track, walk = s.walk,
+                                           walk1 = s.walk1, works = s.works, dinc = s.dinc)
+        lc = block_chain_k(LAP_TAG, k)
+        # the lap fit's last draw, with the other laps' terms (not in that fit) started from the laps
+        l0 = alllaps ? merge(Diomedes.draw_params(lc), Diomedes.other_laps_init(d, lm.args.xl)) : Diomedes.draw_params(lc)
+        init = joint_init(r0, l0, jd; incident = true, dev)
+        # warm-up from a metric with the lap fit's adapted variances on the lap part (see joint_warm_metric);
+        # race_warm=true: the race part (and the shared terms) from the published race fit's chain k
+        # (1950–2026), matched by name, instead of a unit metric
+        la = Diomedes.checkpoint_adapted("output/$(LAP_TAG)_chain$(k)")
+        racew = if opt("race_warm", "false") == "true"
+            _, gf = gap_data(RACE_WARM_MODE; io = devnull)
+            rmf = paceloss_effects(gf; loss_duration = s.loss_duration, era = s.era, pace_scale = s.pace_scale, age = s.age,
+                                   big_loss = s.big_loss, slopes = s.slopes, dev = s.dev, centred_drivers = s.centred_drivers,
+                                   driver_ν = s.driver_ν, race_hier = s.race_hier, race_mean = s.race_mean, circ = s.circ,
+                                   track = s.track, walk = s.walk, walk1 = s.walk1, works = s.works, dinc = s.dinc, durc = s.durc)
+            ra = Diomedes.checkpoint_adapted("output/gap_$(RACE_WARM_MODE)_$(RACE_MODEL)_chain$(k)")
+            (rmf, ra.Minv)
+        else
+            nothing
+        end
+        M0 = Diomedes.joint_warm_metric(jm, lm_std, la.Minv; race = racew)
+        external = lap_warm_sampler(M0, 0.1 * la.ϵ; δ)
+        println("joint chain $k (dev = $dev): $(jd); race part from its starting values, lap part from lap chain $k's ",
+                "last draw; metric warm on the lap part"); flush(stdout)
+    end
     mkpath("output")
     t = @elapsed ch = Diomedes.run_nuts_checkpointed(jm, init, "output/$(tag)_chain$(k)";
                                                      n_samples = parse(Int, opt("draws", "1000")),
-                                                     n_adapts = parse(Int, opt("warmup", "500")),
+                                                     n_adapts = parse(Int, opt("warmup", isempty(wf) ? "500" : "300")),
                                                      δ, block = parse(Int, opt("block", "25")), seed = k, progress_log = stdout,
                                                      external)
     println("chain $k: $(round(t / 60; digits = 1)) min, mean leapfrog steps per draw $(round(mean(ch[:n_steps]); digits = 1))")
@@ -122,13 +155,13 @@ elseif action == "check"
     g, rm, s = race_model()
     d, lm, lm_std = lap_model()
     jd = JointDrivers(g, d)
-    jm = joint_effects(rm, lm, jd)
+    jm = joint_effects(rm, lm, jd; dev)
     r0 = Diomedes.paceloss_init_values(g, rm; rng = Xoshiro(k), loss_duration = s.loss_duration, era = s.era,
                                        pace_scale = s.pace_scale, age = s.age, big_loss = s.big_loss, slopes = s.slopes,
                                        dev = s.dev, race_mean = s.race_mean, circ = s.circ, track = s.track, walk = s.walk,
                                        walk1 = s.walk1, works = s.works, dinc = s.dinc)
     l0 = merge(Diomedes.draw_params(block_chain_k(LAP_TAG, k)), Diomedes.other_laps_init(d, lm.args.xl))
-    v = Diomedes.joint_init_values(r0, l0, jd; incident = true)
+    v = Diomedes.joint_init_values(r0, l0, jd; incident = true, dev)
     DP = Turing.DynamicPPL
     vi = DP.VarInfo(jm)
     vi = last(DP.init!!(jm, vi, Turing.InitFromParams(v), DP.UnlinkAll()))
@@ -162,6 +195,7 @@ elseif action == "combine"
     arr(c, p) = reduce(hcat, [vec(Array(x[p])) for x in c])
     println("$(n) chains × $(m) draws")
     for p in (:σ_a, :τ_r, :τ_l, :τ_inc)
+        string(p) in string.(Turing.FlexiChains.parameters(chs[1])) || continue    # τ_r: dev = :both only
         P = arr(chs, p)
         @printf("%-5s %.3f ± %.3f (90%% %.3f to %.3f; R-hat %.3f, ESS %.0f)\n", p, mean(P), std(P), quantile(vec(P), 0.05),
                 quantile(vec(P), 0.95), MDT.rhat(reshape(P, size(P)..., 1))[1], MDT.ess(reshape(P, size(P)..., 1))[1])

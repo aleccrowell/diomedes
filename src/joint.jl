@@ -1,12 +1,18 @@
 # The joint race + lap model (#128): one driver ability shared by the race model
 # (`paceloss_effects`) and the lap model (`lap_effects`), with model-specific deviations.
 #
-#     a_race = a + δ_race,      a_lap = a + δ_lap,
+#     a_race = a,      a_lap = a + δ_lap   (`dev = :lap`, the default),
 #
 # - **a:** for every driver in either dataset, a ~ N(0, σ_a) (centred), in race units (% of race
 #   time, average-season).
-# - **Deviations:** only for drivers in both, δ_race ~ N(0, τ_r) and δ_lap ~ N(0, τ_l). A driver
-#   in one dataset only has that model's effect equal to the shared one.
+# - **Deviations:** only for drivers in both, δ_lap ~ N(0, τ_l): a driver's shared ability is their
+#   race-part effect, and the lap part measures its own departure from it. A driver in one dataset
+#   only has that model's effect equal to the shared one.
+# - **Why one deviation:** with one for each part (`dev = :both`, a_race = a + δ_race, #128's first
+#   fit) a driver in both had three terms for two effects; only δ_race - δ_lap is pinned by the data,
+#   so a was a compromise between the race and lap effects weighted by τ_r against τ_l, a prior choice
+#   rather than a measurement. Anchoring a to the race part (the long history, as the shared slopes and
+#   age curve already are) gives it one meaning.
 # - **One scale:** the lap part uses every lap (`prepare_laps(…; alllaps = true)`), with driver
 #   and car effects on every lap, as the race model's apply to the whole race time. Both effects
 #   are then a share of total time, so no scale factor links them (#128).
@@ -117,15 +123,17 @@ function joint_incident(rm, lm)
 end
 
 """
-    joint_effects(rm, lm, jd::JointDrivers)
+    joint_effects(rm, lm, jd::JointDrivers; dev = :lap)
 
 The joint model (see the file header). `rm` is a race model from `paceloss_effects(g; …)` and
 `lm` a lap model from `lap_effects(d; …)`, each built as for its own fit, on seasons that
 don't overlap, both with the age curve and career slopes on.
 
 Shared:
-- **The driver's level**, with deviations for drivers in both. Priors: σ_a ~ half-N(0, 2s),
-  with s the race data's gap scale (as the race model's σ_comp); τ_r, τ_l ~ half-N(0, 0.5).
+- **The driver's level**: a driver's race-part effect, with a lap deviation for drivers in both
+  (`dev = :lap`; `dev = :both` also gives the race part one, see the file header). Priors:
+  σ_a ~ half-N(0, 2s), with s the race data's gap scale (as the race model's σ_comp);
+  τ_l (and τ_r) ~ half-N(0, 0.5).
 - **The career slope**, one per driver, on a common age centre (`joint_ages`); prior as the race
   model's.
 - **The age curve**, on the race data's age bins; prior as the race model's.
@@ -134,12 +142,13 @@ Shared:
 
 Their own versions of these terms are replaced by the shared ones.
 """
-function joint_effects(rm, lm, jd::JointDrivers)
+function joint_effects(rm, lm, jd::JointDrivers; dev::Symbol = :lap)
+    dev in (:lap, :both) || throw(ArgumentError("dev must be :lap (one deviation, in the lap part) or :both"))
     rm2, lm2, lapage = joint_ages(rm, lm, jd)
-    return joint_model(rm2, lm2, jd, lapage, joint_incident(rm2, lm2))
+    return joint_model(rm2, lm2, jd, lapage, joint_incident(rm2, lm2), dev)
 end
 
-@model function joint_model(rm, lm, jd::JointDrivers, lapage::Vector{Int}, incident::Bool = false)
+@model function joint_model(rm, lm, jd::JointDrivers, lapage::Vector{Int}, incident::Bool = false, dev::Symbol = :lap)
     nb = length(jd.both)
     ps = rm.args.ps
     σ_a ~ truncated(Normal(0, 2ps.s); lower = 0)
@@ -147,8 +156,10 @@ end
     # (a funnel), and the joint smoke runs diverged on every iteration (#128). σ_a is pinned by every
     # driver, so the few-result drivers don't funnel it the other way.
     a ~ IsoNormalVec(0.0, σ_a, length(jd.ids))
-    τ_r ~ truncated(Normal(0, 0.5); lower = 0)
-    δ_r ~ IsoNormalVec(0.0, τ_r, nb)
+    if dev === :both        # a deviation in each part (see the file header)
+        τ_r ~ truncated(Normal(0, 0.5); lower = 0)
+        δ_r ~ IsoNormalVec(0.0, τ_r, nb)
+    end
     τ_l ~ truncated(Normal(0, 0.5); lower = 0)
     δ_l ~ IsoNormalVec(0.0, τ_l, nb)
     # shared age curve (the race data's bins) and career slopes (one per driver, centred across them)
@@ -166,7 +177,7 @@ end
     else
         oir, oil = nothing, nothing
     end
-    a_race = jd.Sr * a .+ jd.Pr * δ_r
+    a_race = dev === :both ? jd.Sr * a .+ jd.Pr * δ_r : jd.Sr * a
     a_lap = jd.Sl * a .+ jd.Pl * δ_l
     race ~ to_submodel(race_given(rm, a_race, fage, jd.Sr * sl, oir))
     lap ~ to_submodel(lap_given(lm, a_lap, jd.Sl * sl, fage[lapage], oil))
@@ -174,8 +185,9 @@ end
 end
 
 # a chain's draw `i` as a NamedTuple of its parameters (vectors as vectors)
-function draw_params(chain, i::Int = size(chain[:σ], 1), c::Int = 1)
+function draw_params(chain, i::Int = 0, c::Int = 1)
     ps = Turing.FlexiChains.parameters(chain)
+    i == 0 && (i = size(chain[first(ps)], 1))        # the last draw (a joint chain has no plain σ)
     return NamedTuple(Symbol(string(vn)) => chain[vn][i, c] for vn in ps)
 end
 
@@ -194,10 +206,11 @@ model's parameters: a fit's draw via `draw_params`, or `paceloss_init_values`).
   lap part's own incident baseline and sizes from the race draw's (the same process), and the lap
   draw's big-loss and dinc terms dropped (the incident term replaces them).
 """
-joint_init(race_draw::NamedTuple, lap_draw::NamedTuple, jd::JointDrivers; incident::Bool = false) =
-    InitFromParams(joint_init_values(race_draw, lap_draw, jd; incident))
+joint_init(race_draw::NamedTuple, lap_draw::NamedTuple, jd::JointDrivers; incident::Bool = false, dev::Symbol = :lap) =
+    InitFromParams(joint_init_values(race_draw, lap_draw, jd; incident, dev))
 "The values behind `joint_init`, as a nested NamedTuple."
-function joint_init_values(race_draw::NamedTuple, lap_draw::NamedTuple, jd::JointDrivers; incident::Bool = false)
+function joint_init_values(race_draw::NamedTuple, lap_draw::NamedTuple, jd::JointDrivers; incident::Bool = false,
+                           dev::Symbol = :lap)
     σ_a = race_draw.σ_comp
     ar = σ_a .* (race_draw.z_comp .- mean(race_draw.z_comp))
     al = lap_draw.a_comp .- mean(lap_draw.a_comp)
@@ -216,14 +229,55 @@ function joint_init_values(race_draw::NamedTuple, lap_draw::NamedTuple, jd::Join
     # the age curve from the race draw; each driver's slope from the race draw, 0 for lap-only drivers
     u = zeros(length(jd.ids))
     u[jd.race_idx] .= race_draw.u_slope .- mean(race_draw.u_slope)
-    base = (; σ_a, a, τ_r = 0.1, δ_r = zeros(length(jd.both)), τ_l, δ_l = dl, τ_age = race_draw.τ_age,
-            e_age = race_draw.e_age, τ_slope = race_draw.τ_slope, u_slope = u)
+    base = (; σ_a, a, (dev === :both ? (; τ_r = 0.1, δ_r = zeros(length(jd.both))) : (;))..., τ_l, δ_l = dl,
+            τ_age = race_draw.τ_age, e_age = race_draw.e_age, τ_slope = race_draw.τ_slope, u_slope = u)
     if incident
         ui = zeros(length(jd.ids))
         ui[jd.race_idx] .= race_draw.u_dinc .- mean(race_draw.u_dinc)
         base = merge(base, (; τ_inc = race_draw.τ_dinc, u_inc = ui))
     end
     return (; base..., race, lap)
+end
+
+"""
+    joint_restart_values(draw::NamedTuple, jd::JointDrivers) -> NamedTuple
+
+Starting values for a `dev = :lap` joint model from a draw of a `dev = :both` one (`draw_params`
+of its chain: flat keys, the submodels' as `race.x` and `lap.x`). Each driver in both keeps both
+effects: a ← a + δ_race (their race effect) and δ_lap ← δ_lap - δ_race; τ_race and δ_race are dropped.
+"""
+function joint_restart_values(draw::NamedTuple, jd::JointDrivers)
+    a = copy(draw.a)
+    a[jd.both] .+= draw.δ_r
+    top, race, lap = Pair{Symbol,Any}[], Pair{Symbol,Any}[], Pair{Symbol,Any}[]
+    for (k, v) in pairs(draw)
+        n = string(k)
+        if startswith(n, "race.")
+            push!(race, Symbol(n[6:end]) => v)
+        elseif startswith(n, "lap.")
+            push!(lap, Symbol(n[5:end]) => v)
+        elseif k ∉ (:τ_r, :δ_r, :a, :δ_l)
+            push!(top, k => v)
+        end
+    end
+    return (; top..., a, δ_l = draw.δ_l .- draw.δ_r, race = (; race...), lap = (; lap...))
+end
+
+"""
+    joint_metric_from(jm, jm_old, Minv_old; default = 1.0) -> Vector
+
+A diagonal inverse metric for joint model `jm` from an adapted one of another joint model
+`jm_old` (e.g. a `dev = :both` fit), matched by variable name and length; `default` elsewhere.
+"""
+function joint_metric_from(jm, jm_old, Minv_old::AbstractVector; default::Real = 1.0)
+    jr, n = varranges(jm)
+    jo, no = varranges(jm_old)
+    no == length(Minv_old) || throw(DimensionMismatch("Minv_old has $(length(Minv_old)) entries, the old model $no"))
+    M = fill(Float64(default), n)
+    for (name, r) in jr
+        haskey(jo, name) && length(jo[name]) == length(r) && (M[r] .= Minv_old[jo[name]])
+    end
+    return M
 end
 
 # name => range of each variable in a model's sampler (linked) vector
@@ -247,9 +301,12 @@ A diagonal inverse metric for the joint model `jm`, for warm-up to start from:
   lap part's posterior, concentrated by about 130k laps, forces a tiny step and maximum tree
   depth from the start (the #128 smoke run).
 - **Other laps' terms and the lap part's incident terms** (not in the lap fit): `other`.
-- **Race part and shared terms:** `default`, as a race fit's cold start.
+- **Race part:** with `race = (rm_fit, race_Minv)`, a race fit's adapted variances, matched by
+  name (a variable of another length takes its block's median); else `default`.
+- **Shared terms:** `default`, as a race fit's cold start.
 """
-function joint_warm_metric(jm, lm_std, lap_Minv::AbstractVector; default::Real = 1.0, other::Real = 0.01)
+function joint_warm_metric(jm, lm_std, lap_Minv::AbstractVector; default::Real = 1.0, other::Real = 0.01,
+                           race = nothing)
     jr, n = varranges(jm)
     lr, nl = varranges(lm_std)
     nl == length(lap_Minv) || throw(DimensionMismatch("lap_Minv has $(length(lap_Minv)) entries, the lap model $nl"))
@@ -262,6 +319,26 @@ function joint_warm_metric(jm, lm_std, lap_Minv::AbstractVector; default::Real =
         elseif Symbol(k) in OTHER_PARAMS || Symbol(k) in INC_PARAMS
             M[r] .= other
         end
+    end
+    race === nothing || _race_warm!(M, jr, race...)
+    return M
+end
+
+# `race = (rm_fit, race_Minv)`: the race part's variables, and the shared terms that replace the
+# race model's own, from a race fit's adapted variances (`rm_fit` that fit's model, e.g. on more
+# seasons), matched by name; a variable whose length differs (per race, per driver, per car on
+# other seasons) takes the median of its block
+function _race_warm!(M, jr, rm_fit, race_Minv::AbstractVector)
+    rr, nr = varranges(rm_fit)
+    nr == length(race_Minv) || throw(DimensionMismatch("race_Minv has $(length(race_Minv)) entries, the race model $nr"))
+    # the shared terms that replace the race model's own: the age curve, the slopes, the incident
+    # offsets (its dinc) and the drivers' spread
+    shared = Dict("τ_age" => "τ_age", "e_age" => "e_age", "τ_slope" => "τ_slope", "u_slope" => "u_slope",
+                  "τ_inc" => "τ_dinc", "u_inc" => "u_dinc", "σ_a" => "σ_comp")
+    for (name, r) in jr
+        k = startswith(name, "race.") ? name[6:end] : get(shared, name, nothing)
+        (k === nothing || !haskey(rr, k)) && continue
+        M[r] .= length(rr[k]) == length(r) ? race_Minv[rr[k]] : median(race_Minv[rr[k]])
     end
     return M
 end
