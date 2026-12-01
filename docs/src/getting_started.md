@@ -54,12 +54,16 @@ res = wrc_top_tiers(fetch_results(WRCTiming(), 2018:2025))   # WRC, Rally1 + Ral
 
 API responses are cached under `data/cache/` (override with the
 `DIOMEDES_CACHE` environment variable), so a repeat run makes no requests. Jolpica
-allows 500 unauthenticated requests per hour, and a full 1950–present history
-needs about 300. The WRC API needs about 300 requests per season.
+allows 500 unauthenticated requests per hour; results for the full 1950–present
+history need about 300, and the client waits when the hourly budget is spent. The
+WRC API needs about 300 requests per season.
 
 Lap times and pit stops ([`fetch_laps`](@ref), [`fetch_pit_stops`](@ref)) come
 from `JolpicaF1()` (lap times 1996–, pit stops 2011–; about 11 requests per race,
-cached) or from an Ergast CSV dump (`lap_times.csv`, `pit_stops.csv`).
+cached) or from an Ergast CSV dump (`lap_times.csv`, `pit_stops.csv`). Lap times
+for 1996–2026 are about 6,700 requests, around 15 hours at Jolpica's hourly limit
+the first time; to set up another machine, copy `data/cache/` across instead (it is
+keyed by URL).
 
 ## Tests
 
