@@ -1465,6 +1465,406 @@ end
                                                                   dense_scalars = true, external = Diomedes.block_nuts(b1.Minv, b1.ϵ))
     end
 
+    @testset "an incident on a pace + loss row (#128)" begin
+        D = Diomedes
+        quad(f, a, b; n = 100_000) = (h = (b - a) / n; h * (0.5f(a) + sum(f(a + k * h) for k in 1:(n - 1)) + 0.5f(b)))
+        σ, q, λs, λ1, λ2, ρ = 0.5, 0.2, 1.2, 40.0, 300.0, 0.05
+        for x in (0.3, 2.0, 25.0, 120.0)             # the closed form against the convolution, numerically
+            num = (1 - ρ) * quad(s -> exp(D.paceloss_logpdf(x - s, σ, q, λs)) * exp(-s / λ1) / λ1, 0.0, 30λ1) +
+                  ρ * quad(s -> exp(D.paceloss_logpdf(x - s, σ, q, λs)) * exp(-s / λ2) / λ2, 0.0, 30λ2)
+            @test exp(D.paceinc_logpdf(x, σ, q, λs, λ1, λ2, ρ)) ≈ num rtol = 1e-4
+            @test D.paceinc_row_vg(x, 0.0, σ, q, λs, λ1, λ2, ρ)[1] ≈ D.paceinc_logpdf(x, σ, q, λs, λ1, λ2, ρ)
+        end
+        # an incident smaller than the lap's own losses: the weighted difference the other way round
+        @test D.paceinc_logpdf(1.0, σ, q, 3.0, 2.0, 300.0, ρ) ≈ D.paceinc_row_vg(1.0, 0.0, σ, q, 3.0, 2.0, 300.0, ρ)[1]
+        # the derivatives in (μ, σ, q, λs, λI1, λI2, ρ) against central differences
+        θ = [0.4, 0.6, 0.25, 1.5, 35.0, 250.0, 0.07]
+        for y in (-0.5, 3.0, 60.0)
+            f(t) = D.paceinc_row_vg(y, t...)[1]
+            g = collect(D.paceinc_row_vg(y, θ...)[2:end])
+            fd = [(f(θ .+ (1e-6 * θ[i]) .* (1:7 .== i)) - f(θ .- (1e-6 * θ[i]) .* (1:7 .== i))) / (2e-6 * θ[i]) for i in 1:7]
+            @test g ≈ fd rtol = 1e-5
+        end
+    end
+
+    @testset "standalone lap model unchanged by the incident term (#128)" begin
+        # value and gradient from the code before the incident term was folded into the lap likelihood
+        include("lap_golden.jl")
+        ref = read_lap_golden(joinpath(FIXTURES, "lap_golden.tsv"))
+        new = lap_golden_values()
+        @test first.(new) == first.(ref) && getindex.(new, 2) == getindex.(ref, 2)
+        for (a, b) in zip(new, ref)
+            @test isapprox(a[3], b[3]; rtol = 1e-12)
+            @test isapprox(a[4], b[4]; rtol = 1e-10, atol = 1e-10)
+        end
+    end
+
+    @testset "the incident term in the lap likelihood (#128)" begin
+        FD = Base.require(Base.PkgId(Base.UUID("f6369f11-7733-5829-9624-2563aa707210"), "ForwardDiff"))
+        lt, rows = lap_golden_data()
+        d = prepare_laps(lt, rows; pits = :inferred)
+        c0 = LapContext(d, lt; traffic = true)
+        N, nc, nm, nr = length(d.y), length(d.competitors), length(d.machines), length(d.races)
+        cs = LapContext(c0.tbin, c0.tnames, [0.4 * sin(0.9j) for j in 1:N], true, true, true)
+        R = Diomedes.IncidentRows(d)
+        ng = length(R.comp)
+        # one group per driver-race, counting its clean laps and its start; races of 24 laps
+        @test ng == 24 && sum(R.n) == N + length(d.s_y) && R.laps == fill(24.0, nr) &&
+              all(R.n[k] == count(==(k), R.gc) + count(==(k), R.gs) for k in 1:ng) &&
+              all((d.comp[j], d.race[j]) == (R.comp[R.gc[j]], R.race[R.gc[j]]) for j in 1:N)
+        z(n) = zeros(n)
+        args = ([0.3sin(r) for r in 1:nr], [0.2cos(r) for r in 1:nr], [0.4sin(2i) for i in 1:nc], [0.3cos(3i) for i in 1:nm],
+                0.5, [0.2 + 0.05r for r in 1:nr], [0.8 + 0.1r for r in 1:nr], [0.1sin(k) for k in eachindex(cs.tnames)],
+                [1 + 0.1sin(m) for m in 1:nm], [0.2sin(1.7k) for k in 1:(2nc + 2nm)], [0.3, -0.2],
+                [3.0 + r for r in 1:nr], [30.0 + 5r for r in 1:nr], 0.15,
+                [k % 3 == 0 ? -Inf : -1.0 + 0.3sin(k) for k in 1:ng], [0.05 + 0.1abs(sin(k)) for k in 1:ng])
+        fixed(γ, δ, a, b, σ, πr, λr) = (γ, δ, a, b, z(2length(d.eras)), z(nc), z(nm), z(1), z(nc), z(nm),
+                                        z(length(d.age_years)), z(nm * size(d.race_x, 2)), z(1), σ, πr, λr, z(nc))
+        inc(γ, δ, a, b, σ, πr, λr, ηt, φ, sh, κ, λI1, λI2, ρI, so, πg) =
+            Diomedes.lap_loglik_inc(fixed(γ, δ, a, b, σ, πr, λr)..., ηt, φ, sh, κ, z(1), z(1), λI1, λI2, ρI, so, πg, R,
+                                    RaceWalk(), cs, LapConditions(), d)
+        # a vanishing incident probability is the lap likelihood without it
+        γ, δ, a, b, σ, πr, λr, ηt, φ, sh, κ = args[1:11]
+        @test inc(args[1:14]..., fill(-Inf, ng), fill(1e-300, ng)) ≈
+              Diomedes.lap_loglik(fixed(args[1:7]...)..., 0.0, 1.0, ηt, φ, sh, κ, z(1), z(1), RaceWalk(), cs, LapConditions(), d)
+        # against a direct sum: each lap's f₀ and f₁ as lap_loglik's shortfall branch, and per driver-race
+        # log((1 - π)·∏ f₀ + π·mean_l f₁(l)·∏_{k≠l} f₀(k)), the other segments' f₁/f₀ summing to exp(so)
+        function ref(γ, δ, a, b, σ, πr, λr, ηt, φ, sh, κ, λI1, λI2, ρI, so, πg)
+            h, hbar = Diomedes.lap_h(a, b, z(2length(d.eras)), z(nc), z(nm), z(1), z(nc), z(nm), z(length(d.age_years)),
+                                     z(nm * size(d.race_x, 2)), z(1), ηt, φ, z(1), z(1), RaceWalk(), cs, LapConditions(), d)
+            v0, lr = [], [[] for _ in 1:ng]
+            for j in 1:N
+                r, c, m = d.race[j], d.comp[j], d.mach[j]
+                xb = Diomedes.logit(πr[r]) + sh[c] + sh[nc + m]
+                λb = λr[r] * exp(sh[nc + nm + c] + sh[2nc + nm + m])
+                q, λl = Diomedes.logistic(xb + κ[1] * cs.fp[j]), λb * exp(κ[end] * cs.fp[j])
+                x = d.y[j] - (γ[r] + δ[r] * d.fracc[j] + h[j] - hbar[r] - Diomedes.logistic(xb) * λb)
+                push!(v0, Diomedes.paceloss_logpdf(x, σ, q, λl))
+                push!(lr[R.gc[j]], Diomedes.paceinc_logpdf(x, σ, q, λl, λI1[r], λI2[r], ρI) - v0[end])
+            end
+            return sum(v0) + sum(log((1 - πg[k]) + πg[k] * (sum(exp, lr[k]) + exp(so[k])) / R.n[k]) for k in 1:ng)
+        end
+        @test inc(args...) ≈ ref(args...)
+        # gradients: the rule against ForwardDiff through the direct sum, and through ReverseDiff
+        # (the bindings; xr, cv and wv tracked placeholders as the model passes them); so's −Inf held fixed
+        lens = [length(x) for x in args]
+        offs = cumsum([0; lens])
+        unflat(v) = Tuple(args[i] isa AbstractVector ? v[(offs[i] + 1):offs[i + 1]] : v[offs[i] + 1] for i in eachindex(args))
+        mask = [isfinite(t) ? 0.0 : -Inf for t in args[15]]
+        x0 = reduce(vcat, [x isa AbstractVector ? [isfinite(t) ? t : 0.0 for t in x] : [x] for x in args])
+        keep = reduce(vcat, [i == 15 ? isfinite.(args[15]) : trues(lens[i]) for i in eachindex(args)])
+        gf = FD.gradient(v -> (u = unflat(v); ref(u[1:14]..., u[15] .+ mask, u[16])), x0)
+        _, pb = Diomedes.ChainRulesCore.rrule(Diomedes.lap_loglik_inc, fixed(args[1:7]...)..., ηt, φ, sh, κ, z(1), z(1),
+                                              args[12:16]..., R, RaceWalk(), cs, LapConditions(), d)
+        t = pb(1.0)
+        gr = reduce(vcat, [collect(t[p]) for p in (2, 3, 4, 5, 15, 16, 17, 19, 20, 21, 22, 25, 26, 27, 28, 29)])
+        @test isapprox(gr .* keep, gf .* keep; rtol = 1e-7, atol = 1e-9)
+        rv = Diomedes.ReverseDiff.gradient(x0) do v
+            u, t1 = unflat(v), 0 .* v[1:1]
+            fx = collect(Any, fixed(u[1:7]...)); fx[13] = t1
+            Diomedes.lap_loglik_inc(fx..., u[8:11]..., t1, 0 .* v[1:1], u[12:14]..., u[15] .+ mask, u[16], R, RaceWalk(),
+                                    cs, LapConditions(), d)
+        end
+        @test isapprox(rv .* keep, gf .* keep; rtol = 1e-7, atol = 1e-9)
+        # in the model (`incident`): starts, other laps and clean laps, each segment in one pass. The
+        # sampler's gradient (the rules of start_mu, segment_inc and lap_loglik_inc) against ForwardDiff
+        # (their generic primals); with a vanishing incident probability, the model without the term
+        # plus the incident terms' priors; the layout; given offsets in place of the sampled ones
+        LDFi, LDPi = Turing.DynamicPPL.LogDensityFunction, Turing.LogDensityProblems
+        for alllaps in (false, true)
+            da = prepare_laps(lt, rows; pits = :inferred, alllaps)
+            ca = LapContext(da, lt; traffic = true)
+            csa = LapContext(ca.tbin, ca.tnames, [0.4 * sin(0.9j) for j in eachindex(da.y)], true, true, true)
+            kw = (; starts = true, slopes = true, ctx = csa, cond = lap_golden_conditions(da, lt), alllaps)
+            m, m0 = lap_effects(da; kw..., incident = true), lap_effects(da; kw...)
+            rdm, fdm = LDFi(m; adtype = Diomedes.gap_sampler().adtype), LDFi(m; adtype = AutoForwardDiff())
+            rg = NamedTuple(getfield(rdm, :_varname_ranges))
+            n = LDPi.dimension(rdm)
+            o = 0
+            for (name, (k, _)) in Diomedes.lap_layout(da; kw..., incident = true)
+                @test rg[name].range == (o + 1):(o + k)
+                o += k
+            end
+            @test o == n
+            x = lap_golden_x(n)
+            for (k, r) in pairs(rg)
+                nmk = string(k)
+                (startswith(nmk, "σ") || startswith(nmk, "τ") || k in (:δ_own, :δ_reg, :δ_λi)) && (x[r.range] .= 0.3 .+ abs.(x[r.range]))
+            end
+            x[rg.a_πi.range] .= -1.0
+            v1, g1 = LDPi.logdensity_and_gradient(rdm, x)
+            v2, g2 = LDPi.logdensity_and_gradient(fdm, x)
+            @test v1 ≈ v2 && isapprox(g1, g2; rtol = 1e-7, atol = 1e-8)
+            x[rg.a_πi.range] .= -700.0
+            n0 = LDPi.dimension(LDFi(m0))
+            Hn(μ, s) = Turing.truncated(Normal(μ, s); lower = 0)
+            pr = logpdf(Normal(-1.5, 1), -700.0) + logpdf(Normal(log(2.0), 1), x[rg.a_λi.range][1]) +
+                 logpdf(Normal(log(0.05 / 0.95), 1), x[rg.a_ρi.range][1]) + logpdf(Hn(log(10), 1), x[rg.δ_λi.range][1]) +
+                 logpdf(Hn(0, 0.5), x[rg.τ_inc.range][1]) + sum(logpdf.(Normal(0, 1), x[rg.u_inc.range]))
+            @test first(rg.a_πi.range) == n0 + 1 && LDPi.logdensity(LDFi(m), x) ≈ LDPi.logdensity(LDFi(m0), x[1:n0]) + pr
+            rgg = NamedTuple(getfield(LDFi(lap_effects(da; kw..., incident = true, dinc_ext = zeros(nc))), :_varname_ranges))
+            @test !haskey(rgg, :τ_inc) && !haskey(rgg, :u_inc) && haskey(rgg, :a_πi)
+        end
+        @test_throws ArgumentError lap_effects(d; incident = true)                       # needs the shortfall
+        @test_throws ArgumentError lap_effects(d; ctx = cs, big = true, incident = true)  # replaces big and dinc
+        @test_throws ArgumentError lap_effects(d; ctx = cs, dinc_ext = zeros(nc))
+        # the incident term replaces the big losses
+        @test_throws ArgumentError Diomedes._lap_vg(fixed(args[1:7]...)..., 0.1, 1.0, ηt, φ, sh, κ, z(1), z(1),
+                                                    (; λI1 = args[12], λI2 = args[13], ρI = 0.15, so = args[15], πg = args[16], rows = R),
+                                                    RaceWalk(), cs, LapConditions(), d)
+    end
+
+    @testset "joint race + lap model (#128)" begin
+        rng = Xoshiro(128)
+        res = fetch_results(ErgastCSV(joinpath(FIXTURES, "ergast")), 2019)
+        res2 = copy(res); res2.season .= 2020; res2.event_id .= replace.(res2.event_id, "2019" => "2020")
+        g = prepare_gaps(vcat(res, res2))
+        # laps (a later season, as in the joint fit) for three of the race's drivers and a rookie, in two cars,
+        # with ages inside the race data's bins
+        drv = [g.competitors[1:3]; "rookie"]
+        birth = Dict(r.competitor_id => r.competitor_birth for r in eachrow(res))
+        bd = [get(birth, c, Date(2000, 1, 1)) for c in drv]
+        rows = DataFrame(series = "f1", season = 2021, event_id = repeat(["2021-01", "2021-02"]; inner = 4),
+                         competitor_id = repeat(drv, 2), machine_id = repeat(["m1", "m1", "m2", "m2"], 2),
+                         competitor_birth = repeat(bd, 2), event_date = repeat([Date(2019, 3, 17), Date(2019, 3, 31)]; inner = 4))
+        lt = DataFrame(series = String[], season = Int[], event_id = String[], competitor_id = String[], lap = Int[],
+                       time_ms = Float64[], position = Union{Missing,Int}[])
+        for e in ("2021-01", "2021-02"), (k, c) in enumerate(drv), l in 1:12
+            push!(lt, ("f1", 2021, e, c, l, 90_000.0 * (1 + 0.002k + 0.001randn(rng)) * (l == 1 ? 1.1 : 1.0), missing))
+        end
+        d = prepare_laps(lt, rows; pits = :inferred)
+        @test all(!isnan, d.comp_age) && length(d.age_years) >= 3
+        jd = JointDrivers(g, d)
+        nr, nl = length(g.competitors), length(d.competitors)
+        @test jd.ids == [g.competitors; "rookie"] && length(jd.both) == 3
+        @test jd.ids[jd.race_idx] == g.competitors && jd.ids[jd.lap_idx] == d.competitors
+        @test jd.Sr * collect(1.0:length(jd.ids)) == jd.race_idx && jd.Sl * collect(1.0:length(jd.ids)) == jd.lap_idx
+        @test size(jd.Pr) == (nr, 3) && size(jd.Pl) == (nl, 3) && sum(jd.Pr) == 3 && sum(jd.Pl) == 3
+
+        rm = Diomedes.paceloss_effects(g; loss_duration = true, era = :rw, pace_scale = true, age = true, slopes = true)
+        lm = lap_effects(d; slopes = true, age = true)
+        @test_throws ArgumentError joint_effects(Diomedes.paceloss_effects(g; loss_duration = true, era = :rw, pace_scale = true), lm, jd)
+        @test_throws ArgumentError joint_effects(rm, lap_effects(d), jd)
+        # the common age centre: a race-only driver keeps the race model's own; the rookie the lap model's;
+        # a driver in both has race results and lap seasons balanced around one reference
+        rm2, lm2, lapage = Diomedes.joint_ages(rm, lm, jd)
+        cr0, cr2 = rm.args.career_rows.rows, rm2.args.career_rows.rows
+        ro = findfirst(c -> c ∉ drv, g.competitors)
+        @test cr2.agec[cr2.comp .== ro] ≈ cr0.agec[cr0.comp .== ro]
+        rk = findfirst(==("rookie"), d.competitors)
+        @test lm2.args.d.agec[d.comp .== rk] ≈ d.agec[d.comp .== rk]
+        b = 1                                                        # g.competitors[1], in both
+        bl = findfirst(==(g.competitors[b]), d.competitors)
+        nlr = length(unique(d.race[d.comp .== bl]))
+        @test sum(cr2.agec[cr2.comp .== b]) + nlr * mean(lm2.args.d.agec[d.comp .== bl]) ≈ 0 atol = 1e-9
+        @test g.age_years[lapage] == d.age_years
+
+        # dev = :both (#128's first fit): a deviation in each part
+        jm = joint_effects(rm, lm, jd; dev = :both)
+        vns = string.(collect(keys(Turing.DynamicPPL.VarInfo(jm))))
+        @test all(in(vns), ["σ_a", "a", "τ_l", "τ_age", "e_age", "τ_slope", "u_slope", "race.σ", "lap.σ"])
+        @test !any(in(vns), ["race.σ_comp", "race.z_comp", "race.τ_slope", "race.u_slope", "race.τ_age", "race.e_age",
+                             "lap.σ_comp", "lap.a_comp", "lap.τ_slope", "lap.u_slope", "lap.τ_age", "lap.e_age"])
+        # the joint log density = the shared priors + each submodel's with its driver terms given
+        θr = (; σ_mach = 0.4, σ = 0.3, γ = 0.1 .* randn(rng, length(g.races)), μ_γ = 0.0, a_π = -1.5, a_λ = 0.5,
+              β_dur_π = 0.05, β_dur_λ = -0.05, τ_π_rw = 0.1, τ_λ_rw = 0.1, e_π_rw = [0.2], e_λ_rw = [-0.1], τ_κ = 0.1,
+              e_κ = [0.1], b_mach = 0.1 .* randn(rng, length(g.machines)))
+        nrl = length(d.races)
+        θl = (; σ_mach = 0.3, σ = 0.5, b_mach = 0.1 .* randn(rng, length(d.machines)), μ_γ = 0.1,
+              γ = 0.2 .* randn(rng, nrl), μ_δ = -1.0, τ_δ = 0.3, δ = randn(rng, nrl), β = [0.02, 0.01], a_π = -1.2, a_λ = 0.3)
+        na = length(g.age_years)
+        θj = (; σ_a = 0.6, a = 0.5 .* randn(rng, length(jd.ids)), τ_r = 0.2, δ_r = 0.2 .* randn(rng, 3), τ_l = 0.1,
+              δ_l = 0.1 .* randn(rng, 3), τ_age = 0.1, e_age = randn(rng, na - 1), τ_slope = 0.3, u_slope = randn(rng, length(jd.ids)))
+        a = θj.a
+        ar = a[jd.race_idx] .+ jd.Pr * θj.δ_r
+        al = a[jd.lap_idx] .+ jd.Pl * θj.δ_l
+        @test al[end] == a[end]          # the rookie: lap effect = shared ability
+        fage = Diomedes.age_curve(θj.τ_age, θj.e_age, rm.args.age_basis)
+        sl = Diomedes.career_slopes(θj.τ_slope, θj.u_slope)
+        H(s) = Turing.truncated(Normal(0, s); lower = 0)
+        s0 = rm.args.ps.s
+        lp_shared = logpdf(H(2s0), θj.σ_a) + sum(logpdf.(Normal(0, θj.σ_a), θj.a)) +
+                    logpdf(H(0.5), θj.τ_r) + sum(logpdf.(Normal(0, θj.τ_r), θj.δ_r)) +
+                    logpdf(H(0.5), θj.τ_l) + sum(logpdf.(Normal(0, θj.τ_l), θj.δ_l)) +
+                    logpdf(H(0.2s0), θj.τ_age) + sum(logpdf.(Normal(), θj.e_age)) +
+                    logpdf(H(0.5s0), θj.τ_slope) + sum(logpdf.(Normal(), θj.u_slope))
+        want = lp_shared + logjoint(Diomedes.race_given(rm2, ar, fage, jd.Sr * sl), θr) +
+               logjoint(Diomedes.lap_given(lm2, al, jd.Sl * sl, fage[lapage]), θl)
+        @test logjoint(jm, (; θj..., race = θr, lap = θl)) ≈ want
+        # given terms: each model as if it had sampled them (σ_comp = 1 and z = the drivers; a slope vector
+        # with mean 0 as τ·(u - ū) with τ = 1; the age curve from the same steps on the model's own basis)
+        slr = randn(rng, nr); slr .-= mean(slr)
+        fr = Diomedes.age_curve(0.1, θj.e_age, rm.args.age_basis)
+        @test Turing.DynamicPPL.loglikelihood(Diomedes.race_given(rm, ar, fr, slr), θr) ≈
+              Turing.DynamicPPL.loglikelihood(rm, merge(θr, (; σ_comp = 1.0, z_comp = ar, τ_age = 0.1, e_age = θj.e_age,
+                                                               τ_slope = 1.0, u_slope = slr)))
+        sll = randn(rng, nl); sll .-= mean(sll)
+        el = randn(rng, length(d.age_years) - 1)
+        fl = Diomedes.age_curve(0.05, el, lm.args.age_basis)
+        @test Turing.DynamicPPL.loglikelihood(Diomedes.lap_given(lm, al, sll, fl), θl) ≈
+              Turing.DynamicPPL.loglikelihood(lm, merge(θl, (; σ_comp = 1.0, a_comp = al, τ_slope = 1.0, u_slope = sll,
+                                                               τ_age = 0.05, e_age = el)))
+        @test_throws DimensionMismatch logjoint(Diomedes.lap_given(lm, al[1:2], sll, fl), θl)
+        # the gradient through both submodels (ReverseDiff, as the sampler) against ForwardDiff
+        LDF = Turing.DynamicPPL.LogDensityFunction
+        LDP = Turing.DynamicPPL.LogDensityProblems
+        rd = LDF(jm, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = Diomedes.gap_sampler().adtype)
+        fd = LDF(jm, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = AutoForwardDiff())
+        for _ in 1:3
+            x = 0.3 .* randn(rng, LDP.dimension(rd))
+            @test LDP.logdensity_and_gradient(rd, x)[2] ≈ LDP.logdensity_and_gradient(fd, x)[2]
+        end
+        # starting values: race drivers, age curve and slopes from the race draw, the rookie from the lap draw,
+        # the drivers in both with lap deviations that reproduce the lap draw
+        rdraw = merge(θr, (; σ_comp = 0.5, z_comp = randn(rng, nr), τ_age = 0.1, e_age = randn(rng, na - 1), τ_slope = 0.4,
+                             u_slope = randn(rng, nr)))
+        ldraw = merge(θl, (; σ_comp = 0.3, a_comp = 0.2 .* randn(rng, nl), τ_slope = 0.2, u_slope = randn(rng, nl)))
+        p = Diomedes.joint_init_values(rdraw, ldraw, jd; dev = :both)
+        @test p.σ_a == 0.5 && all(iszero, p.δ_r) && p.τ_age == 0.1 && p.e_age == rdraw.e_age && p.τ_slope == 0.4
+        @test !any(haskey(p.race, k) for k in (:z_comp, :τ_slope, :u_slope, :τ_age, :e_age))
+        @test !any(haskey(p.lap, k) for k in (:a_comp, :τ_slope, :u_slope))
+        @test p.u_slope[jd.race_idx] ≈ rdraw.u_slope .- mean(rdraw.u_slope) && p.u_slope[end] == 0
+        aj = p.a
+        @test aj[jd.race_idx] ≈ 0.5 .* (rdraw.z_comp .- mean(rdraw.z_comp))
+        alj = aj[jd.lap_idx] .+ jd.Pl * p.δ_l
+        @test alj .- mean(alj) ≈ ldraw.a_comp .- mean(ldraw.a_comp)
+        ch = Turing.sample(Xoshiro(1), jm, Turing.NUTS(20, 0.8; adtype = Diomedes.gap_sampler().adtype), 10;
+                           progress = false, initial_params = joint_init(rdraw, ldraw, jd; dev = :both))
+        @test size(ch[:τ_l]) == (10, 1) && all(isfinite, Array(ch[:τ_l]))
+        # dev = :lap (the default): a driver in both has a = their race effect and a lap deviation only
+        jl = joint_effects(rm, lm, jd)
+        vnl = string.(collect(keys(Turing.DynamicPPL.VarInfo(jl))))
+        @test all(in(vnl), ["σ_a", "a", "τ_l", "δ_l"]) && !any(in(vnl), ["τ_r", "δ_r"])
+        θl2 = (; (k => v for (k, v) in pairs(θj) if k ∉ (:τ_r, :δ_r))...)
+        lp_l = lp_shared - logpdf(H(0.5), θj.τ_r) - sum(logpdf.(Normal(0, θj.τ_r), θj.δ_r))
+        @test logjoint(jl, (; θl2..., race = θr, lap = θl)) ≈
+              lp_l + logjoint(Diomedes.race_given(rm2, a[jd.race_idx], fage, jd.Sr * sl), θr) +
+              logjoint(Diomedes.lap_given(lm2, al, jd.Sl * sl, fage[lapage]), θl)
+        rdl = LDF(jl, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = Diomedes.gap_sampler().adtype)
+        fdl = LDF(jl, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = AutoForwardDiff())
+        let x = 0.3 .* randn(rng, LDP.dimension(rdl))
+            @test LDP.logdensity_and_gradient(rdl, x)[2] ≈ LDP.logdensity_and_gradient(fdl, x)[2]
+        end
+        pl = Diomedes.joint_init_values(rdraw, ldraw, jd)
+        @test !haskey(pl, :τ_r) && !haskey(pl, :δ_r) && pl.a == p.a && pl.δ_l == p.δ_l
+        @test_throws ArgumentError joint_effects(rm, lm, jd; dev = :race)
+        # restarting a dev = :lap fit from a dev = :both draw: each driver in both keeps both effects
+        let dr = (; θj..., Symbol("race.σ") => 0.3, Symbol("lap.σ") => 0.5)
+            v = Diomedes.joint_restart_values(dr, jd)
+            @test !haskey(v, :τ_r) && !haskey(v, :δ_r) && v.race.σ == 0.3 && v.lap.σ == 0.5 && v.τ_l == θj.τ_l
+            @test v.a[jd.race_idx] ≈ ar                                      # the race effects
+            @test v.a[jd.lap_idx] .+ jd.Pl * v.δ_l ≈ al                      # the lap effects
+            @test v.a[setdiff(eachindex(v.a), jd.both)] == θj.a[setdiff(eachindex(v.a), jd.both)]
+        end
+        # the metric from a dev = :both fit, matched by name (τ_r, δ_r dropped)
+        let (jr2, n2) = Diomedes.varranges(jl), (jo2, no2) = Diomedes.varranges(jm)
+            Mm = Diomedes.joint_metric_from(jl, jm, collect(1.0:no2))
+            @test length(Mm) == n2 && Mm[jr2["σ_a"]] == jo2["σ_a"] .* 1.0 && Mm[jr2["δ_l"]] == jo2["δ_l"] .* 1.0 &&
+                  Mm[jr2["race.σ"]] == jo2["race.σ"] .* 1.0
+        end
+        # the race model's starting values as a function (shared with fit_paceloss)
+        iv = Diomedes.paceloss_init_values(g, rm; rng = Xoshiro(2), loss_duration = true, era = :rw, pace_scale = true,
+                                           age = true, slopes = true)
+        @test length(iv.z_comp) == nr && haskey(iv, :b_mach) && !haskey(iv, :z_mach) && length(iv.e_κ) == 1 &&
+              length(iv.u_slope) == nr
+        # the shared incident offsets (#128): the race part's dinc and the lap part's incident term, one
+        # offset per driver given to both; each part keeps its own baseline and sizes
+        rmi = Diomedes.paceloss_effects(g; loss_duration = true, era = :rw, pace_scale = true, age = true, slopes = true,
+                                        big_loss = true, dinc = true)
+        lmi = lap_effects(d; slopes = true, age = true, ctx = LapContext(d, lt; short = true), incident = true)
+        @test_throws ArgumentError joint_effects(rmi, lm, jd)                       # the term in one part only
+        @test_throws ArgumentError joint_effects(rm, lmi, jd)
+        jmi = joint_effects(rmi, lmi, jd)
+        vni = string.(collect(keys(Turing.DynamicPPL.VarInfo(jmi))))
+        @test all(in(vni), ["τ_inc", "u_inc", "race.a_π", "race.a_ρ", "lap.a_πi", "lap.a_λi", "lap.a_ρi", "lap.δ_λi"])
+        @test !any(in(vni), ["race.τ_dinc", "race.u_dinc", "lap.τ_inc", "lap.u_inc"])
+        rdi = LDF(jmi, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = Diomedes.gap_sampler().adtype)
+        fdi = LDF(jmi, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = AutoForwardDiff())
+        for _ in 1:2
+            x = 0.3 .* randn(rng, LDP.dimension(rdi))
+            @test LDP.logdensity_and_gradient(rdi, x)[2] ≈ LDP.logdensity_and_gradient(fdi, x)[2]
+        end
+        # given offsets replace the race part's own
+        ri = Diomedes.race_given(rmi, zeros(nr), zeros(length(g.age_years)), zeros(nr), zeros(nr))
+        @test !haskey(NamedTuple(getfield(LDF(ri), :_varname_ranges)), :τ_dinc)
+        rdrawi = merge(rdraw, (; a_ρ = -2.5, δ_λ2 = 2.0, τ_dinc = 0.3, u_dinc = randn(rng, nr)))
+        ldrawi = merge(ldraw, (; a_ρ = -3.0, δ_λ2 = 1.5))
+        pv = Diomedes.joint_init_values(rdrawi, ldrawi, jd; incident = true)
+        @test pv.τ_inc == 0.3 && pv.u_inc[jd.race_idx] ≈ rdrawi.u_dinc .- mean(rdrawi.u_dinc) && pv.u_inc[end] == 0
+        @test !haskey(pv.race, :τ_dinc) && !haskey(pv.lap, :a_ρ) && !haskey(pv.lap, :δ_λ2)
+        @test pv.lap.a_πi == rdrawi.a_π && pv.lap.δ_λi == rdrawi.δ_λ2
+        @test haskey(Diomedes.joint_init_values(rdrawi, ldrawi, jd).race, :τ_dinc)   # without: the race part's own
+        # the warm metric: the lap part from a lap fit's variances, the race part and the shared terms
+        # from a race fit's (here the same models, each variance its index), unit elsewhere
+        jr, nj = Diomedes.varranges(jmi)
+        lr, nlr = Diomedes.varranges(lmi)
+        rr, nrr = Diomedes.varranges(rmi)
+        Mw = Diomedes.joint_warm_metric(jmi, lmi, collect(1.0:nlr); race = (rmi, collect(1.0:nrr) .+ 1000))
+        @test length(Mw) == nj && Mw[jr["lap.σ"]] == lr["σ"] .* 1.0 && Mw[jr["race.σ"]] == rr["σ"] .+ 1000.0
+        @test Mw[jr["e_age"]] == rr["e_age"] .+ 1000.0 && Mw[jr["τ_inc"]] == rr["τ_dinc"] .+ 1000.0
+        @test all(==(median(rr["u_dinc"] .+ 1000.0)), Mw[jr["u_inc"]])          # another length: the block's median
+        @test all(==(1.0), Mw[jr["a"]]) && Mw[jr["lap.a_πi"]] == lr["a_πi"] .* 1.0   # here the lap fit has them
+        @test Diomedes.joint_warm_metric(jmi, lmi, collect(1.0:nlr))[jr["race.σ"]] == [1.0]
+        chi = Turing.sample(Xoshiro(1), jmi, Turing.NUTS(10, 0.8; adtype = Diomedes.gap_sampler().adtype), 5;
+                            progress = false, initial_params = joint_init(rdrawi, ldrawi, jd; incident = true))
+        @test all(isfinite, Array(chi[:τ_inc]))
+    end
+
+    @testset "all laps for the joint model's lap part (#128)" begin
+        # 2 cars × 10 laps: a stop for car "a" at lap 4, a safety car on lap 7
+        rows = DataFrame(series = "f1", season = 2019, event_id = "2019-01", competitor_id = ["a", "b"], machine_id = ["m1", "m2"])
+        lt = DataFrame(series = String[], season = Int[], event_id = String[], competitor_id = String[], lap = Int[],
+                       time_ms = Float64[], position = Union{Missing,Int}[])
+        for (c, base) in (("a", 90_000.0), ("b", 91_000.0)), l in 1:10
+            x = base * (l == 1 ? 1.1 : l == 7 ? 1.4 : 1.0) + (c == "a" && l == 4 ? 5_000 : c == "a" && l == 5 ? 18_000 : 0)
+            push!(lt, ("f1", 2019, "2019-01", c, l, x, missing))
+        end
+        ps = DataFrame(series = "f1", season = 2019, event_id = "2019-01", competitor_id = "a", lap = 4,
+                       duration_ms = Union{Missing,Float64}[23_000])
+        d0 = prepare_laps(lt, rows; pits = :recorded, pit_stops = ps)
+        d = prepare_laps(lt, rows; pits = :recorded, pit_stops = ps, alllaps = true)
+        @test d.y == d0.y && isempty(d0.x_y)                 # the clean laps are unchanged
+        T = Diomedes.LAP_TYPES
+        @test [(d.competitors[d.x_comp[k]], T[d.x_type[k]]) for k in eachindex(d.x_y)] ==
+              [("a", :inlap), ("a", :outlap), ("a", :neutral), ("a", :restart), ("b", :neutral), ("b", :restart)]
+        @test d.group_label[d.x_group] == ["2019-01/inlap", "2019-01/outlap", "2019-01/neutral/lap 7",
+                                           "2019-01/restart/lap 8", "2019-01/neutral/lap 7", "2019-01/restart/lap 8"]
+        m = median(d0.rows.time_ms)                           # the race's median clean lap: y's scale
+        @test d.x_y[1] ≈ 100 * log(95_000 / m) && d.x_y[3] ≈ 100 * log(1.4 * 90_000 / m)
+        @test_throws ArgumentError lap_effects(d0; alllaps = true)
+        # the other laps' likelihood against a direct sum, and its gradient
+        lm0, lm1 = lap_effects(d), lap_effects(d; alllaps = true)
+        xl = lm1.args.xl
+        @test [T[t] for t in xl.types] == [:neutral, :restart, :inlap, :outlap] && xl.gt == [3, 4, 1, 2] && all(iszero, xl.state)
+        rng = Xoshiro(3)
+        nr = length(d.races)
+        θ = (; σ_comp = 0.3, σ_mach = 0.3, σ = 0.5, a_comp = 0.2 .* randn(rng, 2), b_mach = 0.1 .* randn(rng, 2), μ_γ = 0.0,
+             γ = 0.1 .* randn(rng, nr), μ_δ = 0.0, τ_δ = 0.3, δ = randn(rng, nr), β = [0.02, 0.01], a_π = -1.2, a_λ = 0.3)
+        θx = (; μ_x = 10 .* randn(rng, 4), τ_x = fill(2.0, 4), u_x = randn(rng, 4), σ_x = fill(1.5, 4),
+              a_qx = [-1.0, -2.0, -1.5, -0.5], a_lx = log.([3.0, 6.0, 2.0, 8.0]))
+        a, b = θ.a_comp .- mean(θ.a_comp), θ.b_mach .- mean(θ.b_mach)
+        hb = [mean(a[d.comp[d.race .== r]] .+ b[d.mach[d.race .== r]]) for r in 1:nr]
+        ν = θx.μ_x[xl.gt] .+ θx.τ_x[xl.gt] .* θx.u_x
+        ll = sum(Diomedes.paceloss_logpdf(d.x_y[k] - (θ.γ[d.x_race[k]] + ν[d.x_group[k]] + a[d.x_comp[k]] + b[d.x_mach[k]] -
+                                                     hb[d.x_race[k]]), θx.σ_x[xl.xt[k]], Diomedes.logistic(θx.a_qx[xl.xt[k]]),
+                                          exp(θx.a_lx[xl.xt[k]])) for k in eachindex(d.x_y))
+        @test Turing.DynamicPPL.loglikelihood(lm1, merge(θ, θx)) - Turing.DynamicPPL.loglikelihood(lm0, θ) ≈ ll
+        LDF = Turing.DynamicPPL.LogDensityFunction
+        LDP = Turing.DynamicPPL.LogDensityProblems
+        rd = LDF(lm1, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = Diomedes.gap_sampler().adtype)
+        fd = LDF(lm1, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = AutoForwardDiff())
+        for _ in 1:3
+            x = 0.3 .* randn(rng, LDP.dimension(rd))
+            @test LDP.logdensity_and_gradient(rd, x)[2] ≈ LDP.logdensity_and_gradient(fd, x)[2]
+        end
+        # the other laps' terms come last in the sampler's vector, and the layout knows them
+        lay = Diomedes.lap_layout(d; alllaps = true)
+        @test [first(p) for p in lay[end-5:end]] == [:μ_x, :τ_x, :u_x, :σ_x, :a_qx, :a_lx]
+        @test sum(first(last(p)) for p in lay) == LDP.dimension(rd)
+        @test sum(first(last(p)) for p in Diomedes.lap_layout(d)) == LDP.dimension(rd) - (5 * 4 + 4)
+        @test last(last(lay[end-3])) == d.group_label
+    end
+
     @testset "lap-time model (#12)" begin
         # pit inference: 90 s laps, a stop with in-lap +5 s and out-lap +18 s at laps 20/21, a spin (+8 s) at 40
         t = fill(90_000.0, 60); t[20] += 5_000; t[21] += 18_000; t[40] += 8_000

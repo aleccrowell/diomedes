@@ -60,5 +60,6 @@ makedocs(; sitename = "Diomedes.jl", modules = [Diomedes], checkdocs = :exports,
                                            "Gap and pace + loss models" => "api/gap.md",
                                            "Model comparison" => "api/comparison.md",
                                            "Retirement model" => "api/retirement.md",
-                                           "Lap-time model" => "api/laps.md"]])
+                                           "Lap-time model" => "api/laps.md",
+                                           "Joint race + lap model" => "api/joint.md"]])
 

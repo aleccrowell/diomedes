@@ -222,6 +222,87 @@ end
     return ℓ, u1 * z / σ - u2 * Kx, u1 * (z^2 - 1) / σ + u2 * Kσ, u2 / π - u1 / (1 - π), u2 * (Kλ - 1 / λ)
 end
 
+# ---- an incident added to a pace + loss row (the joint model's lap part, #128) ----
+#
+# y - μ = ε + L + I: pace noise ε ~ N(0, σ), the lap's own loss L ~ q·Exp(λs), and an incident
+# I ~ Exp(λI) (mean λI), routine (λI1) or, with share ρ, big (λI2). For one incident size,
+#     g(λI) = (1 - q)·EMG(λI) + q·H,   H = (λI·EMG(λI) - λs·EMG(λs)) / (λI - λs)
+# (H: N ⊗ Exp(λs) ⊗ Exp(λI), the hypoexponential's weighted difference), and
+#     f₁ = (1 - ρ)·g(λI1) + ρ·g(λI2).
+# The incident sizes are far above the lap's own losses, so λI ≠ λs in practice; the
+# weighted difference is taken in whichever order keeps it positive.
+
+"`log EMG(x; σ, λ)` (the pace noise plus an Exp(mean λ) loss) and its (x, σ, λ) derivatives."
+@inline function emg_logpdf_grad(x, σ, λ)
+    K, Kx, Kσ, Kλ = emg_logkernel_grad(x, σ, λ)
+    return K - log(λ), Kx, Kσ, Kλ - 1 / λ
+end
+
+# log g(λI) and its (x, σ, q, λs, λI) derivatives, from the two EMGs (log value, x, σ, λ derivatives)
+@inline function _inc_one(Es, EI, q, λs, λI)
+    lA, lB = log(λI) + EI[1], log(λs) + Es[1]
+    if λI > λs
+        lAB = lA + log1mexp(lB - lA); lD = log(λI - λs); sgn = 1.0
+    else
+        lAB = lB + log1mexp(lA - lB); lD = log(λs - λI); sgn = -1.0
+    end
+    lH = lAB - lD
+    rA, rB = sgn * exp(lA - lAB), sgn * exp(lB - lAB)       # A/(A - B), B/(A - B), with signs
+    Hx = rA * EI[2] - rB * Es[2]
+    Hσ = rA * EI[3] - rB * Es[3]
+    HλI = rA * (1 / λI + EI[4]) - 1 / (λI - λs)
+    Hλs = -rB * (1 / λs + Es[4]) + 1 / (λI - λs)
+    l, u1, u2 = mix2(log1p(-q) + EI[1], log(q) + lH)
+    return l, u1 * EI[2] + u2 * Hx, u1 * EI[3] + u2 * Hσ, u2 / q - u1 / (1 - q), u2 * Hλs, u1 * EI[4] + u2 * HλI
+end
+
+"""
+    paceinc_row_vg(y, μ, σ, q, λs, λI1, λI2, ρ)
+
+`log f₁` of a pace + loss row with an incident added (see above), and its derivatives in
+(μ, σ, q, λs, λI1, λI2, ρ), in closed form.
+"""
+@inline function paceinc_row_vg(y, μ, σ, q, λs, λI1, λI2, ρ)
+    return paceinc_row_vg(y, μ, σ, q, λs, λI1, λI2, ρ, emg_logpdf_grad(y - μ, σ, λs))
+end
+# with log EMG(x; σ, λs) and its derivatives given (`Es`, from `emg_logpdf_grad`): shared with log f₀
+@inline function paceinc_row_vg(y, μ, σ, q, λs, λI1, λI2, ρ, Es)
+    x = y - μ
+    g1 = _inc_one(Es, emg_logpdf_grad(x, σ, λI1), q, λs, λI1)
+    g2 = _inc_one(Es, emg_logpdf_grad(x, σ, λI2), q, λs, λI2)
+    l, v1, v2 = mix2(log1p(-ρ) + g1[1], log(ρ) + g2[1])
+    return l, -(v1 * g1[2] + v2 * g2[2]), v1 * g1[3] + v2 * g2[3], v1 * g1[4] + v2 * g2[4], v1 * g1[5] + v2 * g2[5],
+           v1 * g1[6], v2 * g2[6], v2 / ρ - v1 / (1 - ρ)
+end
+
+"""
+    paceloss_inc_row_vg(y, μ, σ, q, λs, λI1, λI2, ρ, lq) -> (f₀ partials, f₁ partials)
+
+A row's log f₀ (as `paceloss_row_vg`) and log f₁ (as `paceinc_row_vg`) with their derivatives,
+taking the EMG of the row's own loss once for both (#128).
+"""
+@inline function paceloss_inc_row_vg(y, μ, σ, q, λs, λI1, λI2, ρ, lq = (log1p(-q), log(q)))
+    x = y - μ
+    z = x / σ
+    a = normlogpdf(z) - log(σ)
+    Es = emg_logpdf_grad(x, σ, λs)
+    l, u1, u2 = mix2(lq[1] + a, lq[2] + Es[1])
+    f0 = (l, u1 * z / σ - u2 * Es[2], u1 * (z^2 - 1) / σ + u2 * Es[3], u2 / q - u1 / (1 - q), u2 * Es[4])
+    return f0, paceinc_row_vg(y, μ, σ, q, λs, λI1, λI2, ρ, Es)
+end
+
+"`log f₁` of the residual `x = y - μ` with an incident added (see `paceinc_row_vg`), generic (any number type)."
+function paceinc_logpdf(x, σ, q, λs, λI1, λI2, ρ)
+    Es = -log(λs) + emg_logkernel(x, σ, λs)
+    function g(λI)
+        EI = -log(λI) + emg_logkernel(x, σ, λI)
+        lA, lB = log(λI) + EI, log(λs) + Es
+        lH = (λI > λs ? lA + log1mexp(lB - lA) - log(λI - λs) : lB + log1mexp(lA - lB) - log(λs - λI))
+        return logaddexp(log1p(-q) + EI, log(q) + lH)
+    end
+    return logaddexp(log1p(-ρ) + g(λI1), log(ρ) + g(λI2))
+end
+
 # Value and (μ, σ, π, λ, ρ, λ2) derivatives of one row of the big-loss model:
 # `pacebig_logpdf(y - μ, …)` for a timed row, `pacebig_loginterval(lo - μ, hi - μ, …)`
 # for a lapped one (#102). Only the three components (pace noise, the two EMGs)
@@ -616,6 +697,38 @@ Turing.Distributions._rand!(rng::AbstractRNG, d::IsoNormalVec, x::AbstractVector
     (x .= d.μ .+ d.s .* randn(rng, length(x)); x)
 Turing.Distributions.mean(d::IsoNormalVec) = fill(d.μ, d.n)
 Turing.Distributions.var(d::IsoNormalVec) = fill(d.s^2, d.n)
+
+# Independent half-normals N⁺(0, s) on [0, ∞)^n (#128), the same density as
+# `filldist(truncated(Normal(0, s); lower = 0), n)`. That one links element by element, so under
+# ReverseDiff the value is a vector of tracked scalars, not a tracked array: indexing it per row
+# (a scale per lap type, on 18,000 laps) put every row's likelihood on the tape as scalars and
+# missed the fused rules (the joint model's gradient took 2.5 s, not ~0.2). Linked by a broadcast
+# log, so the value is one tracked array.
+struct HalfNormalVec{S<:Real} <: Turing.Distributions.ContinuousMultivariateDistribution
+    s::S
+    n::Int
+end
+Base.length(d::HalfNormalVec) = d.n
+Turing.Distributions._logpdf(d::HalfNormalVec, x::AbstractVector{<:Real}) =
+    all(>=(0), x) ? -sum(abs2.(x)) / (2 * d.s^2) + d.n * (log(2) - log(d.s) - log(2π) / 2) : oftype(float(d.s), -Inf)
+Turing.Distributions._rand!(rng::AbstractRNG, d::HalfNormalVec, x::AbstractVector{<:Real}) =
+    (x .= d.s .* abs.(randn(rng, length(x))); x)
+Turing.Distributions.insupport(::HalfNormalVec, x::AbstractVector) = all(>=(0), x)
+Turing.Distributions.mean(d::HalfNormalVec) = fill(d.s * sqrt(2 / π), d.n)
+Turing.Distributions.var(d::HalfNormalVec) = fill(d.s^2 * (1 - 2 / π), d.n)
+struct _BExp end             # broadcast exp and log, with their log Jacobians, for the linking
+struct _BLog end
+(::_BExp)(x) = exp.(x)
+(::_BLog)(x) = log.(x)
+const _VB = Turing.Bijectors.VectorBijectors
+_VB.with_logabsdet_jacobian(::_BExp, x::AbstractVector) = (exp.(x), sum(x))
+_VB.with_logabsdet_jacobian(::_BLog, x::AbstractVector) = (y = log.(x); (y, -sum(y)))
+_VB.inverse(::_BExp) = _BLog()
+_VB.inverse(::_BLog) = _BExp()
+_VB.from_linked_vec(::HalfNormalVec) = _BExp()
+_VB.to_linked_vec(::HalfNormalVec) = _BLog()
+_VB.linked_vec_length(d::HalfNormalVec) = length(d)
+_VB.linked_optic_vec(d::HalfNormalVec) = _VB.optic_vec(d)
 
 # Independent Student-t(ν) on R^n (#102), as `filldist(TDist(ν), n)` (random-walk
 # steps), vectorised for the same reason. Unconstrained, like the normals above.
@@ -1055,10 +1168,21 @@ effects are then comparable across eras.
                                  race_hier::Bool, race_mean::Bool, ps, circ_rows, track::Bool, ext)
     # priors on %-of-winner quantities are in units of the dataset's gap scale ps.s
     # (#30; see PriorScale); unitless ones (probabilities, log/logit steps) are not
-    σ_comp ~ truncated(Normal(0, 2ps.s); lower = 0)
+    # `ext.drivers`: driver effects given from outside (the joint race + lap model, #128), in % of
+    # race time (average-season units), in place of σ_comp and z_comp; the fused rules take
+    # σ_comp·(z - z̄), so σ_comp = 1 and z = the given effects
+    drv_ext = get(ext, :drivers, nothing)
+    drv_ext === nothing && (σ_comp ~ truncated(Normal(0, 2ps.s); lower = 0))
     σ_mach ~ truncated(Normal(0, 2ps.s); lower = 0)
     σ ~ truncated(Normal(0, ps.s); lower = 0)
-    if centred_drivers      # (#28) driver effects in % units: a ~ N(0, σ_comp), as option B did for cars
+    if drv_ext !== nothing
+        length(drv_ext) == length(g.competitors) ||
+            throw(DimensionMismatch("ext.drivers has $(length(drv_ext)) drivers, the data $(length(g.competitors))"))
+        # exactly 1, but typed like the sampled scales (a TrackedReal under ReverseDiff), as the
+        # likelihood's ReverseDiff rules expect; its gradient into σ_mach is 0
+        σ_comp = 1 + 0 * σ_mach
+        z_comp = drv_ext
+    elseif centred_drivers      # (#28) driver effects in % units: a ~ N(0, σ_comp), as option B did for cars
         if driver_ν === nothing
             a_comp ~ filldist(Normal(0, σ_comp), length(g.competitors))
         else                # heavy-tailed drivers: a ~ σ_comp·t(ν)
@@ -1134,7 +1258,9 @@ effects are then comparable across eras.
             b_mach ~ IndepNormal(σ_mach .* κs[cov.mach_season])   # centred car effects (vectorised, #102)
         end
         fage = nothing
-        if age_basis !== nothing
+        if age_basis !== nothing && get(ext, :fage, nothing) !== nothing
+            fage = ext.fage         # given from outside (the joint model's shared age curve, #128)
+        elseif age_basis !== nothing
             τ_age ~ truncated(Normal(0, 0.2ps.s); lower = 0)
             e_age ~ StdNormalVec(length(g.age_years) - 1)
             fage = age_curve(τ_age, e_age, age_basis)
@@ -1144,7 +1270,9 @@ effects are then comparable across eras.
             δ_λ2 ~ truncated(Normal(log(10), 1); lower = 0)         # λ2 = λ_baseline·e^δ > λ_baseline
         end
         slope = nothing
-        if career_rows !== nothing && career_rows.slopes     # per-driver career slopes (#15 stage 2b)
+        if career_rows !== nothing && career_rows.slopes && get(ext, :slopes, nothing) !== nothing
+            slope = ext.slopes      # given from outside (the joint model's shared career slopes, #128)
+        elseif career_rows !== nothing && career_rows.slopes     # per-driver career slopes (#15 stage 2b)
             τ_slope ~ truncated(Normal(0, 0.5ps.s); lower = 0)
             u_slope ~ StdNormalVec(length(g.competitors))
             slope = career_slopes(τ_slope, u_slope)
@@ -1220,7 +1348,9 @@ effects are then comparable across eras.
             hdrv = hdrv === nothing ? hw : hdrv .+ hw
         end
         πd = nothing
-        if ext.dinc                 # per-driver incident proneness on logit π (#101), centred across drivers
+        if ext.dinc && get(ext, :dinc_off, nothing) !== nothing
+            πd = ext.dinc_off       # given from outside (the joint model's shared incident offsets, #128)
+        elseif ext.dinc             # per-driver incident proneness on logit π (#101), centred across drivers
             τ_dinc ~ truncated(Normal(0, 0.5); lower = 0)
             u_dinc ~ StdNormalVec(length(g.competitors))
             πd = τ_dinc .* (u_dinc .- mean(u_dinc))
@@ -1249,7 +1379,7 @@ function paceloss_effects(g::GapData; loss_duration::Bool = false, era::Symbol =
                           works::Bool = false, dinc::Bool = false, ncres::Bool = false, wlev::Bool = false,
                           kc::Bool = false, kst::Bool = false, wst::Bool = false, wstc::Bool = false, wstl::Bool = false,
                           wlevn::Bool = false, circuits = circ || track ? circuit_table() : nothing, cars = walk ? car_table() : nothing,
-                          prior_scale = PriorScale(g), durc::Bool = false)
+                          prior_scale = PriorScale(g), durc::Bool = false, drivers = nothing)
     era in ERA_TERMS || throw(ArgumentError("era must be one of $ERA_TERMS"))
     race_hier && race_mean && throw(ArgumentError("race_hier and race_mean are alternatives"))
     (circ || track) && circuits === nothing && throw(ArgumentError("circ and track need a circuit table (circuits)"))
@@ -1276,7 +1406,78 @@ function paceloss_effects(g::GapData; loss_duration::Bool = false, era::Symbol =
     return paceloss_effects(g, season_counts(g), cov, loss_duration, era, pace_scale,
                             age ? AgeCurveBasis(g) : nothing, big_loss, career_rows, dev ? DevRows(g) : nothing,
                             centred_drivers, driver_ν === nothing ? nothing : Float64(driver_ν), race_hier, race_mean, prior_scale,
-                            circ ? CircuitRows(g, cov.circuits) : nothing, track, (; walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn))
+                            circ ? CircuitRows(g, cov.circuits) : nothing, track, (; walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn, drivers))
+end
+
+"""
+    paceloss_init_values(g, model; rng, <the model's options>) -> NamedTuple
+
+Starting values for `paceloss_effects` near the prior centre, jittered per call so that R-hat
+compares chains started apart: scales at 0.3–0.7 of the data's gap scale, race intercepts at
+each race's mean gap, effects small. `fit_paceloss` starts from these; the joint model (#128)
+uses them for its race part.
+"""
+function paceloss_init_values(g::GapData, model; rng = Random.default_rng(), loss_duration::Bool = false, era::Symbol = :none,
+                              pace_scale::Bool = false, age::Bool = false, big_loss::Bool = false, slopes::Bool = false,
+                              dev::Bool = false, centred_drivers::Bool = false, race_hier::Bool = false, race_mean::Bool = !race_hier,
+                              circ::Bool = false, track::Bool = false, walk::Bool = false, walk1::Bool = false, works::Bool = false,
+                              dinc::Bool = false, ncres::Bool = false, wlev::Bool = false, kc::Bool = false, kst::Bool = false,
+                              wst::Bool = false, wstc::Bool = false, wstl::Bool = false, wlevn::Bool = false)
+    cov = model.args.cov
+    race_gap = [let ys = g.y[g.t_race .== r]; isempty(ys) ? 0.0 : mean(ys) end
+                 for r in eachindex(g.races)]
+    ps = model.args.ps
+    scale() = (0.3 + 0.4 * rand(rng)) * ps.s          # start scales at the dataset's gap scale (#30)
+    p = (; σ_comp = scale(), σ_mach = scale(), σ = scale(),
+         z_comp = 0.1 .* randn(rng, length(g.competitors)),
+         z_mach = 0.1 .* randn(rng, length(g.machines)),
+         γ = race_gap .+ 0.1 .* randn(rng, length(race_gap)),
+         a_π = -1.5 + 0.1 * randn(rng), a_λ = log(2ps.s) + 0.1 * randn(rng))
+    loss_duration && (p = (; p..., β_dur_π = 0.1 * randn(rng), β_dur_λ = 0.1 * randn(rng)))
+    if era === :decade || era === :regime
+        k = era === :decade ? cov.n_decades : cov.n_regimes
+        p = (; p..., τ_π_era = 0.1 + 0.1 * rand(rng), τ_λ_era = 0.1 + 0.1 * rand(rng),
+             z_π_era = 0.1 .* randn(rng, k), z_λ_era = 0.1 .* randn(rng, k))
+    elseif era === :rw
+        p = (; p..., τ_π_rw = 0.05 + 0.05 * rand(rng), τ_λ_rw = 0.05 + 0.05 * rand(rng),
+             e_π_rw = 0.1 .* randn(rng, cov.n_seasons - 1), e_λ_rw = 0.1 .* randn(rng, cov.n_seasons - 1))
+    end
+    if pace_scale      # centred car effects replace z_mach
+        ns = cov.n_seasons
+        kstart = kst ? (; l_κ = 0.01 .* randn(rng, ns)) : kc ? (; s_κ = 0.01 .* randn(rng, ns - 1)) :
+                 (; e_κ = 0.1 .* randn(rng, ns - 1))
+        cstart = ncres ? (; z_res = 0.1 .* randn(rng, length(g.machines))) : (; b_mach = 0.1 .* randn(rng, length(g.machines)))
+        p = (; (k => v for (k, v) in pairs(p) if k !== :z_mach)..., τ_κ = 0.05 + 0.05 * rand(rng), kstart..., cstart...)
+    end
+    age && (p = (; p..., τ_age = 0.05 + 0.05 * rand(rng), e_age = 0.1 .* randn(rng, length(g.age_years) - 1)))
+    big_loss && (p = (; p..., a_ρ = log(0.05 / 0.95) + 0.1 * randn(rng), δ_λ2 = log(10) + 0.1 * randn(rng)))
+    slopes && (p = (; p..., τ_slope = 0.05 + 0.05 * rand(rng), u_slope = 0.1 .* randn(rng, length(g.competitors))))
+    dev && (p = (; p..., τ_dev = 0.05 + 0.05 * rand(rng), u_dev = 0.1 .* randn(rng, length(g.machines))))
+    if circ
+        nk = size(cov.circuits.x, 2)
+        p = (; p..., τ_cx = 0.05 .+ 0.05 .* rand(rng, nk), u_cx = 0.1 .* randn(rng, length(g.machines) * nk))
+    end
+    if track
+        nx = size(cov.circuits.track, 2)
+        p = (; p..., β_track_π = 0.1 .* randn(rng, nx), β_track_λ = 0.1 .* randn(rng, nx))
+    end
+    if walk
+        cw = cov.cars
+        zc, ze = wst ? (:xs_ch, :xs_en) : wstc ? (:xs_ch, :z_en) : wstl ? (:xs_ch, :zl_en) :
+                 wlev ? (:zl_ch, :zl_en) : wlevn ? (:zl_ch, :zn_en) : (:z_ch, :z_en)
+        p = (; p..., τ_ch = 0.05 + 0.05 * rand(rng), σ0_ch = scale(), zc => 0.1 .* randn(rng, length(cw.chassis.prev)),
+             τ_en = 0.05 + 0.05 * rand(rng), σ0_en = scale(), ze => 0.1 .* randn(rng, length(cw.engine.prev)),
+             δ_own = 0.1 + 0.1 * rand(rng),
+             (walk1 ? (; δ_reg = 0.1 + 0.1 * rand(rng)) :
+              (; δ_reg_ch = 0.1 + 0.1 * rand(rng), δ_reg_en = 0.1 + 0.1 * rand(rng)))...)
+        works && (p = (; p..., β_works = 0.1 * randn(rng)))
+    end
+    dinc && (p = (; p..., τ_dinc = 0.05 + 0.05 * rand(rng), u_dinc = 0.1 .* randn(rng, length(g.competitors))))
+    race_hier && (p = (; p..., μ_γ = mean(race_gap) + 0.1 * randn(rng), τ_γ = std(race_gap) * (0.9 + 0.2 * rand(rng))))
+    race_mean && (p = (; p..., μ_γ = mean(race_gap) + 0.1 * randn(rng)))
+    centred_drivers && (p = (; (k => v for (k, v) in pairs(p) if k !== :z_comp)...,
+                             a_comp = 0.05 .* randn(rng, length(g.competitors))))
+    return p
 end
 
 """
@@ -1305,63 +1506,7 @@ function fit_paceloss(g::GapData; loss_duration::Bool = false, era::Symbol = :no
     checkpoint === nothing || n_chains == 1 || throw(ArgumentError("checkpointed fits run one chain per call"))
     model = paceloss_effects(g; loss_duration, era, pace_scale, age, big_loss, slopes, dev, centred_drivers, driver_ν,
                              race_hier, race_mean, circ, track, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn, circuits, cars, durc)
-    cov = model.args.cov
-    race_gap = [let ys = g.y[g.t_race .== r]; isempty(ys) ? 0.0 : mean(ys) end
-                 for r in eachindex(g.races)]
-    ps = model.args.ps
-    scale() = (0.3 + 0.4 * rand(rng)) * ps.s          # start scales at the dataset's gap scale (#30)
-    function init()
-        p = (; σ_comp = scale(), σ_mach = scale(), σ = scale(),
-             z_comp = 0.1 .* randn(rng, length(g.competitors)),
-             z_mach = 0.1 .* randn(rng, length(g.machines)),
-             γ = race_gap .+ 0.1 .* randn(rng, length(race_gap)),
-             a_π = -1.5 + 0.1 * randn(rng), a_λ = log(2ps.s) + 0.1 * randn(rng))
-        loss_duration && (p = (; p..., β_dur_π = 0.1 * randn(rng), β_dur_λ = 0.1 * randn(rng)))
-        if era === :decade || era === :regime
-            k = era === :decade ? cov.n_decades : cov.n_regimes
-            p = (; p..., τ_π_era = 0.1 + 0.1 * rand(rng), τ_λ_era = 0.1 + 0.1 * rand(rng),
-                 z_π_era = 0.1 .* randn(rng, k), z_λ_era = 0.1 .* randn(rng, k))
-        elseif era === :rw
-            p = (; p..., τ_π_rw = 0.05 + 0.05 * rand(rng), τ_λ_rw = 0.05 + 0.05 * rand(rng),
-                 e_π_rw = 0.1 .* randn(rng, cov.n_seasons - 1), e_λ_rw = 0.1 .* randn(rng, cov.n_seasons - 1))
-        end
-        if pace_scale      # centred car effects replace z_mach
-            ns = cov.n_seasons
-            kstart = kst ? (; l_κ = 0.01 .* randn(rng, ns)) : kc ? (; s_κ = 0.01 .* randn(rng, ns - 1)) :
-                     (; e_κ = 0.1 .* randn(rng, ns - 1))
-            cstart = ncres ? (; z_res = 0.1 .* randn(rng, length(g.machines))) : (; b_mach = 0.1 .* randn(rng, length(g.machines)))
-            p = (; (k => v for (k, v) in pairs(p) if k !== :z_mach)..., τ_κ = 0.05 + 0.05 * rand(rng), kstart..., cstart...)
-        end
-        age && (p = (; p..., τ_age = 0.05 + 0.05 * rand(rng), e_age = 0.1 .* randn(rng, length(g.age_years) - 1)))
-        big_loss && (p = (; p..., a_ρ = log(0.05 / 0.95) + 0.1 * randn(rng), δ_λ2 = log(10) + 0.1 * randn(rng)))
-        slopes && (p = (; p..., τ_slope = 0.05 + 0.05 * rand(rng), u_slope = 0.1 .* randn(rng, length(g.competitors))))
-        dev && (p = (; p..., τ_dev = 0.05 + 0.05 * rand(rng), u_dev = 0.1 .* randn(rng, length(g.machines))))
-        if circ
-            nk = size(cov.circuits.x, 2)
-            p = (; p..., τ_cx = 0.05 .+ 0.05 .* rand(rng, nk), u_cx = 0.1 .* randn(rng, length(g.machines) * nk))
-        end
-        if track
-            nx = size(cov.circuits.track, 2)
-            p = (; p..., β_track_π = 0.1 .* randn(rng, nx), β_track_λ = 0.1 .* randn(rng, nx))
-        end
-        if walk
-            cw = cov.cars
-            zc, ze = wst ? (:xs_ch, :xs_en) : wstc ? (:xs_ch, :z_en) : wstl ? (:xs_ch, :zl_en) :
-                     wlev ? (:zl_ch, :zl_en) : wlevn ? (:zl_ch, :zn_en) : (:z_ch, :z_en)
-            p = (; p..., τ_ch = 0.05 + 0.05 * rand(rng), σ0_ch = scale(), zc => 0.1 .* randn(rng, length(cw.chassis.prev)),
-                 τ_en = 0.05 + 0.05 * rand(rng), σ0_en = scale(), ze => 0.1 .* randn(rng, length(cw.engine.prev)),
-                 δ_own = 0.1 + 0.1 * rand(rng),
-                 (walk1 ? (; δ_reg = 0.1 + 0.1 * rand(rng)) :
-                  (; δ_reg_ch = 0.1 + 0.1 * rand(rng), δ_reg_en = 0.1 + 0.1 * rand(rng)))...)
-            works && (p = (; p..., β_works = 0.1 * randn(rng)))
-        end
-        dinc && (p = (; p..., τ_dinc = 0.05 + 0.05 * rand(rng), u_dinc = 0.1 .* randn(rng, length(g.competitors))))
-        race_hier && (p = (; p..., μ_γ = mean(race_gap) + 0.1 * randn(rng), τ_γ = std(race_gap) * (0.9 + 0.2 * rand(rng))))
-        race_mean && (p = (; p..., μ_γ = mean(race_gap) + 0.1 * randn(rng)))
-        centred_drivers && (p = (; (k => v for (k, v) in pairs(p) if k !== :z_comp)...,
-                                 a_comp = 0.05 .* randn(rng, length(g.competitors))))
-        return InitFromParams(p)
-    end
+    init() = InitFromParams(paceloss_init_values(g, model; rng, loss_duration, era, pace_scale, age, big_loss, slopes, dev, centred_drivers, race_hier, race_mean, circ, track, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn))
     # one chain saved in blocks, resumable (see run_nuts_checkpointed)
     checkpoint === nothing ||
         return run_nuts_checkpointed(model, init(), checkpoint; n_samples, seed, progress_log, log_every, kwargs...)
