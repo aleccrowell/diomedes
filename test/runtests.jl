@@ -1499,6 +1499,46 @@ end
         end
     end
 
+    @testset "within-chain threads (#168)" begin
+        # the rows split one range per thread; one range with one thread, LAP_THREADS[] = 1, or few rows
+        @test Diomedes.lap_chunks(10) == [1:10]
+        if Threads.nthreads() > 1
+            Diomedes.LAP_THREAD_MIN[] = 1
+            rs = Diomedes.lap_chunks(1001)
+            @test length(rs) == Threads.nthreads() && reduce(vcat, collect.(rs)) == 1:1001
+            Diomedes.LAP_THREADS[] = 1
+            @test Diomedes.lap_chunks(1001) == [1:1001]
+            # the threaded gradients agree with the serial ones to rounding: the golden variants, and the
+            # incident model with all laps
+            lt, rows = lap_golden_data()
+            serial = lap_golden_values()
+            Diomedes.LAP_THREADS[] = 0
+            threaded = lap_golden_values()
+            for (a, b) in zip(serial, threaded)
+                @test isapprox(a[3], b[3]; rtol = 1e-12) && isapprox(a[4], b[4]; rtol = 1e-9, atol = 1e-9)
+            end
+            da = prepare_laps(lt, rows; pits = :inferred, alllaps = true)
+            ca = LapContext(da, lt; traffic = true)
+            csa = LapContext(ca.tbin, ca.tnames, [0.4 * sin(0.9j) for j in eachindex(da.y)], true, true, true)
+            m = lap_effects(da; starts = true, slopes = true, ctx = csa, cond = lap_golden_conditions(da, lt), alllaps = true,
+                            incident = true)
+            f = Turing.DynamicPPL.LogDensityFunction(m; adtype = Diomedes.gap_sampler().adtype)
+            x = lap_golden_x(Turing.LogDensityProblems.dimension(f))
+            for (k, r) in pairs(NamedTuple(getfield(f, :_varname_ranges)))
+                n = string(k)
+                (startswith(n, "σ") || startswith(n, "τ") || k in (:δ_own, :δ_reg, :δ_λi)) && (x[r.range] .= 0.3 .+ abs.(x[r.range]))
+            end
+            vt, gt = Turing.LogDensityProblems.logdensity_and_gradient(f, x)
+            Diomedes.LAP_THREADS[] = 1
+            v1, g1 = Turing.LogDensityProblems.logdensity_and_gradient(f, x)
+            @test isapprox(vt, v1; rtol = 1e-12) && isapprox(gt, g1; rtol = 1e-9, atol = 1e-9)
+            Diomedes.LAP_THREADS[] = 0
+            Diomedes.LAP_THREAD_MIN[] = 2000
+        else
+            @test_skip "run the suite with julia --threads 2 to test the threaded path"
+        end
+    end
+
     @testset "the incident term in the lap likelihood (#128)" begin
         FD = Base.require(Base.PkgId(Base.UUID("f6369f11-7733-5829-9624-2563aa707210"), "ForwardDiff"))
         lt, rows = lap_golden_data()

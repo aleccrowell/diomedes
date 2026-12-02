@@ -32,6 +32,19 @@ done
 julia --project scripts/gap_fit.jl jolpica1950-2025+partial pl_dur_rw_kappa combine
 ```
 
+
+### Threads within a chain
+
+On a machine with more cores than chains, one chain can use several: start Julia with
+`--threads N` (e.g. `julia --threads 4 --project scripts/joint_fit.jl chain 1`). The lap
+likelihood's loops over the clean laps (the main pass, the incident term's scatter, and
+the lap means and their pullback, about 90% of a joint-model gradient) are split into one
+chunk per thread, each with its own gradient sums (#168). With one thread, or
+`Diomedes.LAP_THREADS[] = 1`, the code takes the serial path and gives bit-identical
+results; with more, the sums are reordered and agree to rounding. Unlike threaded
+*chains* above, the chunks allocate little, but measure gradient time at your thread
+count before a long fit (`scripts/joint_fit.jl bench`).
+
 ## Checkpoints and resuming
 
 With `checkpoint = "<path prefix>"`, [`fit_paceloss`](@ref),
