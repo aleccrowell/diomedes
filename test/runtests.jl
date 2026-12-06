@@ -1903,6 +1903,32 @@ end
         @test sum(first(last(p)) for p in lay) == LDP.dimension(rd)
         @test sum(first(last(p)) for p in Diomedes.lap_layout(d)) == LDP.dimension(rd) - (5 * 4 + 4)
         @test last(last(lay[end-3])) == d.group_label
+        # the group shifts sampled as such (`xcentred`, #172): the same likelihood, and the prior N(ν; μ, τ) is
+        # the non-centred N(u) less log τ per group (the Jacobian of ν = μ + τ·u)
+        lm2 = lap_effects(d; alllaps = true, xcentred = true)
+        θc = merge(θ, Base.structdiff(θx, (; u_x = 0)), (; ν_x = ν))
+        @test Turing.DynamicPPL.loglikelihood(lm2, θc) ≈ Turing.DynamicPPL.loglikelihood(lm1, merge(θ, θx))
+        @test Turing.DynamicPPL.logprior(lm2, θc) ≈
+              Turing.DynamicPPL.logprior(lm1, merge(θ, θx)) - sum(log.(θx.τ_x[xl.gt]))
+        rd2 = LDF(lm2, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = Diomedes.gap_sampler().adtype)
+        fd2 = LDF(lm2, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = AutoForwardDiff())
+        x = 0.3 .* randn(rng, LDP.dimension(rd2))
+        @test LDP.logdensity_and_gradient(rd2, x)[2] ≈ LDP.logdensity_and_gradient(fd2, x)[2]
+        lay2 = Diomedes.lap_layout(d; alllaps = true, xcentred = true)
+        @test [first(p) for p in lay2[end-5:end]] == [:μ_x, :τ_x, :ν_x, :σ_x, :a_qx, :a_lx]
+        @test sum(first(last(p)) for p in lay2) == LDP.dimension(rd2)
+        @test haskey(Diomedes.other_laps_init(d, lm2.args.xl), :ν_x) && !haskey(Diomedes.other_laps_init(d, xl), :ν_x)
+        # the τ_x prior's scale
+        lm3 = lap_effects(d; alllaps = true, xcentred = true, xτ_sd = 20.0)
+        @test Turing.DynamicPPL.logprior(lm3, θc) - Turing.DynamicPPL.logprior(lm2, θc) ≈
+              sum(logpdf(Distributions.truncated(Normal(0, 20), 0, Inf), t) - logpdf(Distributions.truncated(Normal(0, 5), 0, Inf), t) for t in θx.τ_x)
+        # red-flag suspensions (#170): other laps over `suspension` × the race's median clean lap leave, per lap,
+        # before the groups (the safety-car laps here are at 1.4 × 90 s: a cut at 1.3 takes both, and their group)
+        ds = prepare_laps(lt, rows; pits = :recorded, pit_stops = ps, alllaps = true, suspension = 1.3)
+        @test ds.y == d.y && ds.excluded[:suspension] == 2
+        @test ds.group_label == filter(!=("2019-01/neutral/lap 7"), d.group_label)
+        @test ds.x_y == d.x_y[d.x_type .!= findfirst(==(:neutral), T)]
+        @test prepare_laps(lt, rows; pits = :recorded, pit_stops = ps, alllaps = true, suspension = Diomedes.SUSPENSION).x_y == d.x_y
     end
 
     @testset "lap-time model (#12)" begin
