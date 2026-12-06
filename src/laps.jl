@@ -255,12 +255,14 @@ Every race must be in the table.
 
 `alllaps = true` (#128) also keeps the laps left out above but lap 1, typed and grouped (`LAP_TYPES`). With
 `suspension` (e.g. `SUSPENSION`, #170), the other laps slower than that multiple of the race's median clean lap
-are left out (`excluded[:suspension]`): red-flag suspensions and garage repairs.
+are left out (`excluded[:suspension]`): red-flag suspensions and garage repairs. With `pit_switch`
+(`pit_tyre_switches`, #170), the in- and out-laps of stops between slicks and wet tyres form their own groups
+per race and switch (`<race>/inlap/to wet`).
 """
 function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits::Symbol = :recorded,
                       pit_stops = nothing, machine_key = r -> string(r.machine_id, "_", r.season),
                       circuits = nothing, stoppage::Bool = true, keep_laps = nothing, age_min_drivers::Int = 0,
-                      alllaps::Bool = false, suspension::Real = Inf)
+                      alllaps::Bool = false, suspension::Real = Inf, pit_switch = nothing)
     pits in (:recorded, :inferred) || throw(ArgumentError("pits must be :recorded or :inferred"))
     pits === :recorded && pit_stops === nothing && throw(ArgumentError("pits = :recorded needs pit_stops"))
     mkey = Dict((r.event_id, r.competitor_id) => machine_key(r) for r in eachrow(results))
@@ -321,6 +323,11 @@ function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits:
                             l in slow ? :neutral : l in skip ? :restart : :stoppage
                         ti = findfirst(==(t), LAP_TYPES)
                         grp = t in (:neutral, :restart) ? "$(k[1])/$(t)/lap $(l)" : "$(k[1])/$(t)"
+                        # a stop switching slicks and wet tyres: its in- and out-laps grouped apart (#170)
+                        if pit_switch !== nothing && t in (:inlap, :outlap, :inlap_neutral, :outlap_neutral)
+                            sw = get(pit_switch, (k[1], k[2], ip ? l : l - 1), nothing)
+                            sw === nothing || (grp *= "/to $(sw)")
+                        end
                         push!(other, (k[1], k[2], mkey[k], l, times[l], ti, grp))
                     end
                     continue

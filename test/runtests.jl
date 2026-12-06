@@ -1929,6 +1929,19 @@ end
         @test ds.group_label == filter(!=("2019-01/neutral/lap 7"), d.group_label)
         @test ds.x_y == d.x_y[d.x_type .!= findfirst(==(:neutral), T)]
         @test prepare_laps(lt, rows; pits = :recorded, pit_stops = ps, alllaps = true, suspension = Diomedes.SUSPENSION).x_y == d.x_y
+        # stops between slicks and wet tyres (#170): their in- and out-laps grouped apart, per race and switch
+        dw = prepare_laps(lt, rows; pits = :recorded, pit_stops = ps, alllaps = true,
+                          pit_switch = Dict(("2019-01", "a", 4) => :wet))
+        @test dw.x_y == d.x_y && dw.group_label[dw.x_group][1:2] == ["2019-01/inlap/to wet", "2019-01/outlap/to wet"]
+        # pit_tyre_switches: car 1 slicks → inters at its lap-3 stop (lap 3's compound unknown: lap 2's), car 2
+        # softs → mediums (no switch), car 3 not in the numbers, car 4 a stop with no compound known
+        cond = DataFrame(event_id = "2019-01", driver_number = [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4],
+                         lap = [1, 2, 3, 4, 1, 2, 3, 1, 2, 1, 2],
+                         tyre_age = [5.0, 6.0, 7.0, 1.0, 3.0, 4.0, 1.0, 2.0, 1.0, 9.0, 1.0],
+                         compound = ["MEDIUM", "MEDIUM", missing, "INTERMEDIATE", "SOFT", "SOFT", "MEDIUM", "SOFT", "WET",
+                                     missing, missing])
+        @test Diomedes.pit_tyre_switches(cond, Dict(("2019-01", 1) => "a", ("2019-01", 2) => "b", ("2019-01", 4) => "d")) ==
+              Dict(("2019-01", "a", 3) => :wet)
     end
 
     @testset "lap-time model (#12)" begin

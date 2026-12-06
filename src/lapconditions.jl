@@ -156,6 +156,46 @@ function read_lap_conditions(path::AbstractString = joinpath(dirname(@__DIR__), 
 end
 
 """
+    pit_tyre_switches(cond, numbers; reach = 3) -> Dict{Tuple{String,String,Int},Symbol}
+
+The stops that switch between slicks and intermediates or wets (#170), from the per-lap conditions:
+`(event_id, competitor_id, in-lap) => :wet` (slicks to wet tyres) or `:dry`. A stop is a lap L whose next lap
+has a lower tyre age or another compound; the tyres before it are the car's compound on L (or the nearest known
+within `reach` laps before), after it on L+1 (or the nearest within `reach` after). In a changing-weather race
+the in- and out-laps differ by switch: at Silverstone 2024, about −3 % (slicks to slicks), +6 % (wets to slicks)
+and +13 % (slicks to wets) over the race's clean lap, so `prepare_laps(…; pit_switch)` groups them apart.
+"""
+function pit_tyre_switches(cond::AbstractDataFrame, numbers::AbstractDict; reach::Int = 3)
+    bycar = Dict{Tuple{String,String},Dict{Int,Tuple{Float64,String}}}()
+    for r in eachrow(cond)
+        c = get(numbers, (r.event_id, r.driver_number), nothing)
+        c === nothing && continue
+        get!(bycar, (r.event_id, c), Dict{Int,Tuple{Float64,String}}())[r.lap] =
+            (coalesce(r.tyre_age, NaN), coalesce(r.compound, ""))
+    end
+    wetness(x) = x in ("INTERMEDIATE", "WET") ? :wet : x in ("SOFT", "MEDIUM", "HARD") ? :dry : nothing
+    out = Dict{Tuple{String,String,Int},Symbol}()
+    for ((ev, c), laps) in bycar
+        function near(L, step)          # the nearest known wetness from lap L on, `reach` laps at most
+            for l in L:step:(L + step * reach)
+                w = haskey(laps, l) ? wetness(laps[l][2]) : nothing
+                w === nothing || return w
+            end
+            return nothing
+        end
+        for L in keys(laps)
+            haskey(laps, L + 1) || continue
+            (a, ca), (b, cb) = laps[L], laps[L + 1]
+            (b < a || (ca != cb && !isempty(ca) && !isempty(cb))) || continue
+            w0, w1 = near(L, -1), near(L + 1, 1)
+            (w0 === nothing || w1 === nothing || w0 == w1) && continue
+            out[(ev, c, L)] = w1
+        end
+    end
+    return out
+end
+
+"""
     wet_green_laps(cond; share = 0.5) -> Set{Tuple{String,Int}}
 
 Race laps `(event_id, lap)` of the conditions table run in the wet under green flag: at least

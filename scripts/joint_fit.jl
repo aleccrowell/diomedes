@@ -23,8 +23,9 @@
 # starts from chain k of a `dev=both` fit instead (its last draw re-expressed, its adapted metric and
 # step size) and warms up for 300 iterations.
 # `x170=true` (the default, tag _x170; #170, #172): the other laps leave out red-flag suspensions (a lap over
-# SUSPENSION × the race's median clean lap), their group shifts are sampled centred (`xcentred`) and their spreads
-# τ_x have a half-N(0, 20) prior; `x170=false` is the #128 fit's model. With `restartfrom=<tag of a dev = :lap
+# SUSPENSION × the race's median clean lap), the in- and out-laps of stops between slicks and wet tyres are grouped
+# apart (`pit_tyre_switches`), the group shifts are sampled centred (`xcentred`) and their spreads τ_x have a
+# half-N(0, 20) prior; `x170=false` is the #128 fit's model. With `restartfrom=<tag of a dev = :lap
 # fit>`, chain k starts from a draw of that fit's chain from[k] (cycled; a repeat takes a draw 500 before the
 # end, so no two chains start alike), with its adapted metric and step size, the other laps' terms started
 # afresh from the laps (`other_laps_init`); it warms up for 300 iterations. #172: from=1,2, the chains in the
@@ -69,7 +70,8 @@ function lap_model(; x170::Bool = x170)
     nums = jolpica_driver_numbers(jol, ss)
     rec = reconcile_pit_stops(pits, lc, nums)
     d = prepare_laps(laps, res; pits = :recorded, pit_stops = rec.stops, circuits = circuit_table(), stoppage = false,
-                     keep_laps = Diomedes.wet_green_laps(lc), alllaps, suspension = x170 ? Diomedes.SUSPENSION : Inf)
+                     keep_laps = Diomedes.wet_green_laps(lc), alllaps, suspension = x170 ? Diomedes.SUSPENSION : Inf,
+                     pit_switch = x170 ? Diomedes.pit_tyre_switches(lc, nums) : nothing)
     ctx = LapContext(d, laps; traffic = true, fpace = true, short = true)
     cnd = LapConditions(d, lc, nums; wetdev = true, wetcar = true, wetmin = 1, wetglobal = true, wetrace = true,
                         racedeg = true, racedegc = true, tyreage = true, noage = rec.noage)
