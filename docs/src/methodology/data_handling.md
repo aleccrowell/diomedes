@@ -10,7 +10,8 @@ y = 100 \log\frac{T}{T_\text{winner}} ,
 
 so effects add across drivers and cars and read as "% of race time". The
 z-scored outcome of the original model, by contrast, depends on how spread out
-each field was.
+each field was. The lap part's outcome is the same log ratio for each lap, against
+the race's median clean lap (see [The lap-time model](@ref)).
 
 ## Lapped cars are interval-censored, not dropped
 
@@ -55,47 +56,61 @@ diomedesFigure("fig-lapped-intervals", {
 </script>
 ```
 
-Over 1950–2019 this adds 6,858 lapped results to 6,276 timed ones ([#19](https://github.com/aleccrowell/diomedes/issues/19)). Lapped cars are
+Lapped cars make up about half of the classified results, so dropping them
+would discard the slower half of most fields ([#19](https://github.com/aleccrowell/diomedes/issues/19)). They are
 identified by their status ("+2 Laps"), not their position: an early version
-counted 599 retirements with numeric positions as lapped ([#19](https://github.com/aleccrowell/diomedes/issues/19)).
+counted retirements with numeric positions as lapped ([#19](https://github.com/aleccrowell/diomedes/issues/19)).
 
-In the Ergast data, retirements are dropped. Whether that biases the effects is
-tested separately (see [Retirements and selection bias](@ref)).
+## Retirements as partial gaps
+
+A retired car has no finishing time. From 1996, when lap times start, the race
+part adds each retirement as a partial gap: the car's gap measured from the lap
+times 3 laps before it stopped, calibrated within the race to a full-distance
+scale ([`partial_gaps`](@ref), [`with_partial_rows`](@ref);
+[#13](https://github.com/aleccrowell/diomedes/issues/13)). Before 1996 retirements
+are dropped. Cars that were running slowly before they stopped are then in the
+data rather than missing from it. The lap part needs no such step: a retired car's
+laps up to its retirement are in the lap data.
 
 ## Jolpica data, 1950–2026
 
-The current fits use the Jolpica API, Ergast's successor, which continues the
-same tables past 2019 ([#55](https://github.com/aleccrowell/diomedes/issues/55)). Over 1950–2019 it matches the Ergast dump: the same
-drivers, cars and races, and 17 rows that differ (mostly disqualifications
-Jolpica codes and the dump doesn't). Its lap times for 1996–2019 match the dump's
-on all but 76 of 472,504 laps, single laps whose times differ, over half of them
-in five races (Australia 2014; Bahrain, Italy and the United States 2018; Germany
-2019). Jolpica also has 16 stray timings, each after a gap in a car's laps and
-with no running position (Vettel, Australia 2014: laps 1–3, retired, then a lap
-26). Each would make its car's laps unusable, so they are dropped: a car keeps its
-laps up to its first gap. Two things change from
-2023:
+Both parts use the Jolpica API, Ergast's successor, which continues the same
+tables past 2019 ([#55](https://github.com/aleccrowell/diomedes/issues/55)). Over 1950–2019 it matches the Ergast dump: the same
+drivers, cars and races, with a handful of rows that differ (mostly
+disqualifications Jolpica codes and the dump doesn't), and lap times that differ
+on a few dozen single laps. Jolpica also has a few stray timings, each after a gap
+in a car's laps and with no running position (Vettel, Australia 2014: laps 1–3,
+retired, then a lap 26). Each would make its car's laps unusable, so they are
+dropped: a car keeps its laps up to its first gap.
 
-- **Lapped cars have their own time.** Jolpica records "Lapped" with no race
-  time but the car's own elapsed time. From that and its laps, the car's pace
-  over the full distance gives an exact gap, not an interval.
-- **Retirement causes are mostly "Retired".** The retirement model takes these
-  as retirements of unknown cause, through the total hazard with no split
-  between causes ([A competing-risks model of retirements](@ref)).
+From 2023 Jolpica records a lapped car's own elapsed time. From that and its laps,
+the car's pace over the full distance gives an exact gap, not an interval. The
+race part ends in 2020, so it doesn't use these.
 
-The race fits since 1950–2025 (the published one is 1950–2026) also add retirements from 1996 as partial gaps,
-measured 3 laps before the car stopped, from lap times (Ergast to 2019, Jolpica
-after).
+## Two periods, no race counted twice
+
+A finishing gap is the sum of a driver's laps, so a race can't be in both parts.
+The race part takes the race results of 1950–2020 and the lap part every lap of
+2021–2026. The split falls where the per-lap conditions data starts. Drivers who
+raced on both sides of it link the two periods
+([#128](https://github.com/aleccrowell/diomedes/issues/128); see
+[Joint race + lap model](@ref)).
 
 ## Red-flag suspensions
 
 Since 2005, a red-flagged race resumes and its official time includes the
-stoppage. Canada 2011's winner took 244.7 minutes, of which about 123 were the
-suspension ([#17](https://github.com/aleccrowell/diomedes/issues/17)). Suspensions are detected from lap times, per car: every car
-carries the stoppage in exactly one lap. This flags exactly the 12 races
-red-flagged and resumed in 2005–2019, with no false positives. Each detected
-duration matches the excess in the official time to within 1–2 minutes ([#17](https://github.com/aleccrowell/diomedes/issues/17)).
+stoppage: Canada 2011's winner took about four hours, half of it the suspension
+([#17](https://github.com/aleccrowell/diomedes/issues/17)). In the race part,
+suspensions are detected from lap times, per car: every car carries the stoppage
+in exactly one lap. Over 2005–2019 this flagged exactly the races red-flagged and
+resumed, and each detected duration matched the excess in the official time to
+within a minute or two ([#17](https://github.com/aleccrowell/diomedes/issues/17)).
 Times are then racing times: official time minus suspension.
+
+In the lap part, the lap that holds the stoppage is left out: any lap outside
+green-flag running that takes over 3 times the race's median clean lap. Laps
+under a safety car or VSC stay well below that
+([#170](https://github.com/aleccrowell/diomedes/issues/170)).
 
 ## The Indianapolis 500
 
@@ -106,31 +121,36 @@ mostly raced only there. It is excluded by default ([#19](https://github.com/ale
 
 Weakly informative priors for quantities in % are scaled by the dataset's gap
 scale ``s``: the median absolute deviation of results from their race median.
-``s`` is 1.15 for F1 and 4.9 for WRC ([#31](https://github.com/aleccrowell/diomedes/issues/31)). Priors written in F1 units left
-WRC posteriors deep in the prior tails, with the mean loss 2.9 prior sds out
-([#30](https://github.com/aleccrowell/diomedes/issues/30)). On F1 the rescaling changed almost nothing: driver correlation 0.99935
-with the previous fit ([#30](https://github.com/aleccrowell/diomedes/issues/30)).
+Rally stages are several times more spread out than F1 races
+([#31](https://github.com/aleccrowell/diomedes/issues/31)), and priors written in
+F1 units left WRC posteriors deep in the prior tails
+([#30](https://github.com/aleccrowell/diomedes/issues/30)). In the joint model the
+shared terms' priors (the spread of the abilities, the age curve and the career
+slopes) use the race data's ``s``.
 
 ## Rallying
 
 WRC special stages are "races": every competitor on a stage is timed, so there
 are no lapped cars. Classes share stages: 1,612 of 1,664 stages have both
 Rally1 and Rally2 cars. Cars are grouped by manufacturer × tier × season,
-because the 1,546 entrant teams are too many to use as levels ([#10](https://github.com/aleccrowell/diomedes/issues/10)). Stage
-results are much noisier than F1 races: pace noise 1.68% against 0.51%, and an
-incident on about 15% of stages ([#10](https://github.com/aleccrowell/diomedes/issues/10)).
+because the entrant teams are too many to use as levels ([#10](https://github.com/aleccrowell/diomedes/issues/10)). Stage
+results are much noisier than F1 races ([#10](https://github.com/aleccrowell/diomedes/issues/10)).
+The WRC model is fitted on its own, not in the joint model.
 
 ## Lap times
 
-Lap times (1996–) and pit stops (2011–) feed the lap-time model and the
-retirement selection check. They come from Jolpica, like the results (the published lap fit too; earlier
-lap fits read 1996–2019 from the Ergast dump). Pit stops before 2011 are inferred from lap times
-([`infer_pit_stops`](@ref)). Over 2011–2019, the inferred stops give the same
-effects as the recorded ones (driver correlation 0.998) ([#12](https://github.com/aleccrowell/diomedes/issues/12)).
+Lap times (1996–) and pit stops (2011–) come from Jolpica, like the results. They
+give the race part its partial gaps for retirements (1996–2020) and the lap part
+its laps (2021–2026). The lap part uses Jolpica's recorded pit stops, reconciled
+with the tyre changes in the timing data ([`reconcile_pit_stops`](@ref),
+[#151](https://github.com/aleccrowell/diomedes/issues/151)). For seasons before
+2011, pit stops can be inferred from lap times ([`infer_pit_stops`](@ref),
+[#12](https://github.com/aleccrowell/diomedes/issues/12)).
 
 Per-lap conditions (tyre compound, track temperature, rain) come from the F1
 timing data, through `scripts/conditions/fetch_conditions.py` ([`read_lap_conditions`](@ref)):
 FastF1's live-timing mirror for 2021–22 and OpenF1 from 2023. Earlier seasons
-aren't available: the official archive needs an account. They join the Jolpica laps
-by car number ([`jolpica_driver_numbers`](@ref)); 99.7 % of laps match, with lap times
-agreeing within 0.5 s on ≥ 99.97 % of them ([#116](https://github.com/aleccrowell/diomedes/issues/116)).
+aren't available: the official archive needs an account, which is why the lap part
+starts in 2021. They join the Jolpica laps by car number
+([`jolpica_driver_numbers`](@ref)); almost every lap matches, with lap times that
+agree to within half a second ([#116](https://github.com/aleccrowell/diomedes/issues/116)).

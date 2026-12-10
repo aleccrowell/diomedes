@@ -18,6 +18,12 @@ season, are in that season's units. Driver and car effects are *crossed*, not ne
 several cars over a career and each car has two (or more) drivers. Team-mates
 separate a driver from their car, and moves between teams link cars.
 
+The published model has two such parts: this race model on 1950–2020 and the
+lap model on 2021–2026 (see [The lap-time model](@ref)). A driver's ability
+``a_d`` is the same in both. In the lap part a driver who also raced before 2021
+has ``a_d + \delta_d``, with a lap deviation ``\delta_d`` (see
+[Joint race + lap model](@ref)).
+
 ## What the data can and can't tell apart
 
 Each constraint below removes a direction the likelihood can't see. Without
@@ -62,22 +68,41 @@ effects are meaningless even when predictions are fine.
   wide ([#100](https://github.com/aleccrowell/diomedes/issues/100)).
 - **Driver incident proneness** is centred across drivers, so the season and
   track terms keep describing the average driver. It's identified from which
-  drivers' results fall in the loss tail. A driver with few results shrinks
-  towards the average ([#101](https://github.com/aleccrowell/diomedes/issues/101)).
+  drivers' results fall in the loss tail, in either part. A driver with few
+  results shrinks towards the average ([#101](https://github.com/aleccrowell/diomedes/issues/101)).
+
+## What the joint model adds
+
+- **One ability across 2020/2021.** The race part and the lap part share no race,
+  no car and no race level. What links them is the drivers who appear in both,
+  and the shared age curve, career slopes and incident offsets. Abilities before
+  and after the boundary are comparable through those drivers only.
+- **The lap deviations** are identified only for drivers in both parts: the lap
+  part's data against the race part's. They are shrunk towards zero by a learned
+  spread ``\tau_l``, so a driver with few laps or few race results keeps a small
+  deviation with a wide interval. Without them, a driver's ability would be a
+  compromise between the two parts, weighted by how much data each has.
+- **Car effects stay in their part.** Race-part car-seasons are centred within
+  each season, as above. Lap-part cars are a chassis walk from race to race,
+  centred within each race. Neither can be compared across the boundary, or across
+  seasons.
+- **One age centre.** Career slopes are measured from each driver's mean age over
+  both parts, weighted by races, so a slope means the same in both
+  ([#128](https://github.com/aleccrowell/diomedes/issues/128)).
 
 ## Measuring convergence on what is identified
 
 The constraints leave directions that only the prior sees, such as the mean of
 the standardised driver effects. Those mix slowly and make the raw R-hat and
-ESS look alarming even when every identified quantity has converged. In a WRC
-trial every standardised driver coordinate had ESS ≈ 21 and R-hat 1.26, while
-the centred effects agreed across chains to about 0.02% ([#25](https://github.com/aleccrowell/diomedes/issues/25)).
+ESS look alarming even when every identified quantity has converged
+([#25](https://github.com/aleccrowell/diomedes/issues/25)).
 
 Sampling directly in sum-to-zero (Helmert) coordinates left the posterior
-unchanged (driver correlation 0.99987) but made sampling worse: 698 divergences
-against 73, and min ESS 17 against 21 ([#25](https://github.com/aleccrowell/diomedes/issues/25)). Instead, convergence is reported
+unchanged but made sampling worse ([#25](https://github.com/aleccrowell/diomedes/issues/25)). Instead, convergence is reported
 on the identified quantities ([`identified_convergence`](@ref)): centred
 effects, per-race incident rates and pace scales, and scalars ([#26](https://github.com/aleccrowell/diomedes/issues/26)).
+The published fit's convergence, by group, is on the
+[Joint race + lap model](@ref) page.
 
 ## Centred and non-centred parametrisation
 
@@ -86,12 +111,14 @@ well determined by the data. Non-centred effects ``a = \sigma z`` then tie
 ``\sigma`` to every ``z``, creating a funnel.
 
 - **Cars:** with the pace scale, non-centred cars had a ridge between ``\kappa``
-  and the car spread (correlation down to −0.89) and needed 309 leapfrog steps
-  per draw. Centred cars removed the ridge and cut the steps by 38% ([#20](https://github.com/aleccrowell/diomedes/issues/20)).
-- **Drivers:** in WRC, non-centred drivers gave ``\sigma_\text{comp}`` R-hat 1.13
-  and ESS 37. Centring raised the scalars' min ESS from 106 to 1,168 in a trial
-  ([#28](https://github.com/aleccrowell/diomedes/issues/28)). One outlier driver, about 29% off the pace on almost every stage,
-  stayed bimodal until drivers got a Student-t(3) prior ([#28](https://github.com/aleccrowell/diomedes/issues/28)).
+  and the car spread, and needed many more leapfrog steps per draw. Centred cars
+  removed the ridge ([#20](https://github.com/aleccrowell/diomedes/issues/20)).
+- **Drivers:** non-centred drivers mixed the driver spread poorly, and centring
+  fixed it ([#28](https://github.com/aleccrowell/diomedes/issues/28)). The joint
+  model's shared abilities are centred too: non-centred, its first trial runs
+  diverged on every iteration. The spread ``\sigma_a`` is pinned by every driver,
+  so the drivers with few results don't make a funnel the other way
+  ([#128](https://github.com/aleccrowell/diomedes/issues/128)).
 
 ## Ridges between a team's drivers and its car
 
@@ -103,33 +130,30 @@ the split rests on few links (team moves, team-mates).
 
 To find such directions, take each chain's posterior means, standardised by each
 quantity's posterior sd, and run an SVD of their differences between chains. The
-leading vectors name the quantities the chains disagree on together. For McLaren's
-cluster it held 65 % of the between-chain spread
+leading vectors name the quantities the chains disagree on together
 ([#116](https://github.com/aleccrowell/diomedes/issues/116)).
 
 The fix was to sample along the ridge rather than across it. `rwrel` samples each
 walk state relative to its drivers, ``\tilde x = x + W a``, with ``W`` each
 driver's share of the state's laps. This shear has Jacobian 1, so the model is
-unchanged. Moving a team's drivers no longer drags its states with them, and the
-minimum ESS of the drivers rose from 81 to 219 in that full fit. Adding the career
-slopes to the shear (`rwrels`) moved the slow direction onto the age curve
-instead, so it isn't used.
+unchanged, and moving a team's drivers no longer drags its states with them. The
+joint model's lap part uses it. Adding the career slopes to the shear (`rwrels`)
+moved the slow direction onto the age curve instead, so it isn't used.
 
 ## Effects that rest on a few races
 
-Effects measured on a small part of the data, such as wet-weather skill (about 5 %
-of laps, from 17 races), can go wrong in three ways the well-measured effects don't
+Effects measured on a small part of the data, such as wet-weather skill (a few
+races a season), can go wrong in three ways the well-measured effects don't
 ([#116](https://github.com/aleccrowell/diomedes/issues/116)):
 
-- **They absorb what the races have in common.** Wet races differ: the lap model's
-  per-race wet offsets spread with an sd of 2.1 % of lap time. Without them, a
-  car-season with wet laps from one or two races took those races' severity:
-  Williams 2023 came out at +2.6 % to +3.2 % against about −0.2 % in a raw same-lap
-  comparison. Give such an effect a per-race term, partially pooled, so units are
-  compared within a race.
+- **They absorb what the races have in common.** Wet races differ a lot from one
+  another. Without a term for that, a car-season with wet laps from one or two
+  races took those races' severity, and came out several % slow against a raw
+  same-lap comparison with its rivals. Give such an effect a per-race term,
+  partially pooled, so units are compared within a race.
 - **Losses absorb weak signals.** In a pace + loss model a slower lap can be read as
   a slower limit or as a loss. A likelihood profile along a car's wet effect showed
-  that with about 30 wet laps the losses take up a faster wet limit and the
+  that with a few dozen wet laps the losses take up a faster wet limit and the
   likelihood is nearly flat. Before trusting such an effect, profile the likelihood
   along it, and check that its posterior widens as its data shrink.
 - **Centring a subset forces counterweights.** If only some units have the effect,
@@ -139,7 +163,7 @@ of laps, from 17 races), can go wrong in three ways the well-measured effects do
   the shared part, and test it: the `wetallg` test checks that shifting every unit
   by a constant leaves the likelihood unchanged.
 
-The lap model's wet-skill terms follow all three: per-race wet offsets (`wetrace`),
+The lap part's wet-skill terms follow all three: per-race wet offsets (`wetrace`),
 car-season effects for every car-season shrunk by a shared spread and centred
 globally (`wetallg`), and a check that few-lap effects stay near zero with wide
 intervals.

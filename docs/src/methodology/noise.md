@@ -4,8 +4,8 @@
 
 Most of a race's spread is small, symmetric variation in pace. Some of it is
 something else: a spin, a slow stop, damage, a penalty. That can only *lose*
-time, and sometimes a great deal of it. The pace + loss model writes the
-residual of each result as
+time, and sometimes a great deal of it. The race part of the published
+model, the pace + loss model, writes the residual of each result as
 
 ```math
 y = \mu + \varepsilon + L, \qquad
@@ -48,15 +48,16 @@ diomedesFigure("fig-noise-density", {
   }
 });
 </script>
-``` Both the density and the interval probabilities of lapped cars
+```
+
+Both the density and the interval probabilities of lapped cars
 have closed forms. These need care in the tails, where naive formulas cancel
 catastrophically ([`paceloss_effects`](@ref)).
 
 The alternative, symmetric heavy-tailed noise, is much worse. With Gaussian
-noise, adding lapped cars inflated σ from 0.48% to 3.7%, and Student-t(4)
-brought it to about 1.0%. Even so, Student-t(4) noise is about 1,660 elpd behind the
-plain pace + loss model, and 2,905 ± 110 behind pace + loss with era terms
-(`pl_rw`) ([#19](https://github.com/aleccrowell/diomedes/issues/19); fits from before the red-flag correction).
+noise, adding lapped cars inflated σ several-fold; Student-t(4) noise absorbs the
+slow tail better, but still predicted held-out results far worse than pace + loss
+([#19](https://github.com/aleccrowell/diomedes/issues/19)).
 
 ## Incidents vary by race and era
 
@@ -67,30 +68,33 @@ The incident probability ``\pi`` and the mean loss ``\lambda`` vary by race:
 \log\lambda_r = a_\lambda + \beta^\lambda_\text{dur}\, d_r + \text{era}^\lambda_{s(r)} ,
 ```
 
-with ``d_r`` the race's standardised log duration. In the published fit it is
+with ``d_r`` the race's standardised log duration. In the race part it is
 centred within each season (`durc`, [#154](https://github.com/aleccrowell/diomedes/issues/154)):
-two-thirds of its variance over 1950–2026 is between seasons (winners' times fell
-from about 159 min in 1950 to about 93 now), which the era walks also carry, so an
-uncentred slope traded against them. The era terms are random
-walks over seasons with Student-t(3) steps: mostly smooth, with occasional
-jumps. That beat effects for each decade (by 53 ± 15 elpd) and for a priori
-regulation eras (68 ± 17) ([#19](https://github.com/aleccrowell/diomedes/issues/19)). Grouped K-fold cross-validation confirmed
-the ranking ([#35](https://github.com/aleccrowell/diomedes/issues/35)).
+most of its variance is between seasons (races have got much shorter since the
+1950s), which the era walks also carry, so an uncentred slope traded against
+them. The era terms are random walks over seasons with Student-t(3) steps: mostly
+smooth, with occasional jumps. That predicted held-out results better than effects
+for each decade or for regulation eras chosen in advance
+([#19](https://github.com/aleccrowell/diomedes/issues/19),
+[#35](https://github.com/aleccrowell/diomedes/issues/35)). The published
+incident rates, loss sizes and pace scales by season are on the
+[Eras](../findings/eras.md) page.
 
 ## A second, bigger loss
 
-A single result can dominate a season's λ. Malaysia 2011's car 42 laps down
-pushed that season's mean loss to 10.7% ([#16](https://github.com/aleccrowell/diomedes/issues/16)). So losses get two components:
+A single result can dominate a season's λ: a car that finished dozens of laps down
+after repairs (Malaysia 2011) pulled that season's mean loss far above its
+neighbours' ([#16](https://github.com/aleccrowell/diomedes/issues/16)). So losses get two components:
 
 ```math
 L \sim (1-\rho)\,\text{Exponential}(\lambda_r) + \rho\,\text{Exponential}(\lambda_2),
 \qquad \lambda_2 = \lambda_\text{base}\, e^{\delta}, \ \delta > 0 .
 ```
 
-With it, about 2% of incidents are big losses (ρ, with ``\lambda_2`` about 6.2×
-the baseline, roughly 10%). The routine component fires about 73% of the time
-with a mean of 1.7%, and σ falls from 0.51 to 0.40 ([#23](https://github.com/aleccrowell/diomedes/issues/23)). The fit improved by
-155 ± 23 elpd ([#23](https://github.com/aleccrowell/diomedes/issues/23)).
+A small share ρ of incidents are big losses, several times the routine size.
+With them, the routine component and the pace noise describe ordinary races
+rather than stretching to cover the extremes, and out-of-sample fit improved
+clearly ([#23](https://github.com/aleccrowell/diomedes/issues/23)).
 
 !!! note "Reading π and λ"
     With the big-loss component, the "incident" component mostly describes
@@ -103,85 +107,69 @@ with a mean of 1.7%, and σ falls from 0.51 to 0.40 ([#23](https://github.com/al
 The split between pace noise σ and routine losses (π, λ) is only weakly
 identified. Shifting every race intercept trades against it at almost no
 likelihood cost. With a fixed prior on the intercepts, the summed prior over
-about 1,000 races decided the split, and changing that prior moved σ from 0.36
-to 0.40 ([#32](https://github.com/aleccrowell/diomedes/issues/32)). Learning the common race level ``\mu_\gamma`` removes that
-pull at equal out-of-sample fit (2.9 ± 6.0 elpd), and is the default ([#36](https://github.com/aleccrowell/diomedes/issues/36)).
-The remaining uncertainty is honest: the incident intercept ``a_\pi`` has
-posterior sd 0.19 ([#32](https://github.com/aleccrowell/diomedes/issues/32)). The driver and car effects don't depend on the split.
+every race decided the split ([#32](https://github.com/aleccrowell/diomedes/issues/32)). Learning the common race level ``\mu_\gamma`` removes that
+pull at equal out-of-sample fit, and is the default ([#36](https://github.com/aleccrowell/diomedes/issues/36)).
+The remaining uncertainty in the split is honest, and wide
+([#32](https://github.com/aleccrowell/diomedes/issues/32)). The driver and car effects don't depend on it.
+
+## Incidents in the lap part
+
+The lap part has its own pace + loss noise on every lap: the pace noise, and a
+shortfall from each driver's peak (see [The lap-time model](@ref)). Its incidents,
+though, follow the race part's process, so that "incident" means one thing in both
+([#128](https://github.com/aleccrowell/diomedes/issues/128)):
+
+- **At most one per driver per race,** landing on one of its laps (lap 1 and the
+  laps outside green-flag running included). The likelihood sums over which lap it
+  fell on.
+- **Its size is in % of race time,** routine or big as above, and lands whole on
+  that lap: in the lap's units it is the race-time size times the race's number of
+  laps.
+- **The driver's incident offset is shared** with the race part: one offset per
+  driver on the log-odds of an incident, centred across every driver. Each part
+  keeps its own baseline rate and loss sizes.
+
+This replaces the lap model's own big losses and incident proneness.
 
 ## Checking for multiple modes
 
 The pace noise and the two loss components can trade off: a slow result can be
 read as noise, a routine loss or a big loss. A fit whose chains settle in
-different splits can still show converged driver and car effects. So the export
-groups the chains by where their loss scalars settled (`chain_modes`), reports
-each mode, and builds the tables from the modes within 10 of the best mean log
-density ([#64](https://github.com/aleccrowell/diomedes/issues/64)). For the current fit:
+different splits can still show converged driver and car effects, so each chain is
+checked on its own, not only through the pooled R-hat
+([#64](https://github.com/aleccrowell/diomedes/issues/64)). The export records
+each chain's mean log density. In a model this size, chains in the same mode
+still differ by tens of units in their mean log density, so a gap alone does not
+mark a separate mode; what does is a quantity whose chains disagree, which the
+convergence table on the findings overview checks group by group. For the
+published joint fit:
 
 ```@raw html
-<div id="noise-modes"><p>(The exported fit has a single mode.)</p></div>
+<div id="fig-modes" class="diomedes-figure"></div>
 <script>
-fetch(documenterBaseURL + "/assets/data/race/manifest.json").then(r => r.json()).then(m => {
-  if (!m.modes || m.modes.length < 2) return;
-  const f = (x, d) => x == null ? "–" : Number(x).toFixed(d);
-  const rows = m.modes.map(x =>
-    `<tr><td><b>${x.label}</b></td><td>${x.chains.join(", ")}</td>
-     <td>${x.convergence ? f(x.convergence.max_rhat, 3) : "–"}</td><td>${f(x.mean_logjoint, 1)}</td>
-     <td>${x.kept ? "yes" : "no"}</td></tr>`).join("");
-  const agree = (m.effects_by_mode || []).map(e =>
-    `<li><b>${e.modes}</b>: driver effects correlate ${f(e.drivers.corr, 4)}, the largest difference
-     ${f(e.drivers.max_diff, 2)}% (${f(e.drivers.max_diff_sd, 2)} posterior sds); car-seasons ${f(e.cars.corr, 4)},
-     ${f(e.cars.max_diff, 2)}% (${f(e.cars.max_diff_sd, 2)} sds).</li>`).join("");
-  document.getElementById("noise-modes").innerHTML =
-    `<table><thead><tr><th>Mode</th><th>Chains</th><th>Max R-hat within the mode</th><th>Mean log density</th><th>Used</th></tr></thead>
-     <tbody>${rows}</tbody></table>
-
-     <p>How far the effects differ between modes:</p><ul>${agree}</ul>`;
+diomedesFigure("fig-modes", {
+  data: { url: "assets/data/joint/modes.csv",
+          format: { type: "csv", parse: { chain: "number", mean_logjoint: "number" } } },
+  width: "container", height: { step: 26 },
+  mark: { type: "point", filled: true, size: 80 },
+  encoding: {
+    y: { field: "chain", type: "ordinal", title: "Chain" },
+    x: { field: "mean_logjoint", type: "quantitative", title: "Mean log density over the chain's draws", scale: { zero: false } },
+    tooltip: [{ field: "chain", title: "Chain" }, { field: "mean_logjoint", title: "Mean log density", format: ".1f" }]
+  }
 });
 </script>
+<p><a class="diomedes-data" data-path="assets/data/joint/modes.csv"><code>modes.csv</code></a></p>
 ```
 
-Each row below is one chain (posterior mean and 90% interval); in a fit with a
-single mode they overlap:
+The tables on the site pool all chains; the convergence of each group of exported
+quantities is on the [Joint race + lap model](@ref) page.
 
-```@raw html
-<div id="fig-modes"></div>
-<script>
-[["sigma", "Pace noise σ (%)", ".2f"], ["pi_base", "Routine-loss probability", ".0%"],
- ["lambda_base", "Routine-loss mean (%)", ".2f"], ["rho", "Big-loss share of incidents", ".1%"],
- ["lambda_big", "Big-loss mean (%)", ".1f"]].forEach(([q, title, fmt]) => {
-  const id = "fig-modes-" + q;
-  const div = document.createElement("div");
-  div.id = id; div.className = "diomedes-figure";
-  document.getElementById("fig-modes").appendChild(div);
-  diomedesFigure(id, {
-    data: { url: "assets/data/race/modes.csv",
-            format: { type: "csv", parse: { chain: "number", mean: "number", q05: "number", q95: "number" } } },
-    transform: [{ filter: `datum.quantity === "${q}"` }],
-    width: "container", height: 70,
-    encoding: { y: { field: "chain", type: "ordinal", title: "Chain" },
-                color: { field: "mode", type: "nominal", title: "Mode" } },
-    layer: [
-      { mark: "rule", encoding: { x: { field: "q05", type: "quantitative", title, scale: { zero: false }, axis: { format: fmt } },
-                                  x2: { field: "q95" } } },
-      { mark: { type: "point", filled: true, size: 50 },
-        encoding: { x: { field: "mean", type: "quantitative" },
-                    tooltip: [{ field: "chain", title: "Chain" }, { field: "mode", title: "Mode" },
-                              { field: "mean", title, format: fmt }] } }
-    ]
-  });
-});
-</script>
-```
-
-**An earlier export had two modes, caused by a data error.** The first Jolpica
-refit (v0.3.0–0.3.1) had half its chains in a split with more big losses and
-smaller routine ones, at much lower posterior density. Without the retirement
-rows, its chains split four ways. The cause was in the 2023–2025 data: Jolpica
-times retired cars when they stopped, and those times were read as race times.
-In 16 races a retiree's time became the winner's, putting whole fields up to
-108% behind ([#55](https://github.com/aleccrowell/diomedes/issues/55), [#70](https://github.com/aleccrowell/diomedes/pull/70)). On the corrected data all four chains agree. The loss
-mixture is close to the Ergast 1950–2019 fit's: σ about 0.41, routine losses in
-about 63% of results with a mean of about 1.6%, and big losses about 2% of
-incidents. Running several chains and comparing them, not only their pooled
-R-hat, is what found this.
+**Comparing chains has found data errors.** In an earlier race fit, part of the
+chains settled in a split with more big losses and smaller routine ones, at much
+lower posterior density. The cause was in the 2023–2025 data: Jolpica times
+retired cars when they stopped, and those times were read as race times, so in
+some races a retiree's time became the winner's and put the whole field far
+behind ([#55](https://github.com/aleccrowell/diomedes/issues/55),
+[#70](https://github.com/aleccrowell/diomedes/pull/70)). On the corrected data the
+chains agreed.

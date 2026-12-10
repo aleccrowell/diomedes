@@ -3,16 +3,19 @@
 ## The shape of a career
 
 The population age curve: how pace changes with age for the average driver, in
-% of race time (negative = faster), with a 90% band. Only its **shape** is
-identified, not its overall tilt or the age of its minimum (see
-[The question and what is identifiable](@ref)). Read the bends, not the slope.
+% of race time (negative = faster), with a 90% band. One curve is shared by both
+parts of the fit, so it is learned from race results to 2020 and laps from 2021
+together. Only its **shape** is identified, not its overall tilt or the age of
+its minimum (see [The question and what is identifiable](@ref)). Read the
+bends, not the slope.
 
 ```@raw html
 <div id="fig-age-curve" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-age-curve", {
-  data: { url: "assets/data/race/age_curve.csv",
-          format: { type: "csv", parse: { age: "number", rows: "number", mean: "number", q05: "number", q95: "number" } } },
+  data: { url: "assets/data/joint/age_curve.csv",
+          format: { type: "csv", parse: { age: "number", race_rows: "number", lap_races: "number",
+                                          mean: "number", q05: "number", q95: "number" } } },
   width: "container", height: 300,
   encoding: { x: { field: "age", type: "quantitative", title: "Age", scale: { zero: false } } },
   layer: [
@@ -21,7 +24,9 @@ diomedesFigure("fig-age-curve", {
                   y2: { field: "q95" } } },
     { mark: { type: "line", point: true },
       encoding: { y: { field: "mean", type: "quantitative" },
-                  tooltip: [{ field: "age", title: "Age" }, { field: "rows", title: "Results at this age" },
+                  tooltip: [{ field: "age", title: "Age" },
+                            { field: "race_rows", title: "Race results at this age (to 2020)" },
+                            { field: "lap_races", title: "Lap-part races at this age (from 2021)" },
                             { field: "mean", title: "Curve (%)", format: ".2f" },
                             { field: "q05", title: "5%", format: ".2f" }, { field: "q95", title: "95%", format: ".2f" }] } }
   ]
@@ -29,26 +34,40 @@ diomedesFigure("fig-age-curve", {
 </script>
 ```
 
-The vertical axis is reversed, so faster is higher. Ages above about 42 have
-few results, which is why the band widens there.
+```@raw html
+<p>The vertical axis is reversed, so faster is higher. Most of the curve rests on
+the race part:
+<span class="diomedes-stat" data-path="assets/data/joint/age_curve.csv" data-stat="count" data-filter="lap_races>=1" data-format="int">…</span>
+of its
+<span class="diomedes-stat" data-path="assets/data/joint/age_curve.csv" data-stat="count" data-format="int">…</span>
+ages have races in the lap part, all between
+<span class="diomedes-stat" data-path="assets/data/joint/age_curve.csv" data-stat="min" data-x="age" data-filter="lap_races>=1" data-format="int">…</span>
+and
+<span class="diomedes-stat" data-path="assets/data/joint/age_curve.csv" data-stat="max" data-x="age" data-filter="lap_races>=1" data-format="int">…</span>.
+Ages above about 42 have few results, which is why the band widens there.</p>
+```
 
 ## Individual trajectories
 
-On top of the shared curve, each driver has a linear career slope: how much
-faster or slower they got per decade of age **relative to the average
-driver's trajectory**. Negative means they improved more than the average
-driver did. The 15 largest in each direction, among drivers with at least 40
-results:
+On top of the shared curve, each driver has a linear career slope, also shared
+by both parts: how much faster or slower they got per decade of age **relative
+to the average driver's trajectory**. Negative means they improved more than
+the average driver did. The 15 largest in each direction, among drivers with at
+least 40 races:
 
 ```@raw html
 <div id="fig-career-slopes" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-career-slopes", {
-  data: { url: "assets/data/race/drivers.csv",
-          format: { type: "csv", parse: { rows: "number", first_season: "number", last_season: "number",
+  data: { url: "assets/data/joint/drivers.csv",
+          format: { type: "csv", parse: { race_rows: "number", lap_races: "number", rows: "number",
+                                          first_season: "number", last_season: "number",
                                           slope_mean: "number", slope_sd: "number" } } },
+  params: [{ name: "minseasons", value: 1,
+             bind: { input: "range", min: 1, max: 10, step: 1, name: "Minimum career span (seasons) " } }],
   transform: [
     { filter: "datum.rows >= 40" },
+    { filter: "datum.last_season - datum.first_season + 1 >= minseasons" },
     { calculate: "datum.name + ' (' + datum.first_season + '–' + datum.last_season + ')'", as: "label" },
     { calculate: "datum.slope_mean - 1.645 * datum.slope_sd", as: "lo" },
     { calculate: "datum.slope_mean + 1.645 * datum.slope_sd", as: "hi" },
@@ -63,7 +82,8 @@ diomedesFigure("fig-career-slopes", {
          axis: { labelLimit: 260 } },
     color: { field: "direction", type: "nominal", title: null,
              scale: { domain: ["improved", "declined"], range: ["#4c78a8", "#e45756"] } },
-    tooltip: [{ field: "name", title: "Driver" }, { field: "rows", title: "Results" },
+    tooltip: [{ field: "name", title: "Driver" },
+              { field: "race_rows", title: "Race results (to 2020)" }, { field: "lap_races", title: "Lap-part races (from 2021)" },
               { field: "slope_mean", title: "Slope (% per decade)", format: ".2f" },
               { field: "slope_sd", title: "sd", format: ".2f" }]
   },
@@ -77,11 +97,14 @@ diomedesFigure("fig-career-slopes", {
 </script>
 ```
 
-Intervals are ±1.645 sd (about 90%). Kubica's decline is his comeback after a
-serious injury.
+Intervals are ±1.645 sd (about 90%). A slope is a trend over the seasons a
+driver raced, put in units of a decade. Several of the largest belong to
+drivers who started in 2021 or later, such as Antonelli and Colapinto: over
+two or three seasons the slope is how they changed in that time, not the shape
+of a career. Raise the minimum career span to leave them out.
 
 ## Download the data
 
 ```@raw html
-<p><a class="diomedes-data" data-path="assets/data/race/age_curve.csv"><code>age_curve.csv</code></a>, <a class="diomedes-data" data-path="assets/data/race/drivers.csv"><code>drivers.csv (career slopes)</code></a>. Columns are described in <a href="../data/">Data downloads</a>.</p>
+<p><a class="diomedes-data" data-path="assets/data/joint/age_curve.csv"><code>age_curve.csv</code></a>, <a class="diomedes-data" data-path="assets/data/joint/drivers.csv"><code>drivers.csv (career slopes)</code></a>. Columns are described in <a href="../data/">Data downloads</a>.</p>
 ```

@@ -2,7 +2,10 @@
 
 [`lap_effects`](@ref) / [`fit_laps`](@ref): per-lap pace instead of whole-race
 times (#12). It uses partial races before a retirement and has far more data
-per driver–car pair. It is **in development**: the published fit covers 2021–2026, with the #108 and #113 terms and the per-lap track conditions (#116, #124).
+per driver–car pair. It is the lap part of the published
+[Joint race + lap model](@ref), on every lap of 2021–2026 with the #108 and #113
+terms and the per-lap track conditions (#116, #124); see
+[The joint model's lap part](@ref) below for what changes there.
 
 ## Outcome and clean laps
 
@@ -23,12 +26,12 @@ keeps clean green-flag laps and excludes:
   green-flag wet laps are kept too with `keep_laps` (`lap_fit.jl … keepwet`, #116):
   laps with at least half the field on wet tyres where neither the lap nor the one
   before is neutralised (safety car, VSC or red flag, from the conditions table's
-  `neutral` column; [`Diomedes.wet_green_laps`](@ref)). Over 2021–2026 they add 263 laps;
+  `neutral` column; [`Diomedes.wet_green_laps`](@ref));
 - pit in- and out-laps, either **recorded** (Ergast's pit stops, 2011 on) or
   **inferred** from the lap times ([`infer_pit_stops`](@ref)).
 
-Inferred stops give the same effects as recorded ones over 2011–2019
-(correlation 0.998 for drivers, 1.000 for car-seasons). That makes 1996–2010 usable.
+Inferred stops gave the same effects as recorded ones over 2011–2019, which makes
+1996–2010 usable without recorded stops (#12).
 
 ## Model
 
@@ -69,10 +72,9 @@ y = γ[race] + δ[race]·(frac − mean frac) + driver + car-season + β₁[era]
   `sdrv = false` drops the per-driver start effects (barely identified).
   With `rwrel = true` (`lap_fit.jl … rwrel`, #116) the sampler draws the walk
   states relative to each car's drivers, x̃ = x + W·a, with W each driver's share
-  of a state's laps: a shear with Jacobian 1, so the model is unchanged. Over
-  2021–2026 it lifts the minimum ESS of drivers from 81 to 219 and of the walk
-  from 85 to 334; `rwrels` also subtracts the career slopes, but moves the slow
-  direction onto the age curve.
+  of a state's laps: a shear with Jacobian 1, so the model is unchanged, and the
+  drivers and walk mix much faster; `rwrels` also subtracts the career slopes,
+  but moves the slow direction onto the age curve.
 - Maximum pace and consistency (#113), through a [`LapContext`](@ref) built by
   `LapContext(d, laps; traffic, fpace, short)`:
   - `traffic`: shared effects of binned gaps from [`LapTraffic`](@ref): to the car
@@ -101,17 +103,17 @@ y = γ[race] + δ[race]·(frac − mean frac) + driver + car-season + β₁[era]
     per works) are kept for reference: in both probes they weren't identified, with
     2023 cars of 30–50 wet laps from two mixed races coming out several % off;
   - `wetshr`: drivers' deviations as with `wetdrv`, plus car-season deviations for
-    the car-seasons with at least 100 wet-tyre laps only (31 of 61 over 2021–2026),
-    centred within season, spread ~ half-N(0, 0.5). A likelihood profile showed why
-    the few-lap ones failed: towards a faster wet limit the losses absorb the
-    difference, so with ~30 wet laps the likelihood is nearly flat there (#116).
+    the car-seasons with at least 100 wet-tyre laps only, centred within season,
+    spread ~ half-N(0, 0.5). A likelihood profile showed why the few-lap ones
+    failed: towards a faster wet limit the losses absorb the difference, so with
+    a few dozen wet laps the likelihood is nearly flat there (#116).
   - `wetall`: car-season deviations for every car-season with a wet lap, centred
     within season; `wetallg` centres them over all car-seasons. Alone, either lets
-    the few-lap car-seasons take up a race's wetness (2023's Williams at +2.6 %);
+    the few-lap car-seasons take up a race's wetness;
   - `wetrace`: a wet-lap offset per race with wet laps, spread ~ half-N(0, 2),
     centred over those races. It takes up how wet each race was, so with
-    `wetallg wetrace keepwet` every car-season's deviation stays within ±1 % and
-    its uncertainty grows as its wet laps fall (2021–2026 full fit, #116). Races
+    `wetallg wetrace keepwet` the car-seasons' deviations stay small and their
+    uncertainty grows as their wet laps fall (#116). Races
     run entirely on wet tyres stay at the prior, their offset not told apart from
     the race's mean lap.
   - `racedeg`: each race's own stint slope around the shared tyre curve,
@@ -120,40 +122,67 @@ y = γ[race] + δ[race]·(frac − mean frac) + driver + car-season + β₁[era]
     degrades at a race, and a per-compound slope keyed to the C-number didn't
     separate them (the labels degrade alike once the race's level is out).
     `racedegc` puts each race's slope on the age centred within that race instead,
-    so the slope doesn't trade off against the race's mean lap; it is the variant
-    to use (2021–2026 full fits otherwise alike: drivers' R-hat 1.057 → 1.040,
-    age curve 1.112 → 1.077).
+    so the slope doesn't trade off against the race's mean lap, and the chains mix
+    better; it is the variant to use.
   - `tyreage`: the stint age starts at the tyre's true age from the timing data
     (OpenF1/FastF1 `tyre_age`, less the 1 lap a new set shows), so a used set
-    starts older. 1,574 of 6,542 stints over 2021–2026 started on used sets
-    (median 2 laps). Extras above 10 laps are treated as unknown: they came from
+    starts older. Extras above 10 laps are treated as unknown: they came from
     stops the timing data missed.
   - `pitfix`: reconciles Jolpica's pit stops with the timing data's tyre stints
     ([`reconcile_pit_stops`](@ref), #151). A tyre change in the timing data adds a
     stop; a stop the timing data doesn't confirm is dropped under a safety car or
-    red flag (277 over 2021–2026, mostly double records) and kept on green, with
-    the timing age after it treated as unknown (53).
+    red flag (mostly double records) and kept on green, with the timing age after
+    it treated as unknown.
   - `agemin=k`: pools neighbouring driver-age bins, from the oldest down, until each
-    has at least k distinct drivers, labelled by the lap-weighted mean age. With
-    k = 3 the 27 ages 18–45 become 19 bins (18–19, 34–35, 36–37, 38–40, 41–45
-    merged). Ages 40–45 were Alonso's alone, and the curve there didn't converge
-    (R-hat 1.077); pooled, it reaches 1.032.
+    has at least k distinct drivers, labelled by the lap-weighted mean age, for a
+    lap model with its own age curve (the oldest ages can belong to one driver).
+    The joint model doesn't use it: its lap part reads the race part's curve.
   - `agerw2`: the age curve as a second-order walk, τ_age ~ half-N(0, 0.05),
-    kept for reference. On 2021–2026 the sampler went stiff (step size
-    0.001–0.01 at tree depth 10): the data ask for year-to-year jumps that a
-    smooth curve can't make, even with the tight prior.
+    kept for reference. On 2021–2026 alone the sampler went stiff: the data ask
+    for year-to-year jumps that a smooth curve can't make.
 - Driver and car-season effects are centred as in the race model. Every term is
   centred within its race, so γ is the race's mean lap.
 
+
+## The joint model's lap part
+
+In the [Joint race + lap model](@ref) the lap model is built as
+`scripts/joint_setup.jl`'s `joint_lap_model` does: on 2021–2026 with recorded,
+reconciled pit stops, `stoppage = false`, the wet green-flag laps kept, and the
+options `slopes lead tyre_mgmt starts circuits track rwalk rwrel`, `sdrv = false`,
+`traffic fpace short` and the conditions terms (`wetallg wetrace racedegc tyreage`).
+Then:
+
+- **Every lap** (`prepare_laps(…; alllaps = true)`, `lap_effects(…; alllaps = true)`,
+  #128). The laps left out above, except lap 1, come in typed (`neutral`, `restart`,
+  `inlap`, `outlap`, their neutralised versions, `stoppage`) and grouped:
+  neutralised and restart laps share a shift per race and lap, the others one per
+  race and type. Each takes the driver's and car's effects, the car's walk state
+  and its group's shift, with a pace + loss noise per type.
+- **Suspensions out** (`suspension = Diomedes.SUSPENSION`, #170): an other lap over
+  3 times the race's median clean lap holds a red-flag stoppage or a garage repair,
+  and is left out.
+- **Wet-switch pit laps apart** (`pit_switch`, #170): the in- and out-laps of stops
+  between slicks and wet tyres form their own groups, per race and direction.
+- **Centred group shifts** (`xcentred = true`, `xτ_sd = 20`, #172): the shifts are
+  sampled as such, pooled by type with spread τ_x ~ half-N(0, 20).
+- **The race model's incident process** (`incident = true`, with `big = false` and
+  `dinc = false`): at most one incident per driver-race, its size in % of race
+  time landing on one lap, in place of the lap model's own big losses and
+  incident proneness (see [Incidents in the lap part](@ref)).
+- **Terms given from outside** (`drv`, `sl_ext`, `fage_ext`, `dinc_ext`): the
+  drivers' effects (shared ability plus lap deviation), career slopes, age curve
+  (`age = true`, on the race part's one-year bins) and incident offsets come from
+  the joint model.
+
 ## Long fits and warm starts
 
-About 175k laps (2011–19) to 530k (1996–2025): a fit takes hours to a day on a
-Raspberry Pi 5. The 2011–2026 fit with every #108 and #113 term (316k laps) took
-about 9 h per chain at ~230 leapfrog steps per draw. Fits are checkpointed (see [Running long fits](@ref)). A
-larger fit can warm-start from a smaller one: [`lap_warm_start`](@ref) maps the
-adapted step size and diagonal metric across by parameter label, and
-[`lap_warm_sampler`](@ref) runs AdvancedHMC's NUTS from there with a shorter
-adaptation.
+A lap fit takes hours to a day per chain on a Raspberry Pi 5. Fits are
+checkpointed (see [Running long fits](@ref)). A larger fit can warm-start from a
+smaller one: [`lap_warm_start`](@ref) maps the adapted step size and diagonal
+metric across by parameter label, and [`lap_warm_sampler`](@ref) runs
+AdvancedHMC's NUTS from there with a shorter adaptation. The joint fit starts its
+lap part this way, from a lap fit's chains.
 
 ```julia
 d = prepare_laps(fetch_laps(src, 2011:2019), fetch_results(src, 2011:2019); pits = :inferred)
@@ -166,32 +195,14 @@ chain = fit_laps(d; checkpoint = "output/laps_2011-2019_chain1", seed = 1000)
   off. A single stint curve shared across eras collapsed. The curves are now
   separate per era, and before 2010 the driver and car stint slopes mix tyre
   management with fuel strategy.
-- **Two modes in the 1996–2025 fit without the age curve and circuit slopes:**
-  they differed in the spread of the per-race trends (τ_δ) and in the lap-noise
-  mixture, with the same effects. The current fit with both terms has one mode.
-- **Adapted step sizes vary between chains:** in the 1996–2025 fits, some chains
-  adapt step sizes that put them at tree depth 9 instead of 7, about four times
-  slower. Resuming them at a fixed step size (`lap_fit.jl … step=<x>`) fixes this.
-- **Career slopes are loose:** τ_slope ≈ 2, against about 1 in the race model.
-  Short careers at the edges of the data trade slope against level.
-- **Conditions go to the shortfall:** in the 2011–2026 fit the field pace moves the
-  edge with a slope of only 0.17, and wet and mixed laps are read mostly as
-  shortfall rather than a slower limit. The conditions terms (#116) cover 2021 on
-  only. With them, over 2021–2026, the slope is 0.12, so they don't explain it; a
-  2021–2026 fit without them, to compare like for like, hasn't been run.
-- **Driver and car levels mix slowly with the conditions terms:** the 2021–2026 fit
-  with `cond wetdrv` reached R-hat 1.08–1.09 on drivers, car-seasons and the race
-  walk after 4 × 1,000 draws, along the ridge between a dominant driver and their
-  car. Its conditions and wet-skill terms converged (R-hat ≤ 1.015).
-  `rwrel` removes most of this: with `cond wetallg wetrace keepwet rwrel` the
-  maximum R-hat is 1.019, with the age curve now the slowest (minimum ESS 188).
-  Adding `racedegc tyreage pitfix agemin=3` (#124) brings it to 1.032 (drivers,
-  peak and age curve), with minimum ESS 141 on the age curve and about 257
-  leapfrog steps per draw. This is the published fit.
-- **The age curve isn't identified over 2021–2026:** each driver covers at most six
-  ages and the career slopes take any steady change, so the curve's shape mixes age
-  with who the drivers are. It isn't published, and a refit without it is planned
-  ([#159](https://github.com/aleccrowell/diomedes/issues/159)).
+- **Adapted step sizes can vary between chains:** some chains adapt step sizes
+  that put them at a deeper tree depth, several times slower. Resuming them at a
+  fixed step size (`lap_fit.jl … step=<x>`) fixes this.
+- **Conditions go mostly to the shortfall:** the field pace moves the edge only
+  weakly, and wet and mixed laps are read mostly as shortfall rather than a slower
+  limit, with or without the conditions terms (#113, #116).
+- **Driver and car levels mix slowly** along the ridge between a dominant driver
+  and their car; `rwrel` removes most of this (#116).
 - **Step tuning after warm-up can overshoot:** with `racedeg`, the step size tuned
   after warm-up gave deeper trees than the warm-up's own. `notune` keeps the
   warm-up's step.
