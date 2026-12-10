@@ -33,6 +33,7 @@ them with `julia --project scripts/<name>.jl ...`.
 | `lap_compare.jl` | Lap-model fits against each other or the race model |
 | `sim_recovery.jl` | Fits the race model to synthetic results with a dominant car, a star driver who joins it and a fast-improving rookie, and checks the effects come back ([#120](https://github.com/aleccrowell/diomedes/issues/120)) |
 | `external_check.jl` | Car effects of the race and lap models against the constructors' championship ([#120](https://github.com/aleccrowell/diomedes/issues/120)) |
-| `export_site.jl` | Exports posterior summaries of the race, lap, lap-conditions, retirement and WRC fits for the site's Findings pages (`docs/src/assets/data/`) |
+| `joint_fit.jl` | Fits the joint race + lap model ([#128](https://github.com/aleccrowell/diomedes/issues/128)): `chain k` (checkpointed, optionally restarted from another joint fit), `combine`, `bench`; its data and submodels come from `joint_setup.jl` |
+| `export_site.jl` | Exports the site's tables to `docs/src/assets/data/`: `joint` (the joint fit, every F1 result on the site, [#174](https://github.com/aleccrowell/diomedes/issues/174)) and `wrc`; the older `race`, `laps`, `laps_conditions` and `retire` modes export the separate fits' tables |
 
 Model names (`pl_dur_rw_kappa`, ...) are parsed by [`model_spec`](@ref).
