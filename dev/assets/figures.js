@@ -3,12 +3,12 @@
 // A page embeds a Vega-Lite spec with
 //   <div id="fig-x" class="diomedes-figure"></div>
 //   <script>diomedesFigure("fig-x", { ...spec... });</script>
-// Data URLs in the spec are relative to docs/src (e.g. "assets/data/race/drivers.csv")
+// Data URLs in the spec are relative to docs/src (e.g. "assets/data/joint/drivers.csv")
 // and are resolved against Documenter's base URL, so they work whatever the page's
 // depth. Charts follow the site theme: they re-render when the theme changes.
 // Specs use width "container", so charts fit the page column (phones included).
 //
-// Download links: <a class="diomedes-data" data-path="assets/data/race/drivers.csv">
+// Download links: <a class="diomedes-data" data-path="assets/data/joint/drivers.csv">
 // gets its href resolved the same way.
 //
 // Documenter pages load RequireJS before any other script. The Vega builds are
