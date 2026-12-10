@@ -7,14 +7,14 @@
 # correlation between each car-season's effect and its championship position, over the cars in
 # both. Points also reward reliability, strategy and the drivers, so agreement is expected
 # to be high but not perfect; the check is in the seasons and cars where they part most.
-# Race model: the site's cars.csv (scripts/export_site.jl race), whose `mean` is the car's total
+# Race model: the site's cars.csv (scripts/export_site.jl joint; before #174, … race), whose `mean` is the car's total
 # effect. gap_fit.jl's machine_effects.csv is only the residual part once a fit has chassis and
 # engine walks, and against the championship it scores 0.36 for that reason. Lap model:
 # output/<laps tag>_cars.csv.
 using CSV, DataFrames, Statistics, Printf, JSON3, Downloads
 
 opt(k, d) = (i = findfirst(a -> startswith(a, k * "="), ARGS); i === nothing ? d : String(split(ARGS[i], "="; limit = 2)[2]))
-race_csv = opt("race", "docs/src/assets/data/race/cars.csv")
+race_csv = opt("race", "docs/src/assets/data/joint/cars.csv")   # the joint fit's (#174): race part to 2020, lap part from 2021
 laps_tag = opt("laps", "laps_2011-2026_recorded_slopes_lead_tyremgmt_starts_age_circ_track_dinc_big_rwalk_nostartdrv_traffic_fpace_short_keepslow")
 
 # final standings: (season, constructor id) => position

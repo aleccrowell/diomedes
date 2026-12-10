@@ -66,7 +66,7 @@ dropped_share(gdf) = mean(.!in.(gdf.class, Ref((:timed, :lapped, :partial))))
 # (car-seasons: the site's total effects; gap_fit.jl's machine_effects.csv is only the residual
 # part in a fit with walks, #141)
 for (col, f, lab) in ((:competitor_id, "output/gap_$(mode)_pl_dur_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc_competitor_effects.csv", "drivers"),
-                      (:machine_key, "docs/src/assets/data/race/cars.csv", "car-seasons"))
+                      (:machine_key, "docs/src/assets/data/joint/cars.csv", "car-seasons"))   # the joint fit's (#174)
     col === :machine_key && (df.machine_key = [string(r.machine_id, "_", r.season) for r in eachrow(df)])
     isfile(f) || (println("\n(no $f: skipping $lab)"); continue)
     eff = CSV.read(f, DataFrame; stringtype = String)
