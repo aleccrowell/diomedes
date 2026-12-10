@@ -2,6 +2,9 @@
 #
 #   julia --project scripts/joint_twostage.jl [race=<drivers.csv>] [laps=<drivers.csv>] [minlaps=0]
 #
+# Its inputs are the separate race and lap fits' site tables, which the site no longer carries
+# since #174 (take them from git history, e.g. git show 79c7035:docs/src/assets/data/race/drivers.csv).
+#
 # Each model's driver posterior (mean, sd) is treated as data on the drivers in both:
 #
 #     race_i ~ N(a_i + δr_i, sr_i),   lap_i ~ N(c + λ·a_i + δl_i, sl_i),

@@ -1,7 +1,10 @@
 # Model comparison
 
-The pace models are compared by expected log predictive density (elpd) on the
-same rows: every timed and lapped row of the data.
+The race model's terms were chosen by expected log predictive density (elpd),
+each on fits of the race model alone (see [Models overview](@ref)). These helpers
+score race-model fits on the same rows: every timed and lapped row of the data.
+They don't cover the lap model or the joint model, which hasn't been scored out of
+sample.
 
 ## PSIS-LOO
 
@@ -19,9 +22,10 @@ ll = pointwise_loglik(chain, g, "pl_dur_rw_kappa_age_big_slope_dev")
 
 ## Grouped K-fold
 
-PSIS-LOO is unreliable for rows with Pareto k > 0.7: about 3% of rows, mostly
-extreme results, and more as the models grow. K-fold refits the model without
-each fold and scores the held-out rows exactly.
+PSIS-LOO is unreliable for rows with Pareto k > 0.7: mostly extreme results, and
+rows that alone carry much of a sparse parameter, such as a 1950s car-season with a
+few races. There are more of them as the models grow. K-fold refits the model
+without each fold and scores the held-out rows exactly.
 
 - [`kfold_folds`](@ref) deals each race's rows round-robin into K folds, so each
   race keeps most of its rows in training and its intercept stays determined.

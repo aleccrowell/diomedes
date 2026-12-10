@@ -64,6 +64,7 @@ using Diomedes, CSV, DataFrames, Dates, JSON3, Serialization, Statistics, Turing
 using Diomedes: draw, model_param_names, rw_path, season_counts, sum_to_zero, sum_to_zero_by, CareerRows, driver_offsets,
                  walk_offsets
 using LogExpFunctions: logistic, logit
+import MCMCDiagnosticTools
 
 
 const OUT = joinpath(@__DIR__, "..", "docs", "src", "assets", "data")
@@ -801,8 +802,13 @@ function export_wrc(model)
     println("wrote $dir")
 end
 
+include("joint_setup.jl")
+include("export_joint.jl")
+
 mode = get(ARGS, 1, "race")
-if mode == "race"
+if mode == "joint"
+    export_joint(get(ARGS, 2, joint_tag()))
+elseif mode == "race"
     export_race(get(ARGS, 2, "pl_durc_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc"), get(ARGS, 3, "jolpica1950-2026+partial"))
 elseif mode == "retire"
     export_retire(get(ARGS, 2, "retire_jolpica1950-2025"))

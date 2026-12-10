@@ -9,6 +9,11 @@ machine-seasons (a car in one season), fitted to public timing data: Formula 1
 from 1950 (Jolpica / Ergast) and the WRC and ERC rally championships (the wrc.com
 timing API).
 
+The F1 results on this site come from one fit of the
+[joint race + lap model](@ref "Joint race + lap model"): the race model on every
+race of 1950–2020 and the lap model on every lap of 2021–2026, with one ability per
+driver shared by both.
+
 ## How the package is organised
 
 Data flows through three layers, and only the first knows which series it is
@@ -27,9 +32,9 @@ looking at:
 |---|---|---|---|---|
 | Z-score (legacy port) | stage time standardised within stage | [`prepare`](@ref) | [`fit_effects`](@ref) | [Z-score model](@ref) |
 | Gap, Student-t noise | % gap to winner, lapped cars as intervals | [`prepare_gaps`](@ref) | [`fit_gaps`](@ref) | [Gap and pace + loss models](@ref) |
-| Pace + loss (main model) | as above, with incident losses | [`prepare_gaps`](@ref) | [`fit_paceloss`](@ref) | [Gap and pace + loss models](@ref) |
-| Retirement | laps completed and cause of retirement | [`prepare_retirements`](@ref) | [`fit_retirement`](@ref) | [Retirement model](@ref) |
-| Lap time (F1, 1996–) | lap time, % of the race's median clean lap | [`prepare_laps`](@ref) | [`fit_laps`](@ref) | [Lap-time model](@ref) |
+| Pace + loss (the joint model's race part) | as above, with incident losses | [`prepare_gaps`](@ref) | [`fit_paceloss`](@ref) | [Gap and pace + loss models](@ref) |
+| Lap time (F1, 1996–; the joint model's lap part) | lap time, % of the race's median clean lap | [`prepare_laps`](@ref) | [`fit_laps`](@ref) | [Lap-time model](@ref) |
+| Joint race + lap (published F1 model) | race gaps 1950–2020 and every lap 2021–2026, one ability per driver | both of the above | [`joint_effects`](@ref), `scripts/joint_fit.jl` | [Joint race + lap model](@ref) |
 
 Adding a series means writing one source adapter; nothing downstream changes
 (see [Adding a series](@ref)).
@@ -41,8 +46,8 @@ Diomedes
 ## Conventions
 
 - **Units.** Pace effects are in % of race (or lap) time, on a log scale:
-  `100·log(T / T_ref)`. Negative is faster. The retirement model's effects are
-  on the log-hazard scale.
+  `100·log(T / T_ref)`. Negative is faster. In the joint model the lap part
+  uses every lap, so its effects are a share of total time, as the race part's are.
 - **Identification.** Driver effects sum to zero, so they are relative to the
   average driver in the data. Car-season effects sum to zero *within each
   season*: with race intercepts, only differences between cars in the same

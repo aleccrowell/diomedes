@@ -4,21 +4,26 @@ The question behind the project: how much of a result was the driver, and how
 much the car? For each season a driver raced, the model splits their expected
 pace, relative to the average entrant, into two parts:
 
-- **Driver part:** the driver's pace that season: their effect plus their
-  career terms at that age (the population age curve and their career slope),
-  scaled by that season's pace scale κ.
+- **Driver part:** the driver's pace that season: their ability plus their
+  career terms at that age (the shared age curve and their career slope). To
+  2020 it comes from the race part and is scaled by that season's pace scale κ;
+  from 2021 it comes from the lap part and adds the lap deviation of drivers who
+  raced in both parts (see [Drivers in both parts](@ref)).
 - **Car part:** the car-season's effect, relative to the other cars that season.
+  To 2020 it is the race part's car-season effect; from 2021 the lap part's car
+  pace over that car's laps.
 
 **Total** is their sum. All three are in % of race time for that season;
 negative is faster. Points are posterior means and lines 90% intervals. Type a
 name to see every season of a career; a driver who changed teams mid-season has
-a row per car.
+a row per car. Seasons to 2020 are marked "race", from 2021 "lap": a career
+that crosses 2020, such as Hamilton's or Alonso's, runs through both.
 
 ```@raw html
 <div id="fig-explorer" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-explorer", {
-  data: { url: "assets/data/race/driver_seasons.csv",
+  data: { url: "assets/data/joint/driver_seasons.csv",
           format: { type: "csv", parse: { season: "number", rows: "number",
                     driver_mean: "number", driver_q05: "number", driver_q95: "number",
                     car_mean: "number", car_q05: "number", car_q95: "number",
@@ -29,20 +34,21 @@ diomedesFigure("fig-explorer", {
     // the "constructor" field can't be referenced in Vega expressions (it collides
     // with Object.prototype.constructor), so the team comes from the car id
     { calculate: "replace(datum.car, '_' + datum.season, '')", as: "team" },
-    { calculate: "datum.name + ' ' + datum.season + ' (' + datum.team + ')'", as: "row" },
+    { calculate: "datum.name + ' ' + datum.season + ' (' + datum.team + ', ' + datum.part + ')'", as: "row" },
     { fold: ["driver_mean", "car_mean", "total_mean"], as: ["part_key", "mean"] },
-    { calculate: "{driver_mean: 'driver', car_mean: 'car', total_mean: 'total'}[datum.part_key]", as: "part" },
-    { calculate: "datum.part == 'driver' ? datum.driver_q05 : datum.part == 'car' ? datum.car_q05 : datum.total_q05", as: "lo" },
-    { calculate: "datum.part == 'driver' ? datum.driver_q95 : datum.part == 'car' ? datum.car_q95 : datum.total_q95", as: "hi" }
+    { calculate: "{driver_mean: 'driver', car_mean: 'car', total_mean: 'total'}[datum.part_key]", as: "which" },
+    { calculate: "datum.which == 'driver' ? datum.driver_q05 : datum.which == 'car' ? datum.car_q05 : datum.total_q05", as: "lo" },
+    { calculate: "datum.which == 'driver' ? datum.driver_q95 : datum.which == 'car' ? datum.car_q95 : datum.total_q95", as: "hi" }
   ],
   width: "container", height: { step: 24 },
   encoding: {
     y: { field: "row", type: "nominal", title: null, sort: { field: "season", op: "min" }, axis: { labelLimit: 280 } },
-    yOffset: { field: "part", sort: ["driver", "car", "total"] },
-    color: { field: "part", type: "nominal", title: "Part", sort: ["driver", "car", "total"],
+    yOffset: { field: "which", sort: ["driver", "car", "total"] },
+    color: { field: "which", type: "nominal", title: "Part", sort: ["driver", "car", "total"],
              scale: { domain: ["driver", "car", "total"], range: ["#4c78a8", "#f58518", "#54a24b"] } },
     tooltip: [{ field: "name", title: "Driver" }, { field: "season", title: "Season" },
-              { field: "car", title: "Car" }, { field: "rows", title: "Results" }, { field: "part", title: "Part" },
+              { field: "car", title: "Car" }, { field: "part", title: "Measured by" },
+              { field: "rows", title: "Races" }, { field: "which", title: "Part" },
               { field: "mean", title: "Mean (%)", format: ".2f" },
               { field: "lo", title: "5%", format: ".2f" }, { field: "hi", title: "95%", format: ".2f" }]
   },
@@ -59,19 +65,23 @@ diomedesFigure("fig-explorer", {
 ## Reading it
 
 - **Driver and car parts are measured on the same scale within a season**, so
-  they compare directly: in Senna's Lotus seasons the driver part is about one
-  and a half times the car part; at McLaren the car part is the larger.
+  they compare directly: in Senna's Lotus seasons the driver part is the larger;
+  at McLaren the car part is.
 - **Across seasons**, the total isn't a measure of absolute speed. It's relative
   to that season's field, and cars are only compared within their season (see
   [The question and what is identifiable](@ref)).
-- **The driver part changes over a career** through κ and the career terms.
-  Only the curvature of the age curve and each driver's slope relative to the
-  average driver are identified, so read changes within a career, not the
+- **The driver part changes over a career** through κ (to 2020) and the career
+  terms. Only the curvature of the age curve and each driver's slope relative to
+  the average driver are identified, so read changes within a career, not the
   absolute level of one season against another driver's in another era.
+- **At 2020 to 2021 the measurement changes**, from finishing gaps to laps. The
+  driver's ability is the same on both sides, but a step in the driver part
+  there can come from the lap deviation, and the car part from 2021 is measured
+  differently, so read a step across that boundary with care.
 
 ## Download the data
 
 ```@raw html
-<p><a class="diomedes-data" data-path="assets/data/race/driver_seasons.csv"><code>driver_seasons.csv</code></a>.
+<p><a class="diomedes-data" data-path="assets/data/joint/driver_seasons.csv"><code>driver_seasons.csv</code></a>.
 Columns are described in <a href="../data/">Data downloads</a>.</p>
 ```

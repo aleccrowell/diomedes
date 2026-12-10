@@ -36,6 +36,10 @@ const REFUEL_SEASONS = 1994:2009
 
 const SLOW_RACE = 1.25      # race-wide slow lap: field median over this × race median lap
 const STOPPAGE = 2.0        # a car's lap over this × its median lap is excluded
+# `alllaps` (#170): an other lap over this × the race's median clean lap holds a red-flag suspension (or a garage
+# repair). On 2021–2026 the other laps have none between ×2.8 and ×4.7 (+104% and +156% on the log scale), and
+# those above are in red-flagged races or long stops; the safety-car and VSC laps reach about ×2.6 (+94%).
+const SUSPENSION = 3.0
 const PIT_EXCESS_MS = 12_000.0   # inferred stop: in-lap + out-lap this much slower than neighbouring laps
 
 """
@@ -248,11 +252,17 @@ across the races (`race_x`; raw values in `race_x_raw`). With `circuit_id`, the
 speed is averaged over the races on the same layout (circuit and length), so it
 describes the circuit rather than the day: a wet race isn't a slow circuit.
 Every race must be in the table.
+
+`alllaps = true` (#128) also keeps the laps left out above but lap 1, typed and grouped (`LAP_TYPES`). With
+`suspension` (e.g. `SUSPENSION`, #170), the other laps slower than that multiple of the race's median clean lap
+are left out (`excluded[:suspension]`): red-flag suspensions and garage repairs. With `pit_switch`
+(`pit_tyre_switches`, #170), the in- and out-laps of stops between slicks and wet tyres form their own groups
+per race and switch (`<race>/inlap/to wet`).
 """
 function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits::Symbol = :recorded,
                       pit_stops = nothing, machine_key = r -> string(r.machine_id, "_", r.season),
                       circuits = nothing, stoppage::Bool = true, keep_laps = nothing, age_min_drivers::Int = 0,
-                      alllaps::Bool = false)
+                      alllaps::Bool = false, suspension::Real = Inf, pit_switch = nothing)
     pits in (:recorded, :inferred) || throw(ArgumentError("pits must be :recorded or :inferred"))
     pits === :recorded && pit_stops === nothing && throw(ArgumentError("pits = :recorded needs pit_stops"))
     mkey = Dict((r.event_id, r.competitor_id) => machine_key(r) for r in eachrow(results))
@@ -313,6 +323,11 @@ function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits:
                             l in slow ? :neutral : l in skip ? :restart : :stoppage
                         ti = findfirst(==(t), LAP_TYPES)
                         grp = t in (:neutral, :restart) ? "$(k[1])/$(t)/lap $(l)" : "$(k[1])/$(t)"
+                        # a stop switching slicks and wet tyres: its in- and out-laps grouped apart (#170)
+                        if pit_switch !== nothing && t in (:inlap, :outlap, :inlap_neutral, :outlap_neutral)
+                            sw = get(pit_switch, (k[1], k[2], ip ? l : l - 1), nothing)
+                            sw === nothing || (grp *= "/to $(sw)")
+                        end
                         push!(other, (k[1], k[2], mkey[k], l, times[l], ti, grp))
                     end
                     continue
@@ -446,6 +461,14 @@ function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits:
     era = [findfirst(==(e), eras) for e in eralab]
     # the other laps (#128): for the drivers, cars and races with clean laps, on the same scale
     filter!(r -> haskey(ci, r.competitor_id) && haskey(mi, r.machine_key) && haskey(ri, r.event_id), other)
+    # red-flag suspensions (#170): a lap over `suspension` × the race's median clean lap holds the stoppage (or a
+    # garage repair), whose length says nothing of the car or driver; left out per lap, as the cars carry the
+    # suspension in different laps (a group can hold both), and before the groups, so an emptied group goes
+    if isfinite(suspension)
+        susp = [r.time_ms > suspension * medclean[r.event_id] for r in eachrow(other)]
+        excl[:suspension] = count(susp)
+        other = other[.!susp, :]
+    end
     glabels = unique(other.group)
     gi = Dict(l => i for (i, l) in enumerate(glabels))
     gtype = zeros(Int, length(glabels))
@@ -1637,14 +1660,22 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
     if xl !== nothing       # every other lap (`alllaps`, the joint model's lap part, #128)
         nt = length(xl.types)
         μ_x ~ IsoNormalVec(0.0, 20.0, nt)                         # each lap type's mean shift, % of the clean lap
-        τ_x ~ HalfNormalVec(5.0, nt)                              # spread of its groups' shifts
-        u_x ~ StdNormalVec(length(d.group_type))
+        τ_x ~ HalfNormalVec(xl.τ_sd, nt)                          # spread of its groups' shifts
+        if xl.centred       # the group shifts themselves, ν_g ~ N(μ_x[t], τ_x[t]) (#172)
+            ν_x ~ FlatVec(length(d.group_type))
+            Turing.@addlogprob! (; logprior = -sum(abs2.((ν_x .- μ_x[xl.gt]) ./ τ_x[xl.gt])) / 2 - sum(xl.ngt .* log.(τ_x)) -
+                                         length(ν_x) * log(2π) / 2)
+            νx = ν_x
+        else
+            u_x ~ StdNormalVec(length(d.group_type))
+            νx = μ_x[xl.gt] .+ τ_x[xl.gt] .* u_x
+        end
         # each type's lap noise, as the clean laps' pace + loss: a Gaussian scale and an exponential loss
         # (probability, mean size); in this form an incident's size convolves exactly (#128)
         σ_x ~ HalfNormalVec(5.0, nt)
         a_qx ~ filldist(Normal(-1.5, 1.5), nt)                    # logit of a lap's loss probability
         a_lx ~ filldist(Normal(log(5.0), 1.5), nt)                # log of the mean loss, % of the clean lap
-        inc === nothing && @addlogprob!(other_lap_loglik(γ, a, b, xr, μ_x, τ_x, u_x, σ_x, a_qx, a_lx, xl, d))
+        inc === nothing && @addlogprob!(other_lap_loglik(γ, a, b, xr, νx, σ_x, a_qx, a_lx, xl, d))
     end
     # the race model's incident process (the joint model's lap part, #128): at most one incident per
     # driver-race, on any of its laps, with the lap part's own baseline and sizes; the drivers'
@@ -1677,7 +1708,7 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
             so = seg[1:ng]
         end
         if xl !== nothing
-            seg = segment_inc(d.x_y .- other_lap_mu(γ, a, b, xr, μ_x, τ_x, u_x, xl, d), σ_x[xl.xt], logistic.(a_qx[xl.xt]),
+            seg = segment_inc(d.x_y .- other_lap_mu(γ, a, b, xr, νx, xl, d), σ_x[xl.xt], logistic.(a_qx[xl.xt]),
                               exp.(a_lx[xl.xt]), λI1[d.x_race], λI2[d.x_race], ρI, so, inc.go, ng)
             @addlogprob! seg[ng + 1]
             so = seg[1:ng]
@@ -1753,7 +1784,7 @@ function lap_effects(d::LapData; tyres::Bool = true, slopes::Bool = false, dev::
                      big::Bool = false, rwalk::Bool = false, sdrv::Bool = true, dinc1::Bool = false,
                      cars = walk || rwalk ? car_table() : nothing, ctx = LapContext(), cond = LapConditions(),
                      rwrel::Bool = false, rwrels::Bool = false, age_order::Int = 1, drv = nothing, alllaps::Bool = false,
-                     incident::Bool = false, dinc_ext = nothing)
+                     incident::Bool = false, dinc_ext = nothing, xcentred::Bool = false, xτ_sd::Real = 5.0)
     rwrel && !rwalk && throw(ArgumentError("rwrel reparametrises the race walk: it needs rwalk"))
     rwrels && !(rwrel && slopes) && throw(ArgumentError("rwrels adds the career slopes to rwrel: it needs rwrel and slopes"))
     (ctx.traffic || ctx.fpace) && size(ctx.tbin, 1) != length(d.y) &&
@@ -1778,7 +1809,8 @@ function lap_effects(d::LapData; tyres::Bool = true, slopes::Bool = false, dev::
                                                          Ws = rwrels ? walk_driver_shares(d, rwk; age = true) : nothing)) :
                                nothing, sdrv, dinc1, ctx, cond,
                        pool ? CarWalks(d, cars) : nothing, drv,
-                       alllaps ? OtherLaps(d, rwalk ? RaceWalk(d, cars) : nothing) : nothing, nothing, nothing,
+                       alllaps ? OtherLaps(d, rwalk ? RaceWalk(d, cars) : nothing; centred = xcentred, τ_sd = xτ_sd) : nothing,
+                       nothing, nothing,
                        incident ? IncidentRows(d; starts, other = alllaps) : nothing, dinc_ext)
 end
 
@@ -1791,7 +1823,11 @@ What the other laps' likelihood (`other_lap_loglik`, `alllaps`, #128) needs beyo
 - `state`: each lap's race-walk state, from a clean lap of the same car in the same race (0
   without the race walk);
 - `Wa`, `Wb`, `Wx`: each race's clean-lap shares of its drivers, cars and walk states, for
-  the race's mean driver and car term.
+  the race's mean driver and car term;
+- `centred` (#172): the group shifts are sampled as such (`ν_x`), not as `u_x` with ν = μ_x + τ_x·u_x.
+  A group's 10–30 laps pin its shift far tighter than the spread τ_x, where the non-centred form ties
+  every u to τ (in the #128 fit, τ_x[neutral] moved and took 290 u's along with shifts that hadn't);
+- `τ_sd`: the prior scale of the spreads τ_x (half-normal), in % of the clean lap; `ngt`: groups per type.
 """
 struct OtherLaps
     types::Vector{Int}
@@ -1801,8 +1837,11 @@ struct OtherLaps
     Wa::Matrix{Float64}
     Wb::Matrix{Float64}
     Wx::Matrix{Float64}
+    centred::Bool
+    τ_sd::Float64
+    ngt::Vector{Int}
 end
-function OtherLaps(d::LapData, rwk)
+function OtherLaps(d::LapData, rwk; centred::Bool = false, τ_sd::Real = 5.0)
     isempty(d.x_y) && throw(ArgumentError("alllaps needs prepare_laps(…; alllaps = true)"))
     types = sort(unique(d.group_type))
     ti = Dict(t => i for (i, t) in enumerate(types))
@@ -1825,15 +1864,17 @@ function OtherLaps(d::LapData, rwk)
         isempty(miss) || throw(ArgumentError("$(length(miss)) other laps of a car with no clean lap in that race"))
         state = [st[(d.x_race[k], d.x_mach[k])] for k in eachindex(d.x_y)]
     end
-    return OtherLaps(types, [ti[t] for t in d.group_type], [ti[t] for t in d.x_type], state, Wa, Wb, Wx)
+    gt = [ti[t] for t in d.group_type]
+    return OtherLaps(types, gt, [ti[t] for t in d.x_type], state, Wa, Wb, Wx, centred, Float64(τ_sd),
+                     [count(==(t), gt) for t in eachindex(types)])
 end
 
 """
     other_laps_init(d::LapData, xl::OtherLaps) -> NamedTuple
 
 Starting values for the other laps' terms (`alllaps`, #128), from the laps themselves:
-each type's mean shift and its groups' spread, each group's own mean, and each type's
-spread of laps around their group's mean.
+each type's mean shift and its groups' spread, each group's own mean (as `ν_x`, or as `u_x`
+relative to its type), and each type's spread of laps around their group's mean.
 """
 function other_laps_init(d::LapData, xl::OtherLaps)
     ng, nt = length(d.group_type), length(xl.types)
@@ -1846,11 +1887,12 @@ function other_laps_init(d::LapData, xl::OtherLaps)
            for t in 1:nt]
     a_qx = fill(-1.5, nt)
     a_lx = [let r = resid[xl.xt .== t], hi = r[r .> 2σ_x[t]]; log(isempty(hi) ? 5.0 : max(mean(hi), 1.0)) end for t in 1:nt]
-    return (; μ_x, τ_x, u_x = (gm .- μ_x[xl.gt]) ./ τ_x[xl.gt], σ_x, a_qx, a_lx)
+    shifts = xl.centred ? (; ν_x = gm) : (; u_x = (gm .- μ_x[xl.gt]) ./ τ_x[xl.gt])
+    return (; μ_x, τ_x, shifts..., σ_x, a_qx, a_lx)
 end
 
 """
-    other_lap_loglik(γ, a, b, xr, μ_x, τ_x, u_x, σ_x, a_qx, a_lx, xl::OtherLaps, d::LapData)
+    other_lap_loglik(γ, a, b, xr, ν, σ_x, a_qx, a_lx, xl::OtherLaps, d::LapData)
 
 Log likelihood of the other laps (`alllaps`, #128): lap k of driver c, car m, race r and group g,
 
@@ -1858,19 +1900,18 @@ Log likelihood of the other laps (`alllaps`, #128): lap k of driver c, car m, ra
     μ_k = γ_r + ν_g + a_c + b_m + x_s - (the race's clean-lap mean of a + b + x),
 
 with q_t = logistic(a_qx[t]), λ_t = exp(a_lx[t]) (the clean laps' pace + loss form, so an incident's size
-convolves exactly), ν_g = μ_x[t] + τ_x[t]·u_g the group's shift (pooled by lap type t) and x_s the car's race-walk
+convolves exactly), ν_g the group's shift (pooled by lap type t: ν_g ~ N(μ_x[t], τ_x[t]), see `other_shifts`) and x_s the car's race-walk
 state at that race. The drivers' and cars' effects are on every lap, as the race model's are on the
 whole race time; the race-mean term puts them on the clean laps' centring (each clean lap's terms
 enter relative to its race's mean), and the group shifts take the rest.
 """
-function other_lap_loglik(γ, a, b, xr, μ_x, τ_x, u_x, σ_x, a_qx, a_lx, xl::OtherLaps, d::LapData)
-    μ = other_lap_mu(γ, a, b, xr, μ_x, τ_x, u_x, xl, d)
+function other_lap_loglik(γ, a, b, xr, ν, σ_x, a_qx, a_lx, xl::OtherLaps, d::LapData)
+    μ = other_lap_mu(γ, a, b, xr, ν, xl, d)
     return sum(paceloss_logpdf.(d.x_y .- μ, σ_x[xl.xt], logistic.(a_qx[xl.xt]), exp.(a_lx[xl.xt])))
 end
 
-"The other laps' means μ_k (see `other_lap_loglik`)."
-function other_lap_mu(γ, a, b, xr, μ_x, τ_x, u_x, xl::OtherLaps, d::LapData)
-    ν = μ_x[xl.gt] .+ τ_x[xl.gt] .* u_x
+"The other laps' means μ_k (see `other_lap_loglik`), from the group shifts ν."
+function other_lap_mu(γ, a, b, xr, ν, xl::OtherLaps, d::LapData)
     rw = size(xl.Wx, 2) > 0
     hb = xl.Wa * a .+ xl.Wb * b .+ (rw ? xl.Wx * xr : zeros(size(xl.Wa, 1)))
     car = rw ? b[d.x_mach] .+ xr[xl.state] : b[d.x_mach]
@@ -1878,32 +1919,30 @@ function other_lap_mu(γ, a, b, xr, μ_x, τ_x, u_x, xl::OtherLaps, d::LapData)
 end
 # a fused rule: as tracked arrays, the race means' dense products and the per-lap gathers were
 # ~20% of the joint lap part's gradient (#128)
-function ChainRulesCore.rrule(::typeof(other_lap_mu), γ, a, b, xr, μ_x, τ_x, u_x, xl::OtherLaps, d::LapData)
-    μ = other_lap_mu(γ, a, b, xr, μ_x, τ_x, u_x, xl, d)
+function ChainRulesCore.rrule(::typeof(other_lap_mu), γ, a, b, xr, ν, xl::OtherLaps, d::LapData)
+    μ = other_lap_mu(γ, a, b, xr, ν, xl, d)
     rw = size(xl.Wx, 2) > 0
     function pullback(Δ)
         Δv = ChainRulesCore.unthunk(Δ)
         gγ, ga, gb, gxr = zeros(length(γ)), zeros(length(a)), zeros(length(b)), zeros(length(xr))
-        gμx, gτx, gu = zeros(length(μ_x)), zeros(length(τ_x)), zeros(length(u_x))
+        gν = zeros(length(ν))
         ghb = zeros(length(γ))
         for k in eachindex(d.x_y)
             w, g, r = Δv[k], d.x_group[k], d.x_race[k]
-            t = xl.gt[g]
             gγ[r] += w; ghb[r] -= w
-            gμx[t] += w; gτx[t] += w * u_x[g]; gu[g] += w * τ_x[t]
+            gν[g] += w
             ga[d.x_comp[k]] += w; gb[d.x_mach[k]] += w
             rw && (gxr[xl.state[k]] += w)
         end
         ga .+= xl.Wa' * ghb; gb .+= xl.Wb' * ghb
         rw && (gxr .+= xl.Wx' * ghb)
-        return NoTangent(), gγ, ga, gb, gxr, gμx, gτx, gu, NoTangent(), NoTangent()
+        return NoTangent(), gγ, ga, gb, gxr, gν, NoTangent(), NoTangent()
     end
     return μ, pullback
 end
 ReverseDiff.@grad_from_chainrules other_lap_mu(γ::ReverseDiff.TrackedArray, a::ReverseDiff.TrackedArray,
                                                b::ReverseDiff.TrackedArray, xr::ReverseDiff.TrackedArray,
-                                               μ_x::ReverseDiff.TrackedArray, τ_x::ReverseDiff.TrackedArray,
-                                               u_x::ReverseDiff.TrackedArray, xl::OtherLaps, d::LapData)
+                                               ν::ReverseDiff.TrackedArray, xl::OtherLaps, d::LapData)
 
 """
     fit_laps(d::LapData; n_samples=1000, n_chains=1, checkpoint=nothing, seed=1, ...)
@@ -2031,7 +2070,7 @@ end
 # (2011–2019) skips that phase.
 
 const START_PARAMS = (:γ1, :τ_sd, :u_sd, :τ_sc, :u_sc, :g1, :σ1, :a_π1, :a_λ1)
-const OTHER_PARAMS = (:μ_x, :τ_x, :u_x, :σ_x, :a_qx, :a_lx)    # the other laps (`alllaps`, #128)
+const OTHER_PARAMS = (:μ_x, :τ_x, :u_x, :ν_x, :σ_x, :a_qx, :a_lx)    # the other laps (`alllaps`, #128; ν_x: `xcentred`, #172)
 const INC_PARAMS = (:a_πi, :a_λi, :a_ρi, :δ_λi)                 # the incident term (`incident`, #128)
 const INC_DRV_PARAMS = (:τ_inc, :u_inc)                         # its driver offsets, unless given
 OTHER_TYPES(d::LapData) = sort(unique(d.group_type))
@@ -2065,8 +2104,9 @@ lap_layout(d::LapData; tyres::Bool = true, slopes::Bool = false, dev::Bool = fal
            rwalk::Bool = false, sdrv::Bool = true, dinc1::Bool = false,
            cw = walk || rwalk ? CarWalks(d) : nothing, rwk = rwalk ? RaceWalk(d) : nothing, ctx = LapContext(),
            cond = LapConditions(), wcw = cond.on && cond.wetdev && cond.wetpool ? CarWalks(d) : nothing, rwrel::Bool = false,
-           rwrels::Bool = false, age_order::Int = 1, alllaps::Bool = false, incident::Bool = false, dinc_ext = nothing) =
-    filter(p -> (alllaps || first(p) ∉ OTHER_PARAMS) && (incident || first(p) ∉ INC_PARAMS) &&
+           rwrels::Bool = false, age_order::Int = 1, alllaps::Bool = false, incident::Bool = false, dinc_ext = nothing,
+           xcentred::Bool = false) =
+    filter(p -> (alllaps || first(p) ∉ OTHER_PARAMS) && first(p) !== (xcentred ? :u_x : :ν_x) && (incident || first(p) ∉ INC_PARAMS) &&
                 (incident && dinc_ext === nothing || first(p) ∉ INC_DRV_PARAMS) && (tyres || first(p) !== :β) && (slopes || first(p) ∉ (:τ_slope, :u_slope)) &&
                 (dev || first(p) ∉ (:τ_dev, :u_dev)) && (lead || first(p) !== :η) &&
                 (tyre_mgmt || first(p) ∉ (:τ_td, :u_td, :τ_tm, :u_tm)) &&
@@ -2143,6 +2183,7 @@ lap_layout(d::LapData; tyres::Bool = true, slopes::Bool = false, dev::Bool = fal
                           :μ_x => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
                           :τ_x => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
                           :u_x => (length(d.group_type), d.group_label),
+                          :ν_x => (length(d.group_type), d.group_label),
                           :σ_x => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
                           :a_qx => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
                           :a_lx => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),

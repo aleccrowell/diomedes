@@ -2,6 +2,7 @@
 #
 #   julia --project scripts/joint_fit.jl chain <k> [draws=1000] [warmup=500] [block=25] [delta=0.8] [dev=lap|both]
 #                                             [warmfrom=<dev = :both joint tag>] [race_warm=true] [probe]
+#                                             [restartfrom=<dev = :lap joint tag> from=1,2] [x170=true|false]
 #   julia --project scripts/joint_fit.jl combine [<n>=4] [probe]
 #   julia --project scripts/joint_fit.jl bench [n=10]
 #
@@ -21,15 +22,24 @@
 # _lapdev; `dev=both`, #128's first fit, gave the race part a deviation too). With `warmfrom`, chain k
 # starts from chain k of a `dev=both` fit instead (its last draw re-expressed, its adapted metric and
 # step size) and warms up for 300 iterations.
+# `x170=true` (the default, tag _x170; #170, #172): the other laps leave out red-flag suspensions (a lap over
+# SUSPENSION × the race's median clean lap), the in- and out-laps of stops between slicks and wet tyres are grouped
+# apart (`pit_tyre_switches`), the group shifts are sampled centred (`xcentred`) and their spreads τ_x have a
+# half-N(0, 20) prior; `x170=false` is the #128 fit's model. With `restartfrom=<tag of a dev = :lap
+# fit>`, chain k starts from a draw of that fit's chain from[k] (cycled; a repeat takes a draw 500 before the
+# end, so no two chains start alike), with its adapted metric and step size, the other laps' terms started
+# afresh from the laps (`other_laps_init`); it warms up for 300 iterations. #172: from=1,2, the chains in the
+# higher mode.
 # `bench` times one log density and gradient of the joint model (cost and hard stops).
 using Diomedes, Statistics, Printf, Random, Serialization, CSV, DataFrames
 import Turing
 import MCMCDiagnosticTools as MDT
 include("gap_data.jl")
 
-const RACE_MODE = "jolpica1950-2020+partial"
-const RACE_MODEL = "pl_durc_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc"
-const LAP_SEASONS = 2021:2026
+include("joint_setup.jl")
+const RACE_MODE = JOINT_RACE_MODE
+const RACE_MODEL = JOINT_RACE_MODEL
+const LAP_SEASONS = JOINT_LAP_SEASONS
 const RACE_WARM_MODE = "jolpica1950-2026+partial"   # the published race fit, for `race_warm`
 const LAP_TAG = "laps_2021-2026_recorded_slopes_lead_tyremgmt_starts_circ_track_dinc_big_rwalk_nostartdrv_rwrel_traffic_fpace_short_cond_wetallg_wetrace_racedegc_tyreage_pitfix_keepslow_keepwet"
 
@@ -39,39 +49,11 @@ action = get(args, 1, "bench")
 probe = "probe" in ARGS
 alllaps = opt("alllaps", "true") == "true"     # alllaps=false: the lap part on clean laps only (diagnostics)
 dev = Symbol(opt("dev", "lap"))                 # :lap (a = the race effect) or :both (#128's first fit)
-tag = "joint_" * RACE_MODEL * "_inc" * (dev === :lap ? "_lapdev" : "") * (alllaps ? "" : "_cleanlaps") * (probe ? "_probe" : "")
+x170 = opt("x170", "true") == "true"
+tag = joint_tag(; dev, alllaps, x170, probe)
 
-function race_model()
-    _, g = gap_data(RACE_MODE; io = devnull)
-    s = model_spec(RACE_MODEL)
-    rm = paceloss_effects(g; loss_duration = s.loss_duration, era = s.era, pace_scale = s.pace_scale, age = s.age,
-                          big_loss = s.big_loss, slopes = s.slopes, dev = s.dev, centred_drivers = s.centred_drivers,
-                          driver_ν = s.driver_ν, race_hier = s.race_hier, race_mean = s.race_mean, circ = s.circ,
-                          track = s.track, walk = s.walk, walk1 = s.walk1, works = s.works, dinc = s.dinc, durc = s.durc)
-    return g, rm, s
-end
-
-function lap_model()
-    jol = JolpicaF1()
-    ss = collect(LAP_SEASONS)
-    res, laps, pits = fetch_results(jol, ss), fetch_laps(jol, ss), fetch_pit_stops(jol, ss)
-    lc = read_lap_conditions()
-    nums = jolpica_driver_numbers(jol, ss)
-    rec = reconcile_pit_stops(pits, lc, nums)
-    d = prepare_laps(laps, res; pits = :recorded, pit_stops = rec.stops, circuits = circuit_table(), stoppage = false,
-                     keep_laps = Diomedes.wet_green_laps(lc), alllaps)
-    ctx = LapContext(d, laps; traffic = true, fpace = true, short = true)
-    cnd = LapConditions(d, lc, nums; wetdev = true, wetcar = true, wetmin = 1, wetglobal = true, wetrace = true,
-                        racedeg = true, racedegc = true, tyreage = true, noage = rec.noage)
-    kw = (; slopes = true, lead = true, tyre_mgmt = true, starts = true, age = false, circuits = true, track = true,
-          dinc = true, big = true, rwalk = true, sdrv = false, ctx, cond = cnd, rwrel = true)
-    # its age curve, slopes and incident offsets come from the joint model's shared ones; the race model's
-    # incident process (`incident`) replaces the lap model's big losses and incident proneness
-    lm = lap_effects(d; kw..., age = true, alllaps, big = false, dinc = false, incident = true)
-    # the lap model as the lap fit had it (clean laps only): its layout maps that fit's adapted metric
-    lm_std = lap_effects(d; kw...)
-    return d, lm, lm_std
-end
+race_model() = (r = joint_race_model(); (r.g, r.rm, r.s))
+lap_model(; x170::Bool = x170) = (l = joint_lap_model(; alllaps, x170); (l.d, l.lm, l.lm_std))
 
 # chain k's draws of a fit saved in blocks
 function block_chain_k(prefix, k)
@@ -103,7 +85,35 @@ elseif action == "chain"
     jm = joint_effects(rm, lm, jd; dev)
     δ = parse(Float64, opt("delta", "0.8"))
     wf = opt("warmfrom", "")
-    if !isempty(wf)
+    rf = opt("restartfrom", "")
+    if !isempty(rf)
+        # restartfrom=<tag of a dev = :lap joint fit>: a draw of its chain from[k], the other laps' terms afresh
+        dev === :lap || error("restartfrom restarts a dev = :lap fit")
+        from = parse.(Int, split(opt("from", "1,2"), ","))
+        src = from[mod1(k, length(from))]
+        sc = block_chain_k(rf, src)
+        nd = size(sc[:σ_a], 1)
+        i = k <= length(from) ? nd : nd - 500
+        dr = Diomedes.draw_params(sc, i)
+        v = Diomedes.joint_resume_values(dr; lap = Diomedes.other_laps_init(d, lm.args.xl))
+        init = Turing.InitFromParams(v)
+        ad = Diomedes.checkpoint_adapted("output/$(rf)_chain$(src)")
+        # the old fit's metric by name and length (its model: the tag's x170 setting); the group shifts at
+        # about their posterior variance, σ_x² / n over each group's laps
+        _, lm_old, _ = lap_model(; x170 = occursin("_x170", rf))
+        M0 = Diomedes.joint_metric_from(jm, joint_effects(rm, lm_old, jd; dev), ad.Minv)
+        lm_old = nothing; GC.gc()
+        jr, _ = Diomedes.varranges(jm)
+        if haskey(jr, "lap.ν_x")
+            xl = lm.args.xl
+            ng = [count(==(g), d.x_group) for g in eachindex(d.group_type)]
+            M0[jr["lap.ν_x"]] .= v.lap.σ_x[xl.gt] .^ 2 ./ ng
+        end
+        external = lap_warm_sampler(M0, ad.ϵ; δ)
+        println("joint chain $k (dev = $dev, x170 = $x170): $(jd); other laps $(length(d.x_y)) in $(length(d.group_type)) ",
+                "groups (excluded $(get(d.excluded, :suspension, 0)) suspension laps); from draw $i of chain $src of $rf ",
+                "(adapted metric, step ", round(ad.ϵ; sigdigits = 3), "), other laps' terms afresh"); flush(stdout)
+    elseif !isempty(wf)
         # warmfrom=<tag of a dev = :both joint fit>: chain k's last draw, re-expressed for dev = :lap (each
         # driver in both keeps both effects), and its adapted metric and step size, matched by name
         dev === :lap || error("warmfrom maps a dev = :both fit onto dev = :lap")
@@ -145,7 +155,7 @@ elseif action == "chain"
     mkpath("output")
     t = @elapsed ch = Diomedes.run_nuts_checkpointed(jm, init, "output/$(tag)_chain$(k)";
                                                      n_samples = parse(Int, opt("draws", "1000")),
-                                                     n_adapts = parse(Int, opt("warmup", isempty(wf) ? "500" : "300")),
+                                                     n_adapts = parse(Int, opt("warmup", isempty(wf) && isempty(rf) ? "500" : "300")),
                                                      δ, block = parse(Int, opt("block", "25")), seed = k, progress_log = stdout,
                                                      external)
     println("chain $k: $(round(t / 60; digits = 1)) min, mean leapfrog steps per draw $(round(mean(ch[:n_steps]); digits = 1))")

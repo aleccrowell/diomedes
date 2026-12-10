@@ -264,6 +264,29 @@ function joint_restart_values(draw::NamedTuple, jd::JointDrivers)
 end
 
 """
+    joint_resume_values(draw::NamedTuple; lap = (;)) -> NamedTuple
+
+Starting values for a joint model from a draw of one with the same parametrisation (`draw_params` of its
+chain: flat keys, the submodels' as `race.x` and `lap.x`), regrouped. The other laps' terms
+(`OTHER_PARAMS`) are dropped from the lap part and `lap`'s entries merged in (e.g. `other_laps_init` on
+re-typed laps, #170).
+"""
+function joint_resume_values(draw::NamedTuple; lap::NamedTuple = (;))
+    top, race, lp = Pair{Symbol,Any}[], Pair{Symbol,Any}[], Pair{Symbol,Any}[]
+    for (k, v) in pairs(draw)
+        n = string(k)
+        if startswith(n, "race.")
+            push!(race, Symbol(n[6:end]) => v)
+        elseif startswith(n, "lap.")
+            Symbol(n[5:end]) in OTHER_PARAMS || push!(lp, Symbol(n[5:end]) => v)
+        else
+            push!(top, k => v)
+        end
+    end
+    return (; top..., race = (; race...), lap = merge((; lp...), lap))
+end
+
+"""
     joint_metric_from(jm, jm_old, Minv_old; default = 1.0) -> Vector
 
 A diagonal inverse metric for joint model `jm` from an adapted one of another joint model

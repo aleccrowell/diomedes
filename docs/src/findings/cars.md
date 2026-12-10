@@ -1,21 +1,58 @@
 # Cars
 
-Car-season effects from the best race-time model. Each is relative to the
+Car-season effects from the joint race + lap model. Each is relative to the
 other cars **in the same season**: the model can't compare cars across seasons
 (see [The question and what is identifiable](@ref)). Negative is faster.
 
-## One season's field
+The effects come from two parts of one fit, on one timeline:
 
-Choose a season to see its cars with 90% intervals. Each effect is the sum of
-a chassis part, an engine part, a works-team part and a residual (see
-[Chassis and engines](@ref)); the tooltip splits it. 2026 has the 21 races run
-when it was fitted.
+- **1950–2020, the race part:** finishing gaps, in % of race time. Each
+  car-season is split into chassis, engine, works-team and residual parts (see
+  [Chassis and engines](#Chassis-and-engines)), with an in-season trend and
+  circuit slopes.
+- **2021–2026, the lap part:** every lap, in % of lap time. Each car follows a
+  race-by-race chassis walk, and its season effect is that walk's mean over the
+  car's laps, centred within the season. There's no chassis/engine split, no
+  works-team term and no in-season trend in the same form.
+
+Both are a share of the time the cars took, so their scales roughly match, but
+they come from different data and different models. A jump between 2020 and 2021
+can be the change of method as much as the change of cars (2021 also had new
+floor rules, and 2022 new cars). The charts mark the switch.
+
+A car effect is what's left of a team's pace once its drivers' abilities are
+taken out, so a team with a very strong driver gets less of the credit. The
+clearest case is Red Bull with Max Verstappen. The model rates Verstappen the
+fastest driver since 2021, and in 2023, the season Red Bull won all but one
+race, it puts the Mercedes car ahead of the Red Bull:
 
 ```@raw html
+<p>Mercedes 2023 <span class="diomedes-stat" data-path="assets/data/joint/cars.csv" data-stat="max" data-x="mean" data-filter="id==mercedes_2023">…</span>%,
+Red Bull 2023 <span class="diomedes-stat" data-path="assets/data/joint/cars.csv" data-stat="max" data-x="mean" data-filter="id==red_bull_2023">…</span>%
+(negative is faster), with Verstappen's lap effect at
+<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_mean" data-filter="id==max_verstappen">…</span>%
+against his team-mate Sergio Pérez's
+<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_mean" data-filter="id==perez">…</span>%.</p>
+```
+
+The split between a dominant driver and his car rests on how the car does with
+his team-mates, and over a few seasons that is weakly measured. Read the car
+effects of a team with one standout driver with that in mind.
+
+## One season's field
+
+Choose a season to see its cars with 90% intervals. For seasons to 2020 the
+tooltip splits each effect into its chassis, engine, works-team and residual
+parts; from 2021 those fields are empty.
+
+```@raw html
+<p>2026 has the
+<span class="diomedes-stat" data-path="assets/data/joint/cars.csv" data-stat="max" data-x="rows" data-filter="season==2026 & part==lap" data-format="int">…</span>
+races run when it was fitted.</p>
 <div id="fig-car-season" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-car-season", {
-  data: { url: "assets/data/race/cars.csv",
+  data: { url: "assets/data/joint/cars.csv",
           format: { type: "csv", parse: { season: "number", rows: "number", mean: "number", sd: "number",
                                           q05: "number", q95: "number", dev_mean: "number", dev_sd: "number",
                                           speed_mean: "number", rough_mean: "number", temp_mean: "number",
@@ -25,14 +62,18 @@ diomedesFigure("fig-car-season", {
              bind: { input: "range", min: 1950, max: 2026, step: 1, name: "Season " } }],
   // "constructor" can't be a sort field (it collides with Object.prototype.constructor
   // in Vega's parser), so the chart uses a copy named "team"
-  transform: [{ filter: "datum.season == chosen" }, { calculate: "datum.constructor", as: "team" }],
+  transform: [{ filter: "datum.season == chosen" }, { calculate: "datum.constructor", as: "team" },
+              { calculate: "datum.part == 'race' ? 'race part (finishing gaps)' : 'lap part (every lap)'", as: "source" },
+              { calculate: "datum.part == 'race' ? datum.rows + ' results' : datum.rows + ' races'", as: "basis" }],
   width: "container",
   height: { step: 18 },
   encoding: {
     y: { field: "team", type: "nominal", sort: { field: "mean", order: "ascending" }, title: null },
+    color: { field: "source", type: "nominal", title: "From",
+             scale: { domain: ["race part (finishing gaps)", "lap part (every lap)"], range: ["#4c78a8", "#f58518"] } },
     tooltip: [
       { field: "team", title: "Constructor" }, { field: "season", title: "Season" },
-      { field: "rows", title: "Results" },
+      { field: "source", title: "From" }, { field: "basis", title: "Data" },
       { field: "mean", title: "Effect (%)", format: ".2f" },
       { field: "q05", title: "5%", format: ".2f" }, { field: "q95", title: "95%", format: ".2f" },
       { field: "chassis_mean", title: "Chassis part (%)", format: ".2f" },
@@ -47,7 +88,7 @@ diomedesFigure("fig-car-season", {
   },
   layer: [
     { mark: { type: "rule", opacity: 0.6 },
-      encoding: { x: { field: "q05", type: "quantitative", title: "Car effect within season, % of race time (negative = faster)" },
+      encoding: { x: { field: "q05", type: "quantitative", title: "Car effect within season, % of time (negative = faster)" },
                   x2: { field: "q95" } } },
     { mark: { type: "point", filled: true, size: 50 },
       encoding: { x: { field: "mean", type: "quantitative" } } }
@@ -56,54 +97,117 @@ diomedesFigure("fig-car-season", {
 </script>
 ```
 
-## Dominance: the fastest car's margin
+## One constructor across the seasons
 
-For each season, the gap between the fastest and second-fastest car (posterior
-means). A large margin is a dominant car. The margins are in each season's own
-units, so compare their shape more than their exact size across eras.
+Choose a constructor to see its car-season effects from its first season to its
+last, with 90% intervals. Each point is relative to that season's field, so the
+line shows where the car stood among its rivals, not how fast it was in
+absolute terms. The dashed line marks the switch from the race part to the lap
+part.
 
 ```@raw html
-<div id="fig-car-margin" class="diomedes-figure"></div>
+<div id="fig-car-team" class="diomedes-figure"></div>
 <script>
-diomedesFigure("fig-car-margin", {
-  data: { url: "assets/data/race/cars.csv",
-          format: { type: "csv", parse: { season: "number", rows: "number", mean: "number" } } },
-  transform: [
-    { filter: "datum.rows >= 10" },
-    { window: [{ op: "row_number", as: "rank" }], groupby: ["season"], sort: [{ field: "mean", order: "ascending" }] },
-    { filter: "datum.rank <= 2" },
-    { pivot: "rank", value: "mean", groupby: ["season"] },
-    { calculate: "datum['2'] - datum['1']", as: "margin" }
-  ],
-  width: "container", height: 260,
+diomedesFigure("fig-car-team", {
+  data: { url: "assets/data/joint/cars.csv",
+          format: { type: "csv", parse: { season: "number", rows: "number", mean: "number", q05: "number", q95: "number" } } },
+  params: [{ name: "team", value: "mclaren",
+             bind: { input: "select",
+                     options: ["ferrari", "mclaren", "williams", "brackley", "milton-keynes", "enstone", "silverstone", "hinwil", "faenza", "haas"],
+                     labels: ["Ferrari", "McLaren", "Williams", "Brackley (BAR, Honda, Brawn, Mercedes)",
+                              "Milton Keynes (Stewart, Jaguar, Red Bull)", "Enstone (Toleman, Benetton, Renault, Lotus, Alpine)",
+                              "Silverstone (Jordan, Force India, Racing Point, Aston Martin)", "Hinwil (Sauber, BMW Sauber, Alfa Romeo, Audi)",
+                              "Faenza (Minardi, Toro Rosso, AlphaTauri, RB)", "Haas"],
+                     name: "Team " } }],
+  transform: [{ filter: "datum.works == team" },
+              { calculate: "datum.part == 'race' ? 'race part (finishing gaps)' : 'lap part (every lap)'", as: "source" }],
+  width: "container", height: 280,
   layer: [
-    { mark: { type: "bar", opacity: 0.85 },
-      encoding: { x: { field: "season", type: "ordinal", title: "Season",
-                       axis: { values: [1950, 1960, 1970, 1980, 1990, 2000, 2010] } },
-                  y: { field: "margin", type: "quantitative", title: "Fastest car's margin over the next (%)" },
-                  tooltip: [{ field: "season", title: "Season" }, { field: "margin", title: "Margin (%)", format: ".2f" }] } }
+    { mark: { type: "rule", opacity: 0.6 },
+      encoding: { x: { field: "season", type: "quantitative", title: "Season", axis: { format: "d" }, scale: { zero: false } },
+                  y: { field: "q05", type: "quantitative", title: "Car effect within season, % of time (negative = faster)" },
+                  y2: { field: "q95" },
+                  color: { field: "source", type: "nominal", title: "From",
+                           scale: { domain: ["race part (finishing gaps)", "lap part (every lap)"], range: ["#4c78a8", "#f58518"] } } } },
+    { mark: { type: "point", filled: true, size: 40 },
+      encoding: { x: { field: "season", type: "quantitative" }, y: { field: "mean", type: "quantitative" },
+                  color: { field: "source", type: "nominal" },
+                  tooltip: [{ field: "id", title: "Car" }, { field: "source", title: "From" },
+                            { field: "mean", title: "Effect (%)", format: ".2f" },
+                            { field: "q05", title: "5%", format: ".2f" }, { field: "q95", title: "95%", format: ".2f" }] } },
+    { mark: { type: "rule", strokeDash: [4, 4], opacity: 0.6 }, encoding: { x: { datum: 2020.5 } } },
+    { mark: { type: "rule", opacity: 0.3 }, encoding: { y: { datum: 0 } } }
   ]
 });
 </script>
 ```
 
-Cars with fewer than 10 results in a season are left out of this chart.
+Each team is followed by its works, the base that built the cars, so it stays one
+line through renames: Brackley runs from BAR through Honda and Brawn to Mercedes,
+and Milton Keynes from Stewart through Jaguar to Red Bull. The lap part uses the
+same works, so the line carries on across the switch in 2021.
+
+## Dominance: the fastest car's margin
+
+For each season, the gap between the fastest and second-fastest car (posterior
+means). A large margin is a dominant car. The race part's margins are in each
+season's own units of race time, and the lap part's in lap time, so compare
+their shape more than their exact size across eras, and especially across the
+switch.
+
+```@raw html
+<div id="fig-car-margin" class="diomedes-figure"></div>
+<script>
+diomedesFigure("fig-car-margin", {
+  data: { url: "assets/data/joint/cars.csv",
+          format: { type: "csv", parse: { season: "number", rows: "number", mean: "number" } } },
+  transform: [
+    { filter: "datum.rows >= 10" },
+    { window: [{ op: "row_number", as: "rank" }], groupby: ["season"], sort: [{ field: "mean", order: "ascending" }] },
+    { filter: "datum.rank <= 2" },
+    { pivot: "rank", value: "mean", groupby: ["season", "part"] },
+    { calculate: "datum['2'] - datum['1']", as: "margin" },
+    { calculate: "datum.part == 'race' ? 'race part (finishing gaps)' : 'lap part (every lap)'", as: "source" },
+    { calculate: "datum.season - 0.4", as: "x1" },
+    { calculate: "datum.season + 0.4", as: "x2" }
+  ],
+  width: "container", height: 260,
+  layer: [
+    { mark: { type: "rect", opacity: 0.85 },
+      encoding: { x: { field: "x1", type: "quantitative", title: "Season", axis: { format: "d" }, scale: { zero: false } },
+                  x2: { field: "x2" },
+                  y: { field: "margin", type: "quantitative", title: "Fastest car's margin over the next (%)" },
+                  y2: { datum: 0 },
+                  color: { field: "source", type: "nominal", title: "From",
+                           scale: { domain: ["race part (finishing gaps)", "lap part (every lap)"], range: ["#4c78a8", "#f58518"] } },
+                  tooltip: [{ field: "season", title: "Season" }, { field: "source", title: "From" },
+                            { field: "margin", title: "Margin (%)", format: ".2f" }] } },
+    { data: { values: [{}] }, mark: { type: "rule", strokeDash: [4, 4], opacity: 0.6 }, encoding: { x: { datum: 2020.5 } } }
+  ]
+});
+</script>
+```
+
+Race-part cars with fewer than 10 results in a season are left out of this
+chart; every lap-part car ran at least 10 races.
 
 ## In-season development
 
 How each car's form changed **during** its season, relative to the field: the
 change in its effect from the first round to the last. Negative means it got
-faster than the field did. The 20 largest trends in each direction (cars with at
-least 20 results):
+faster than the field did. This trend is a term of the race part, so the chart
+covers 1950–2020. (The lap part follows each car race by race with its chassis
+walk, but has no single trend per season.) The 20 largest trends in each
+direction (cars with at least 20 results):
 
 ```@raw html
 <div id="fig-car-dev" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-car-dev", {
-  data: { url: "assets/data/race/cars.csv",
+  data: { url: "assets/data/joint/cars.csv",
           format: { type: "csv", parse: { season: "number", rows: "number", dev_mean: "number", dev_sd: "number" } } },
   transform: [
-    { filter: "datum.rows >= 20" },
+    { filter: "datum.part == 'race' && datum.rows >= 20" },
     { calculate: "datum.constructor + ' ' + datum.season", as: "car" },
     { calculate: "datum.dev_mean - 1.645 * datum.dev_sd", as: "lo" },
     { calculate: "datum.dev_mean + 1.645 * datum.dev_sd", as: "hi" },
@@ -131,22 +235,22 @@ diomedesFigure("fig-car-dev", {
 </script>
 ```
 
-Intervals are ±1.645 sd (about 90%). The spread of trends is about 0.5% per
-season ([#27](https://github.com/aleccrowell/diomedes/issues/27)). Several of the
-largest match known histories, such as Force India's 2015 B-spec car and
+Intervals are ±1.645 sd (about 90%). The trend term is described in
+[#27](https://github.com/aleccrowell/diomedes/issues/27). Several
+of the largest match known histories, such as Force India's 2015 B-spec car and
 Renault's strong start and fade in 2011.
 
 ## Circuit slopes
 
-Which conditions suited a car, relative to its field: each car-season has a
-slope on three properties of the races it ran
+Which conditions suited a car, relative to its field: each car-season in the
+race part (1950–2020) has a slope on three properties of the races it ran
 ([#81](https://github.com/aleccrowell/diomedes/issues/81)):
 
 - **average speed** (layout length × laps ÷ the winner's time, averaged over the
-  circuit's dry races; one sd is 26 km/h);
+  circuit's dry races; one sd is 27 km/h);
 - **roughness**, the road-surface score from the
   [circuit tables](https://github.com/aleccrowell/diomedes/tree/master/reference/circuits)
-  (0 a racing surface, 2 public-road bumps, crowns and drains; one sd is 0.76);
+  (0 a racing surface, 2 public-road bumps, crowns and drains; one sd is 0.77);
 - **air temperature** at race time (one sd is 5 °C).
 
 A slope is the change in the car's effect, in % of race time, at a race one
@@ -160,14 +264,14 @@ results):
 <div id="fig-car-circuits" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-car-circuits", {
-  data: { url: "assets/data/race/cars.csv",
+  data: { url: "assets/data/joint/cars.csv",
           format: { type: "csv", parse: { season: "number", rows: "number", speed_mean: "number", speed_sd: "number",
                                           rough_mean: "number", rough_sd: "number", temp_mean: "number", temp_sd: "number" } } },
   params: [{ name: "dim", value: "temp",
              bind: { input: "select", options: ["speed", "rough", "temp"],
                      labels: ["Speed", "Roughness", "Temperature"], name: "Dimension " } }],
   transform: [
-    { filter: "datum.rows >= 20" },
+    { filter: "datum.part == 'race' && datum.rows >= 20" },
     { calculate: "datum.constructor + ' ' + datum.season", as: "car" },
     { calculate: "datum[dim + '_mean']", as: "slope" },
     { calculate: "datum[dim + '_sd']", as: "slope_sd" },
@@ -198,17 +302,18 @@ diomedesFigure("fig-car-circuits", {
 
 Intervals are ±1.645 sd (about 90%). Most slopes are small next to their
 uncertainty. The clearest are from 1996 on, when cars ran more races per
-season; earlier slopes shrink towards zero. The slopes typically spread by
-0.14% per sd for speed, 0.11% for roughness and 0.09% for temperature.
+season; earlier slopes shrink towards zero. The lap part has its own car slopes
+from 2021, on speed, street circuits and temperature, with tyre and start terms
+(`lap_cars.csv` below).
 
 ## Chassis and engines
 
-Each car-season's effect combines four parts
+In the race part (1950–2020) each car-season's effect combines four parts
 ([#95](https://github.com/aleccrowell/diomedes/issues/95), [#100](https://github.com/aleccrowell/diomedes/issues/100)):
 
 - **chassis:** the works that built the car, followed across its seasons as a
   random walk. A rename keeps the works: Toleman → Benetton → Renault → Lotus →
-  Alpine is one walk (Enstone), as is Jordan → … → Aston Martin (Silverstone).
+  Alpine is one walk (Enstone), as is Jordan → … → Racing Point (Silverstone).
 - **engine:** the works that built the engine, also a random walk. Rebadged
   engines go to their builder: TAG Heuer is Renault, Petronas is Ferrari.
 - **works team:** a shift for cars whose engine builder also owns the chassis
@@ -216,21 +321,23 @@ Each car-season's effect combines four parts
   customers of the same engine.
 - **residual:** what's left for that car-season.
 
-A walk moves a little each season: about 0.33% of race time per year for a
-chassis and 0.17% for an engine, more after a change of ownership (×2.1) or a
-major rule change (×1.2, one multiplier for chassis and engine rules). The
-walks carry most of the variation between cars (the residual's spread is
-0.42%). Works teams come out about 0.34% faster than their engine's customers
-(90% interval −0.67% to −0.02%), beyond what the walks already credit to their
-usually stronger chassis; the interval only just excludes zero. Choose a walk
-to see its path, relative to each
-season's field (negative = faster), with 90% intervals:
+A walk moves a little each season, and may take a larger step after a change of
+ownership or a major rule change. The walks carry most of the variation between
+cars. The lap part, from 2021, has a chassis walk per works that moves race by
+race, and nothing else: no engine walk, works-team term or residual. Beside a
+chassis walk that already takes each season's change, only the customer engines
+could tell an engine walk apart, and in trials its scale went to zero
+([#108](https://github.com/aleccrowell/diomedes/issues/108)). So from 2021 a
+car's effect is its chassis walk, and isn't split.
+
+Choose a walk to see its path to 2020, relative to each season's field
+(negative = faster), with 90% intervals:
 
 ```@raw html
 <div id="fig-car-walks" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-car-walks", {
-  data: { url: "assets/data/race/walks.csv",
+  data: { url: "assets/data/joint/walks.csv",
           format: { type: "csv", parse: { season: "number", mean: "number", q05: "number", q95: "number" } } },
   params: [{ name: "pick", value: "chassis: brackley",
              bind: { input: "select", options: ["chassis: brackley", "chassis: milton-keynes", "chassis: enstone", "chassis: silverstone", "chassis: hinwil", "chassis: faenza", "chassis: ferrari", "chassis: mclaren", "chassis: williams", "chassis: lotus", "chassis: brabham", "chassis: tyrrell", "chassis: ligier", "chassis: arrows", "chassis: march", "chassis: cooper", "chassis: brm", "chassis: maserati", "chassis: lola", "chassis: ensign", "chassis: osella", "chassis: haas", "engine: ferrari", "engine: mercedes", "engine: renault", "engine: honda", "engine: cosworth", "engine: bmw", "engine: porsche", "engine: climax", "engine: brm", "engine: maserati", "engine: alfa-romeo", "engine: hart"], name: "Walk " } }],
@@ -264,5 +371,8 @@ slower teams. Read engine levels as the engine and its customers together.
 ## Download the data
 
 ```@raw html
-<p><a class="diomedes-data" data-path="assets/data/race/cars.csv"><code>cars.csv</code></a>, <a class="diomedes-data" data-path="assets/data/race/walks.csv"><code>walks.csv</code></a>. Columns are described in <a href="../data/">Data downloads</a>.</p>
+<p><a class="diomedes-data" data-path="assets/data/joint/cars.csv"><code>cars.csv</code></a> (every car-season, with <code>part</code> race or lap),
+<a class="diomedes-data" data-path="assets/data/joint/walks.csv"><code>walks.csv</code></a> (race part, to 2020),
+<a class="diomedes-data" data-path="assets/data/joint/lap_cars.csv"><code>lap_cars.csv</code></a> (lap part, from 2021, with tyre, start and circuit slopes).
+Columns are described in <a href="../data/">Data downloads</a>.</p>
 ```

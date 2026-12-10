@@ -4,6 +4,13 @@ DocTestSetup = :(using Diomedes; FIXTURE = joinpath(pkgdir(Diomedes), "test", "f
 
 # Gap and pace + loss models
 
+The pace + loss model is the race part of the published
+[Joint race + lap model](@ref), fitted there to 1950–2020 as
+`pl_durc_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc` (see
+[Which pace model to use](@ref)). This page describes it as a model in
+its own right; the joint model gives it its drivers, age curve, career slopes and
+incident offsets from outside.
+
 ## Outcome: % gap to the winner
 
 ```
@@ -24,9 +31,8 @@ y ∈ [100·log(L/l), 100·log(L/(l−1)))
 ```
 
 Lapped cars are identified by status ("+N Laps", "Lapped"), not by position.
-Retirements are dropped by default (the selection check below shows this barely
-moves the effects). The published fit adds them back from 1996 as partial gaps
-(`with_partial_rows`, below).
+Retirements are dropped by default. The joint model's race part adds them back
+from 1996 as partial gaps (`with_partial_rows`, below).
 
 ```jldoctest
 julia> g = prepare_gaps(fetch_results(ErgastCSV(FIXTURE), 2019))
@@ -47,14 +53,14 @@ GapData(17 timed + 16 lapped obs, 17 competitors, 10 machine-seasons, 2 races)
   predictions unchanged, so only within-season car differences are identified.
   Drivers changing teams link the seasons.
 - **Priors** for quantities in % are set in units of the dataset's own gap scale
-  ([`PriorScale`](@ref)): about 1.15 for F1 and 4.9 for WRC.
+  ([`PriorScale`](@ref)), several times larger for WRC stages than for F1 races.
 
 ## Gap model: Student-t noise
 
 [`gap_effects`](@ref) / [`fit_gaps`](@ref): the mean above plus symmetric noise,
 [`StudentTNoise`](@ref)`(4)` (default) or [`NormalNoise`](@ref). Heavy tails
-matter: with Gaussian noise, adding lapped cars inflated σ from 0.48% to 3.7%;
-Student-t(4) brings it to about 1.0%.
+matter: with Gaussian noise, adding lapped cars inflated σ several-fold. The pace +
+loss model below replaced it ([#19](https://github.com/aleccrowell/diomedes/issues/19)).
 
 ## Pace + loss model
 
@@ -140,17 +146,17 @@ are in their own season's units. Per-row career offsets are
 [`driver_offsets`](@ref); per-season incident rates come from
 `scripts/era_paths.jl`.
 
-## Retirements and selection
+## Retirements as partial gaps
 
-By default the pace models drop retirements. If cars that retire were running slower than
-their effects predict, the finishers are a selected sample. `src/partial.jl` and
-`scripts/selection_check.jl` test this using lap times (F1, 1996–):
+By default the pace models drop retirements. If cars that retire were running
+slower than their effects predict, the finishers are a selected sample. From 1996,
+lap times give each retiree's gap before it stopped (`src/partial.jl`, #13):
 
 - [`ergast_cumulative_laps`](@ref) and [`partial_gaps`](@ref) build each
-  retiree's gap at its last lap, calibrated within the race to a full-distance
-  scale.
+  retiree's gap 3 laps before it stopped, calibrated within the race to a
+  full-distance scale.
 - [`with_partial_rows`](@ref) adds them to the results as timed rows, and
   [`partial_mask`](@ref) marks them.
 
-Result (#13): retirees *were* running about 0.35 points slower before they
-stopped, but adding them doesn't materially move the driver or car effects.
+The joint model's race part uses them (data mode `jolpica1950-2020+partial` in the
+scripts). `scripts/selection_check.jl` compares fits with and without them.

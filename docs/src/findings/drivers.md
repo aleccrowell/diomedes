@@ -1,7 +1,14 @@
 # Drivers
 
-Driver effects from the best race-time model (see [Findings](@ref) for what
+Driver abilities from the joint race + lap model (see [Findings](@ref) for what
 was fitted and how to read the units). Negative is faster.
+
+Every driver has one ability, shared by the two parts of the fit: the race part
+(finishing gaps, 1950–2020) and the lap part (every lap, 2021–2026). A driver
+who raced only before 2021 is measured from results, one who raced only from
+2021 from laps, and the drivers who raced on both sides of 2020 tie the two
+together (see [Drivers in both parts](@ref)). "Races" below counts both: race
+results to 2020 and races driven in the lap part from 2021.
 
 !!! warning "Comparing eras"
     Drivers from different decades are compared through chains of team-mates
@@ -9,32 +16,37 @@ was fitted and how to read the units). Negative is faster.
     spread out results are. These links are real but long. Treat differences
     between eras as less certain than the intervals suggest, because they rest on
     the model's assumptions about how pace and incidents changed over time.
+    Drivers who started in 2021 or later are linked to everyone before them
+    through one more step: the drivers who raced in both parts, and the shared
+    age curve and career slopes. They have at most six seasons, measured on
+    laps rather than results.
 
 ## Fastest drivers
 
-Drivers are ranked on **race pace**: their pace on open track plus the time
+Drivers are ranked on **race pace**: their ability on open track plus the time
 their incident proneness adds or saves, both in the same reference race of
 average incident rate and loss size (see
 [Speed and incident proneness](@ref)). Avoiding time lost to spins, stops
 and other incidents is part of being fast in a race. **Open-track pace**, the
-driver effect alone, is one click away.
+ability alone, is one click away.
 
 Posterior means (points) and 90% intervals (lines). Use the sliders to change
-how many drivers are shown and the minimum number of results a driver needs.
-Drivers with few results get wide intervals and are shrunk towards the average.
+how many drivers are shown and the minimum number of races a driver needs.
+Drivers with few races get wide intervals and are shrunk towards the average.
 
 ```@raw html
 <div id="fig-driver-ranking" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-driver-ranking", {
-  data: { url: "assets/data/race/drivers.csv",
-          format: { type: "csv", parse: { rows: "number", first_season: "number", last_season: "number",
+  data: { url: "assets/data/joint/drivers.csv",
+          format: { type: "csv", parse: { race_rows: "number", lap_races: "number", rows: "number",
+                                          first_season: "number", last_season: "number",
                                           mean: "number", sd: "number", q05: "number", q95: "number",
                                           overall_mean: "number", overall_q05: "number", overall_q95: "number",
                                           incident_part_mean: "number" } } },
   params: [
     { name: "top", value: 30, bind: { input: "range", min: 10, max: 80, step: 5, name: "Drivers shown " } },
-    { name: "minrows", value: 20, bind: { input: "range", min: 1, max: 100, step: 1, name: "Minimum results " } },
+    { name: "minrows", value: 20, bind: { input: "range", min: 1, max: 100, step: 1, name: "Minimum races " } },
     { name: "measure", value: "race pace",
       bind: { input: "radio", options: ["race pace", "open-track pace"], name: "Measure " } }
   ],
@@ -56,7 +68,8 @@ diomedesFigure("fig-driver-ranking", {
       { field: "name", title: "Driver" },
       { field: "first_season", title: "First season" },
       { field: "last_season", title: "Last season" },
-      { field: "rows", title: "Results" },
+      { field: "race_rows", title: "Race results (to 2020)" },
+      { field: "lap_races", title: "Lap-part races (from 2021)" },
       { field: "overall_mean", title: "Race pace (%)", format: ".2f" },
       { field: "overall_q05", title: "Race pace 5%", format: ".2f" }, { field: "overall_q95", title: "Race pace 95%", format: ".2f" },
       { field: "mean", title: "Open-track pace (%)", format: ".2f" },
@@ -78,23 +91,26 @@ diomedesFigure("fig-driver-ranking", {
 
 ```@raw html
 <p>Intervals on effects don't directly answer "who is the fastest?". Ranking the
-drivers with at least 20 results in each of the 4,000 posterior draws does: the
-bars show how often each driver ranks first, in the top 3 and in the top 10, on
-race pace (or on open-track pace with the toggle). On race pace even the most
-likely fastest driver is first in only
-<span class="diomedes-stat" data-path="assets/data/race/ranks.csv" data-stat="max" data-x="p_top1" data-format="pct">…</span>
-of the draws. The two measures disagree at the top: on open-track pace
-Verstappen is first in 68% of the draws, the clearest leader in the data; on
-race pace Fangio leads (38%), ahead of Hunt, Stewart and Senna, and Verstappen
-is first in 9%. The difference is incidents: Fangio, Stewart and Senna rarely
-lost time to them, while Verstappen is about average among the top drivers.</p>
+drivers with at least 20 races in every posterior draw does: the bars show how
+often each driver ranks first, in the top 3 and in the top 10, on race pace (or
+on open-track pace with the toggle). No driver is a clear leader: on race pace
+the most likely fastest driver is first in only
+<span class="diomedes-stat" data-path="assets/data/joint/ranks.csv" data-stat="max" data-x="p_top1" data-format="pct">…</span>
+of the draws, and on open-track pace in only
+<span class="diomedes-stat" data-path="assets/data/joint/ranks.csv" data-stat="max" data-x="p_top1_pace" data-format="pct">…</span>.
+On race pace Hunt, Senna, Stewart, Fangio and Clark share the top between them.
+Verstappen, the fastest of the 2026 field on open-track pace, is
+first on it in
+<span class="diomedes-stat" data-path="assets/data/joint/ranks.csv" data-stat="max" data-x="p_top1_pace" data-filter="id==max_verstappen" data-format="pct">…</span>
+of the draws; on race pace, where his incident part is smaller than theirs, he
+is almost never first.</p>
 ```
 
 ```@raw html
 <div id="fig-driver-ranks" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-driver-ranks", {
-  data: { url: "assets/data/race/ranks.csv",
+  data: { url: "assets/data/joint/ranks.csv",
           format: { type: "csv", parse: { rows: "number", p_top1: "number", p_top3: "number", p_top10: "number",
                                           rank_median: "number", rank_q05: "number", rank_q95: "number",
                                           p_top1_pace: "number", p_top3_pace: "number", p_top10_pace: "number",
@@ -121,7 +137,7 @@ diomedesFigure("fig-driver-ranks", {
     color: { field: "which", type: "nominal", title: "Rank",
              scale: { domain: ["top 10", "top 3", "fastest"], range: ["#c6dbef", "#6baed6", "#08519c"] } },
     order: { field: "p", sort: "descending" },
-    tooltip: [{ field: "name", title: "Driver" }, { field: "rows", title: "Results" },
+    tooltip: [{ field: "name", title: "Driver" }, { field: "rows", title: "Races" },
               { field: "which", title: "Rank" }, { field: "p", title: "Probability", format: ".1%" },
               { field: "rmed", title: "Median rank" }]
   }
@@ -130,22 +146,28 @@ diomedesFigure("fig-driver-ranks", {
 ```
 
 ```@raw html
-<p>The 25 drivers most often in the top 10 are shown. All drivers with at least 20
-results are in <a class="diomedes-data" data-path="assets/data/race/ranks.csv"><code>ranks.csv</code></a>.</p>
+<p>The 25 drivers most often in the top 10 are shown. All
+<span class="diomedes-stat" data-path="assets/data/joint/ranks.csv" data-stat="count" data-format="int">…</span>
+drivers with at least 20 races are in
+<a class="diomedes-data" data-path="assets/data/joint/ranks.csv"><code>ranks.csv</code></a>.</p>
 ```
 
 ## Every driver
 
-All 571 drivers with a classified finish, by the middle of their career. Point
-size is the number of results. Drag to pan, scroll to zoom, and type a name to
-highlight it.
+```@raw html
+<p>All <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-format="int">…</span>
+drivers, by the middle of their career. Point size is the number of races, and
+colour shows which part of the fit measured them. Drag to pan, scroll to zoom,
+and type a name to highlight it.</p>
+```
 
 ```@raw html
 <div id="fig-driver-scatter" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-driver-scatter", {
-  data: { url: "assets/data/race/drivers.csv",
-          format: { type: "csv", parse: { rows: "number", first_season: "number", last_season: "number",
+  data: { url: "assets/data/joint/drivers.csv",
+          format: { type: "csv", parse: { race_rows: "number", lap_races: "number", rows: "number",
+                                          first_season: "number", last_season: "number",
                                           mean: "number", sd: "number", q05: "number", q95: "number",
                                           overall_mean: "number", incident_part_mean: "number" } } },
   params: [
@@ -157,6 +179,7 @@ diomedesFigure("fig-driver-scatter", {
   transform: [
     { calculate: "(datum.first_season + datum.last_season) / 2", as: "mid" },
     { calculate: "measure == 'race pace' ? datum.overall_mean : datum.mean", as: "m" },
+    { calculate: "datum.lap_races == 0 ? 'race part (to 2020)' : datum.race_rows == 0 ? 'lap part (from 2021)' : 'both parts'", as: "part" },
     { calculate: "search != '' && indexof(lower(datum.name), lower(search)) >= 0", as: "match" }
   ],
   width: "container",
@@ -167,14 +190,18 @@ diomedesFigure("fig-driver-scatter", {
          axis: { format: "d" } },
     y: { field: "m", type: "quantitative", title: "% of race time, average-season units (negative = faster)",
          scale: { reverse: true } },
-    size: { field: "rows", type: "quantitative", title: "Results", scale: { range: [10, 300] } },
-    color: { condition: { test: "datum.match", value: "#e45756" }, value: "#4c78a8" },
+    size: { field: "rows", type: "quantitative", title: "Races", scale: { range: [10, 300] } },
+    color: { condition: { test: "datum.match", value: "#e45756" },
+             field: "part", type: "nominal", title: "Measured by",
+             scale: { domain: ["race part (to 2020)", "both parts", "lap part (from 2021)"],
+                      range: ["#4c78a8", "#54a24b", "#f58518"] } },
     opacity: { condition: { test: "search == '' || datum.match", value: 0.75 }, value: 0.15 },
     tooltip: [
       { field: "name", title: "Driver" },
       { field: "first_season", title: "First season" },
       { field: "last_season", title: "Last season" },
-      { field: "rows", title: "Results" },
+      { field: "race_rows", title: "Race results (to 2020)" },
+      { field: "lap_races", title: "Lap-part races (from 2021)" },
       { field: "overall_mean", title: "Race pace (%)", format: ".2f" },
       { field: "mean", title: "Open-track pace (%)", format: ".2f" },
       { field: "incident_part_mean", title: "Incident part (%)", format: ".2f" }
@@ -186,23 +213,106 @@ diomedesFigure("fig-driver-scatter", {
 
 The vertical axis is reversed, so faster drivers are higher.
 
+## Drivers in both parts
+
+```@raw html
+<p><span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-filter="race_rows>=1 & lap_races>=1" data-format="int">…</span>
+drivers raced both before and after the end of 2020, from Räikkönen and Alonso
+to Norris and Russell. For them the shared ability is their effect in the race
+part, and the lap part adds a <b>lap deviation</b> δ<sub>l</sub>: their effect on
+laps from 2021 is the ability plus δ<sub>l</sub>. The deviations are drawn around
+zero (their mean here is
+<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="mean" data-x="lap_dev_mean" data-filter="race_rows>=1 & lap_races>=1">…</span>%),
+so as a group these drivers are as fast on laps as their results to 2020 say,
+after the shared age curve and each driver's career slope. That is what puts
+the lap part on the historical scale: a driver who raced only from 2021, such
+as Piastri, is measured on laps against these drivers and his team-mates, and
+through them against everyone before.</p>
+```
+
+The deviations, with 90% intervals. Positive means slower on laps from 2021
+than the ability and career terms predict, negative faster.
+
+```@raw html
+<div id="fig-lap-deviation" class="diomedes-figure"></div>
+<script>
+diomedesFigure("fig-lap-deviation", {
+  data: { url: "assets/data/joint/drivers.csv",
+          format: { type: "csv", parse: { race_rows: "number", lap_races: "number", first_season: "number",
+                                          last_season: "number", mean: "number", lap_mean: "number",
+                                          lap_dev_mean: "number", lap_dev_q05: "number", lap_dev_q95: "number" } } },
+  transform: [
+    { filter: "datum.race_rows > 0 && datum.lap_races > 0" },
+    { calculate: "datum.name + ' (' + datum.first_season + '–' + datum.last_season + ')'", as: "label" }
+  ],
+  width: "container", height: { step: 18 },
+  encoding: {
+    y: { field: "label", type: "nominal", sort: { field: "lap_dev_mean", order: "ascending" }, title: null,
+         axis: { labelLimit: 260 } },
+    tooltip: [{ field: "name", title: "Driver" },
+              { field: "race_rows", title: "Race results (to 2020)" }, { field: "lap_races", title: "Lap-part races (from 2021)" },
+              { field: "mean", title: "Ability a (%)", format: ".2f" },
+              { field: "lap_mean", title: "Lap effect a + δ (%)", format: ".2f" },
+              { field: "lap_dev_mean", title: "Deviation δ (%)", format: ".2f" },
+              { field: "lap_dev_q05", title: "5%", format: ".2f" }, { field: "lap_dev_q95", title: "95%", format: ".2f" }]
+  },
+  layer: [
+    { mark: { type: "rule", strokeDash: [4, 4], opacity: 0.4 }, encoding: { x: { datum: 0 } } },
+    { mark: { type: "rule", opacity: 0.6 },
+      encoding: { x: { field: "lap_dev_q05", type: "quantitative",
+                       title: "Lap deviation δ, % of race time (negative = faster on laps from 2021)" },
+                  x2: { field: "lap_dev_q95" } } },
+    { mark: { type: "point", filled: true, size: 45 },
+      encoding: { x: { field: "lap_dev_mean", type: "quantitative" } } }
+  ]
+});
+</script>
+```
+
+```@raw html
+<p>Most deviations are small, and most intervals include zero: for
+<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-filter="race_rows>=1 & lap_races>=1 & lap_dev_q05<=0 & lap_dev_q95>=0" data-format="int">…</span>
+of the drivers, the laps from 2021 agree with their results to 2020. The
+clearest exception is Pérez, faster on laps
+(<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_dev_mean" data-filter="id==perez">…</span>%)
+than his results to 2020 suggest; Alonso
+(<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_dev_mean" data-filter="id==alonso">…</span>%),
+Bottas, Ricciardo and, only just, Hamilton were slower, and Albon faster.</p>
+```
+
+A deviation isn't only a change in the driver. It also takes up whatever the
+age curve and career slope miss about their later seasons, and the difference
+between what the two parts measure: the race part a race's finishing gap, the
+lap part the time of each lap, with its own terms for tyres, starts, pit stops
+and track conditions. And the link has limits. The race part ends in
+2020 and the lap part covers six seasons, so a driver who started in 2021 or
+later is placed on the historical scale only through the drivers who crossed
+2020, and if those drivers as a group were faster or slower on laps than their
+results imply, the newer drivers would move with them.
+
 ## Speed and incident proneness
 
 Drivers differ in how often they lose time to incidents (a spin, a stop, a
 problem that costs time but still ends in a classified result), as well as in
 pace ([#101](https://github.com/aleccrowell/diomedes/issues/101)). The model gives each driver an offset on the
-log-odds of an incident in a race. The spread is large: one standard deviation
-(1.35 on the log-odds scale) multiplies a driver's odds of an incident by
-about 3.9.
+log-odds of an incident in a race, one offset shared by both parts: the race
+part from finishing gaps, the lap part from laps on which a driver lost time.
+
+```@raw html
+<p>The spread is large: among drivers with at least 40 races, the offsets run
+from <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="min" data-x="incident_mean" data-filter="rows>=40">…</span>
+to <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="incident_mean" data-filter="rows>=40">…</span>
+on the log-odds scale.</p>
+```
 
 To compare the two on one scale, each driver gets:
 
-- **pace part:** the driver effect, as in the rankings above (average-season
+- **pace part:** the ability, as in the rankings above (average-season
   units);
 - **incident part:** the time their proneness would add or save in the same
-  reference race, one with the average incident rate and loss size over
-  1950–2026. This is the change in that race's incident probability from their
-  offset, times the expected cost of an incident.
+  reference race, one with the average incident rate and loss size of the race
+  part, 1950–2020. This is the change in that race's incident probability from
+  their offset, times the expected cost of an incident.
 
 Both are % of race time in average-season units, so they add up to an
 **overall** figure. Negative is faster. Using one reference race for everyone
@@ -214,14 +324,15 @@ spread out, and incidents cost more.
 <div id="fig-driver-incidents" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-driver-incidents", {
-  data: { url: "assets/data/race/drivers.csv",
-          format: { type: "csv", parse: { rows: "number", first_season: "number", last_season: "number",
+  data: { url: "assets/data/joint/drivers.csv",
+          format: { type: "csv", parse: { race_rows: "number", lap_races: "number", rows: "number",
+                                          first_season: "number", last_season: "number",
                                           pace_part_mean: "number", incident_part_mean: "number",
                                           incident_part_q05: "number", incident_part_q95: "number",
                                           overall_mean: "number", overall_q05: "number", overall_q95: "number",
                                           incident_mean: "number" } } },
   params: [
-    { name: "minrows", value: 40, bind: { input: "range", min: 10, max: 150, step: 10, name: "Minimum results " } },
+    { name: "minrows", value: 40, bind: { input: "range", min: 10, max: 150, step: 10, name: "Minimum races " } },
     { name: "search", value: "", bind: { input: "text", placeholder: "e.g. Prost", name: "Highlight driver " } }
   ],
   transform: [
@@ -240,7 +351,7 @@ diomedesFigure("fig-driver-incidents", {
         x: { field: "pace_part_mean", type: "quantitative", title: "Pace part, % of race time (negative = faster)" },
         y: { field: "incident_part_mean", type: "quantitative",
              title: "Incident part, % of race time (negative = fewer incidents)" },
-        size: { field: "rows", type: "quantitative", title: "Results", scale: { range: [15, 300] } },
+        size: { field: "rows", type: "quantitative", title: "Races", scale: { range: [15, 300] } },
         color: { condition: { test: "datum.match", value: "#e45756" },
                  field: "mid", type: "quantitative", title: "Middle of career", scale: { scheme: "viridis" },
                  legend: { format: "d" } },
@@ -248,7 +359,8 @@ diomedesFigure("fig-driver-incidents", {
         tooltip: [
           { field: "name", title: "Driver" },
           { field: "first_season", title: "First season" }, { field: "last_season", title: "Last season" },
-          { field: "rows", title: "Results" },
+          { field: "race_rows", title: "Race results (to 2020)" },
+          { field: "lap_races", title: "Lap-part races (from 2021)" },
           { field: "pace_part_mean", title: "Pace part (%)", format: ".2f" },
           { field: "incident_part_mean", title: "Incident part (%)", format: ".2f" },
           { field: "overall_mean", title: "Overall (%)", format: ".2f" },
@@ -263,32 +375,43 @@ diomedesFigure("fig-driver-incidents", {
 Drivers in the lower left were fast and rarely lost time; those in the upper
 right were slower and lost more. What stands out:
 
-- **The two are related, but loosely.** Among drivers with at least 40 results,
-  the incident part spreads nearly as much as pace (sd 0.31% against 0.36%), and
-  the two correlate weakly (r = 0.38).
-- **Verstappen is the fastest on pace by a wide margin (−1.52%), but average for
-  incidents among the top drivers,** so his incident part is small (−0.22%).
-  Fangio, Piquet, Bruce McLaren, Hülkenberg, Lauda, Prost, Stewart and Mansell gain 0.8–1.0% from
-  rarely losing time.
-- **Overall, the top five are close:** Fangio (−1.97%), Stewart, Hunt, Senna and
-  Verstappen (−1.74%), with heavily overlapping intervals.
-- **The most incident-prone,** among drivers with at least 40 results, are
-  Karthikeyan, Sato, Glock, Latifi and Alliot: their proneness costs 0.22–0.31%.
+```@raw html
+<ul>
+<li><b>The two are related, but loosely.</b> Among drivers with at least 40 races,
+  the pace and incident parts correlate with
+  r = <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="corr" data-x="pace_part_mean" data-y="incident_part_mean" data-filter="rows>=40">…</span>.</li>
+<li><b>Rarely losing time is worth a lot.</b> Fangio,
+  Piquet, Bruce McLaren, Stewart, Lauda, Prost and Senna gain the most from it, up to
+  <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="min" data-x="incident_part_mean" data-filter="rows>=40">…</span>%.
+  Verstappen's pace part
+  (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="pace_part_mean" data-filter="id==max_verstappen">…</span>%)
+  is among the fastest, but his incident part is smaller
+  (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="incident_part_mean" data-filter="id==max_verstappen">…</span>%).</li>
+<li><b>Overall, the top five are close:</b> Fangio
+  (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="overall_mean" data-filter="id==fangio">…</span>%),
+  Hunt, Senna, Stewart and Clark
+  (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="overall_mean" data-filter="id==clark">…</span>%),
+  with heavily overlapping intervals.</li>
+<li><b>The most incident-prone,</b> among drivers with at least 40 races, are
+  Karthikeyan, Sato, Alliot, Katayama and Latifi: their proneness costs up to
+  <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="incident_part_mean" data-filter="rows>=40">…</span>%.</li>
+</ul>
+```
 
 The overall figure is the race time a driver would take relative to an
-average driver in the same reference race, pace and incidents together. Only classified
-results count (and retirements from 1996 as partial gaps), so this is
-proneness to losing time and still finishing, not to retiring: see
-[Retirements](retirements.md) for that.
+average driver in the same reference race, pace and incidents together. Only
+time lost and still finishing counts (classified results, retirements from
+1996 as partial gaps, and laps from 2021), so this is proneness to losing time,
+not to retiring.
 
 ```@raw html
 <div id="fig-driver-overall" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-driver-overall", {
-  data: { url: "assets/data/race/drivers.csv",
+  data: { url: "assets/data/joint/drivers.csv",
           format: { type: "csv", parse: { rows: "number", pace_part_mean: "number", incident_part_mean: "number",
                                           overall_mean: "number", overall_q05: "number", overall_q95: "number" } } },
-  params: [{ name: "minrows", value: 40, bind: { input: "range", min: 10, max: 150, step: 10, name: "Minimum results " } }],
+  params: [{ name: "minrows", value: 40, bind: { input: "range", min: 10, max: 150, step: 10, name: "Minimum races " } }],
   transform: [
     { filter: "datum.rows >= minrows" },
     { window: [{ op: "row_number", as: "rank" }], sort: [{ field: "overall_mean", order: "ascending" }] },
@@ -318,13 +441,14 @@ The 25 fastest overall, each bar split into its pace and incident parts.
 
 ```@raw html
 <p>The tables behind these charts are
-<a class="diomedes-data" data-path="assets/data/race/drivers.csv"><code>drivers.csv</code></a> and
-<a class="diomedes-data" data-path="assets/data/race/ranks.csv"><code>ranks.csv</code></a>
+<a class="diomedes-data" data-path="assets/data/joint/drivers.csv"><code>drivers.csv</code></a> and
+<a class="diomedes-data" data-path="assets/data/joint/ranks.csv"><code>ranks.csv</code></a>
 (columns described on the <a href="../data/">data page</a>).</p>
 ```
 
-It has one row per
-driver with the posterior mean, sd and 90% interval of the effect, the number
-of results, the first and last season, and the career slope (% per decade of
-age, relative to the average driver's trajectory), the incident log-odds
-offset, and the pace, incident and overall parts above.
+`drivers.csv` has one row per driver with the posterior mean, sd and 90%
+interval of the shared ability, the race results (to 2020) and lap-part races
+(from 2021), the first and last season, the career slope (% per decade of age,
+relative to the average driver's trajectory), the incident log-odds offset, the
+pace, incident and overall parts above, and for drivers with laps the lap
+deviation and lap effect.
