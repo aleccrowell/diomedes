@@ -277,7 +277,7 @@ clearest exception is Pérez, faster on laps
 (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_dev_mean" data-filter="id==perez">…</span>%)
 than his results to 2020 suggest; Alonso
 (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_dev_mean" data-filter="id==alonso">…</span>%),
-Bottas and Ricciardo were slower, and Albon faster.</p>
+Bottas, Ricciardo and, only just, Hamilton were slower, and Albon faster.</p>
 ```
 
 A deviation isn't only a change in the driver. It also takes up whatever the
@@ -380,16 +380,16 @@ right were slower and lost more. What stands out:
 <li><b>The two are related, but loosely.</b> Among drivers with at least 40 races,
   the pace and incident parts correlate with
   r = <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="corr" data-x="pace_part_mean" data-y="incident_part_mean" data-filter="rows>=40">…</span>.</li>
-<li><b>Rarely losing time is worth a lot.</b> Piquet,
-  Fangio, Bruce McLaren, Stewart, Lauda, Prost and Senna gain the most from it, up to
+<li><b>Rarely losing time is worth a lot.</b> Fangio,
+  Piquet, Bruce McLaren, Stewart, Lauda, Prost and Senna gain the most from it, up to
   <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="min" data-x="incident_part_mean" data-filter="rows>=40">…</span>%.
   Verstappen's pace part
   (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="pace_part_mean" data-filter="id==max_verstappen">…</span>%)
   is among the fastest, but his incident part is smaller
   (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="incident_part_mean" data-filter="id==max_verstappen">…</span>%).</li>
-<li><b>Overall, the top five are close:</b> Hunt
-  (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="overall_mean" data-filter="id==hunt">…</span>%),
-  Fangio, Senna, Stewart and Clark
+<li><b>Overall, the top five are close:</b> Fangio
+  (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="overall_mean" data-filter="id==fangio">…</span>%),
+  Hunt, Senna, Stewart and Clark
   (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="overall_mean" data-filter="id==clark">…</span>%),
   with heavily overlapping intervals.</li>
 <li><b>The most incident-prone,</b> among drivers with at least 40 races, are

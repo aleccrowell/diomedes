@@ -20,6 +20,25 @@ they come from different data and different models. A jump between 2020 and 2021
 can be the change of method as much as the change of cars (2021 also had new
 floor rules, and 2022 new cars). The charts mark the switch.
 
+A car effect is what's left of a team's pace once its drivers' abilities are
+taken out, so a team with a very strong driver gets less of the credit. The
+clearest case is Red Bull with Max Verstappen. The model rates Verstappen the
+fastest driver since 2021, and in 2023, the season Red Bull won all but one
+race, it puts the Mercedes car ahead of the Red Bull:
+
+```@raw html
+<p>Mercedes 2023 <span class="diomedes-stat" data-path="assets/data/joint/cars.csv" data-stat="max" data-x="mean" data-filter="id==mercedes_2023">…</span>%,
+Red Bull 2023 <span class="diomedes-stat" data-path="assets/data/joint/cars.csv" data-stat="max" data-x="mean" data-filter="id==red_bull_2023">…</span>%
+(negative is faster), with Verstappen's lap effect at
+<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_mean" data-filter="id==max_verstappen">…</span>%
+against his team-mate Sergio Pérez's
+<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_mean" data-filter="id==perez">…</span>%.</p>
+```
+
+The split between a dominant driver and his car rests on how the car does with
+his team-mates, and over a few seasons that is weakly measured. Read the car
+effects of a team with one standout driver with that in mind.
+
 ## One season's field
 
 Choose a season to see its cars with 90% intervals. For seasons to 2020 the
@@ -228,10 +247,10 @@ race part (1950–2020) has a slope on three properties of the races it ran
 ([#81](https://github.com/aleccrowell/diomedes/issues/81)):
 
 - **average speed** (layout length × laps ÷ the winner's time, averaged over the
-  circuit's dry races; one sd is 26 km/h);
+  circuit's dry races; one sd is 27 km/h);
 - **roughness**, the road-surface score from the
   [circuit tables](https://github.com/aleccrowell/diomedes/tree/master/reference/circuits)
-  (0 a racing surface, 2 public-road bumps, crowns and drains; one sd is 0.76);
+  (0 a racing surface, 2 public-road bumps, crowns and drains; one sd is 0.77);
 - **air temperature** at race time (one sd is 5 °C).
 
 A slope is the change in the car's effect, in % of race time, at a race one

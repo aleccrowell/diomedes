@@ -119,11 +119,11 @@ The deviations run from
 <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="min" data-x="lap_dev_mean" data-filter="race_rows>=1 & lap_races>=1">…</span> %
 (Sergio Pérez) to
 <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_dev_mean" data-filter="race_rows>=1 & lap_races>=1">…</span> %
-(Fernando Alonso), and the lap effect correlates
+(Valtteri Bottas), and the lap effect correlates
 <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="corr" data-x="mean" data-y="lap_mean" data-filter="race_rows>=1 & lap_races>=1">…</span>
-with the shared ability over these drivers. For 5 of them the 90 % interval
-excludes zero: Pérez and Alexander Albon faster on laps, Alonso, Valtteri Bottas and
-Daniel Ricciardo slower.</p>
+with the shared ability over these drivers. For 6 of them the 90 % interval
+excludes zero: Pérez and Alexander Albon faster on laps, Bottas, Alonso, Daniel Ricciardo
+and, only just, Lewis Hamilton slower.</p>
 <p>A deviation mixes two things. The race part and the lap part cover different seasons,
 so it takes up any change in the driver after 2020 beyond the shared age curve and
 their career slope: the long careers (Alonso, Lewis Hamilton, Bottas, Ricciardo) mostly
@@ -323,7 +323,7 @@ track drying or the rain easing, not the tyres.</p>
 <span class="diomedes-stat" data-path="assets/data/joint/conditions.csv" data-stat="mean" data-x="mean" data-filter="group==pace & mean>0">…</span> %
 slower. Rain falling barely moves the peak beyond the tyres (−0.22 %); it goes to the
 shortfall instead. In rain, laps fall short of the peak far more often (logit +2.1)
-and by more (log +0.46). On wet tyres laps fall short by less (log −0.67), as the
+and by more (log +0.46). On wet tyres laps fall short by less (log −0.66), as the
 tyres' own offsets already carry the slower limit; how often they fall short on them
 (logit +1.1 ± 0.4) is less well measured.</p>
 <p><b>The field's pace.</b> A lap moves with the field's pace on that lap by the
