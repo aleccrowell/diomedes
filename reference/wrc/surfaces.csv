@@ -1,0 +1,113 @@
+season,round,event_id,event_name,surface,winter,split,api_surfaces,wikipedia_surface,wikipedia_note,wikipedia_page
+2018,1,26,Rallye Monte-Carlo,tarmac,True,False,,Mixed,Rallye Monte Carlo was run on a tarmac and snow surface.,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2018,2,27,Rally Sweden,snow,False,False,"Snow, Ice",Snow,,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2018,3,28,Rally Guanajuato México,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2018,4,29,Tour de Corse,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2018,5,30,YPF Rally Argentina,gravel,False,False,,Gravel,,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2018,6,31,Vodafone Rally de Portugal,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2018,7,32,Rally Italia Sardegna,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2018,8,33,Neste Rally Finland,gravel,False,False,,Gravel,,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2018,9,34,ADAC Rallye Deutschland,tarmac,False,False,,Tarmac,,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2018,10,35,Marmaris Rally Turkey,gravel,False,False,,Gravel,,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2018,11,36,Dayinsure Wales Rally GB,gravel,False,False,,Gravel,,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2018,12,37,RallyRACC Catalunya - Rally de España,mixed,False,True,,Mixed,Rally Catalunya was run on a tarmac and gravel surface.,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2018,13,38,Kennards Hire Rally Australia,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2018_World_Rally_Championship
+2019,1,78,87e Rallye Automobile Monte-Carlo,tarmac,True,False,Tarmac & Ice,Mixed,The Monte Carlo Rally was run on a tarmac and snow surface.,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,2,79,Rally Sweden,snow,False,False,Snow,Snow,,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,3,80,Rally Guanajuato Mexico,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,4,81,Tour de Corse,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,5,82,Rally Argentina,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,6,83,Rally Chile,gravel,False,False,"Gravel, Tarmac",Gravel,,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,7,84,Rally de Portugal,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,8,85,Rally Italia Sardegna,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,9,86,Rally Finland,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,10,87,ADAC Rallye Deutschland,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,11,88,Marmaris Rally of Turkey,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,12,89,Wales Rally GB,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,13,90,RACC Rally Catalunya de Espana,mixed,False,True,"Gravel, Asphalt",Mixed,The first leg of Rally Catalunya will run on gravel stages and the second and third legs on tarmac stages.,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2019,14,91,Rally Australia,gravel,False,False,,Gravel,,https://en.wikipedia.org/wiki/2019_World_Rally_Championship
+2020,1,124,88e Rallye Automobile Monte-Carlo,tarmac,True,False,Asphalt,Mixed,The Monte Carlo Rally is run on a tarmac and snow surface.,https://en.wikipedia.org/wiki/2020_World_Rally_Championship
+2020,2,125,Rally Sweden,snow,False,False,,Snow,,https://en.wikipedia.org/wiki/2020_World_Rally_Championship
+2020,3,126,Rally Guanajuato Mexico,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2020_World_Rally_Championship
+2020,4,146,Rally Estonia,gravel,False,False,,Gravel,,https://en.wikipedia.org/wiki/2020_World_Rally_Championship
+2020,5,133,Rally Turkey Marmaris,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2020_World_Rally_Championship
+2020,6,129,Rally Italia Sardegna,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2020_World_Rally_Championship
+2020,8,148,ACI Rally Monza,tarmac,False,False,,Tarmac,,https://en.wikipedia.org/wiki/2020_World_Rally_Championship
+2021,1,150,89e Rallye Automobile Monte-Carlo,tarmac,True,False,Asphalt,Mixed,The Monte Carlo Rally was run on a tarmac and snow surface.,https://en.wikipedia.org/wiki/2021_World_Rally_Championship
+2021,2,170,Arctic Rally Finland,snow,False,False,"Snow, Ice",Snow,,https://en.wikipedia.org/wiki/2021_World_Rally_Championship
+2021,3,152,Rally Croatia,tarmac,False,False,Asphalt,Tarmac,,https://en.wikipedia.org/wiki/2021_World_Rally_Championship
+2021,4,151,Rally de Portugal,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2021_World_Rally_Championship
+2021,5,153,Rally Italia Sardegna,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2021_World_Rally_Championship
+2021,6,154,Safari Rally Kenya,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2021_World_Rally_Championship
+2021,7,155,Rally Estonia,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2021_World_Rally_Championship
+2021,8,166,Ypres Rally Belgium,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2021_World_Rally_Championship
+2021,9,174,Acropolis Rally Greece,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2021_World_Rally_Championship
+2021,10,156,Secto Automotive Rally Finland,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2021_World_Rally_Championship
+2021,11,168,Rally de España,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2021_World_Rally_Championship
+2021,12,189,ACI Rally Monza,tarmac,False,False,Asphalt,Tarmac,,https://en.wikipedia.org/wiki/2021_World_Rally_Championship
+2022,1,200,Rallye Automobile Monte Carlo,tarmac,True,False,"Tarmac, Snow",Mixed,The Monte Carlo Rally is run on a tarmac and snow surface.,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2022,2,201,Rally Sweden,snow,False,False,Snow,Snow,,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2022,3,202,Croatia Rally,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2022,4,203,Rally de Portugal,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2022,5,204,Rally Italia Sardegna,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2022,6,205,Safari Rally Kenya,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2022,7,206,Rally Estonia,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2022,8,207,Rally Finland,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2022,9,208,Ypres Rally Belgium,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2022,10,209,Acropolis Rally Greece,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2022,11,210,Rally New Zealand,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2022,12,211,WRC RACC Rally Catalunya de España,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2022,13,212,Rally Japan,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2022_World_Rally_Championship
+2023,1,353,Rallye Monte Carlo,tarmac,True,False,Asphalt,Mixed,The Monte Carlo Rally is run on a tarmac and snow surface.,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2023,2,354,Rally Sweden,snow,False,False,Snow,Snow,,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2023,3,355,Guanajuato Rally México,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2023,4,356,Croatia Rally,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2023,5,357,Rally de Portugal,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2023,6,358,Rally Italia Sardegna,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2023,7,359,Safari Rally Kenya,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2023,8,360,Rally Estonia,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2023,9,361,Rally Finland,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2023,10,362,Acropolis Rally Greece,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2023,11,363,Rally Chile,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2023,12,364,Central European Rally,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2023,13,365,Rally Japan,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2023_World_Rally_Championship
+2024,1,446,Rally Automobile Monte Carlo,tarmac,True,False,Mixed,Mixed,The Monte Carlo Rally is run on a tarmac and snow surface.,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2024,2,447,Rally Sweden,snow,False,False,Snow,Snow,,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2024,3,448,Safari Rally Kenya,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2024,4,449,Croatia Rally,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2024,5,450,Rally de Portugal,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2024,6,452,Rally Italia Sardegna,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2024,7,453,Rally Poland,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2024,8,454,Rally Latvia,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2024,9,455,Rally Finland,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2024,10,456,Acropolis Rally Greece,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2024,11,457,Rally Chile,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2024,12,458,Central European Rally,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2024,13,459,Rally Japan,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2024_World_Rally_Championship
+2025,1,534,Rallye Monte-Carlo,tarmac,True,False,Mixed,Mixed,The Monte Carlo Rally is run on a tarmac and snow surface.,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,2,535,Rally Sweden,snow,False,False,Snow,Snow,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,3,536,Safari Rally Kenya,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,4,538,Rally Islas Canarias,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,5,540,Vodafone Rally de Portugal,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,6,542,Rally Italia Sardegna,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,7,544,EKO Acropolis Rally Greece,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,8,546,Delfi Rally Estonia,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,9,547,Secto Rally Finland,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,10,549,Rally del Paraguay,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,11,551,Rally Chile Bio Bío,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,12,553,Central European Rally,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,13,554,FORUM8 Rally Japan,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2025,14,555,Rally Saudi Arabia,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2025_World_Rally_Championship
+2026,1,635,Rallye Monte Carlo,tarmac,True,False,Asphalt,Mixed,The Monte Carlo Rally was run on a tarmac and snow surface.,https://en.wikipedia.org/wiki/2026_World_Rally_Championship
+2026,2,636,Rally Sweden,snow,False,False,Snow,Snow,,https://en.wikipedia.org/wiki/2026_World_Rally_Championship
+2026,3,637,Safari Rally Kenya,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2026_World_Rally_Championship
+2026,4,638,Croatia Rally,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2026_World_Rally_Championship
+2026,5,639,Rally Islas Canarias,tarmac,False,False,Asphalt,Tarmac,,https://en.wikipedia.org/wiki/2026_World_Rally_Championship
+2026,6,640,Vodafone Rally de Portugal,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2026_World_Rally_Championship
+2026,7,641,FORUM8 Rally Japan,tarmac,False,False,Tarmac,Tarmac,,https://en.wikipedia.org/wiki/2026_World_Rally_Championship
+2026,8,642,EKO Acropolis Rally Greece,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2026_World_Rally_Championship
+2026,9,643,Rally Estonia,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2026_World_Rally_Championship
+2026,10,644,Secto Rally Finland,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2026_World_Rally_Championship
+2026,11,645,Ueno Rally Del Paraguay,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2026_World_Rally_Championship
+2026,12,646,Rally Chile Bío Bío,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2026_World_Rally_Championship
+2026,13,647,Rally Italia Sardegna,gravel,False,False,Gravel,Gravel,,https://en.wikipedia.org/wiki/2026_World_Rally_Championship

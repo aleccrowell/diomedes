@@ -1,0 +1,36 @@
+season,event_id,stage,stage_name,leg,surface,source
+2018,37,SS1,Barcelona (asphalt) TV Live,Thursday 25th October,tarmac,WRC timing API stage name
+2018,37,SS2,Gandesa 1 (gravel),Friday 26th October,gravel,WRC timing API stage name
+2018,37,SS3,Pesells 1 (gravel),Friday 26th October,gravel,WRC timing API stage name
+2018,37,SS4,La Fatarella -Vilalba 1 (gravel & asphalt),Friday 26th October,gravel,WRC timing API stage name
+2018,37,SS5,Gandesa 2 (gravel),Friday 26th October,gravel,WRC timing API stage name
+2018,37,SS6,Pesells 2 (gravel),Friday 26th October,gravel,WRC timing API stage name
+2018,37,SS7,La Fatarella -Vilalba 2 (gravel & asphalt),Friday 26th October,gravel,WRC timing API stage name
+2018,37,SS8,Savallà 1 (asphalt),Saturday 27th October,tarmac,WRC timing API stage name
+2018,37,SS9,Querol 1 (asphalt),Saturday 27th October,tarmac,WRC timing API stage name
+2018,37,SS10,El Montmell 1 (asphalt) TV Live,Saturday 27th October,tarmac,WRC timing API stage name
+2018,37,SS11,Savallà 2 (asphalt),Saturday 27th October,tarmac,WRC timing API stage name
+2018,37,SS12,Querol 2 (asphalt),Saturday 27th October,tarmac,WRC timing API stage name
+2018,37,SS13,El Montmell 2 (asphalt) TV Live,Saturday 27th October,tarmac,WRC timing API stage name
+2018,37,SS14,Salou (asphalt),Saturday 27th October,tarmac,WRC timing API stage name
+2018,37,SS15,Riudecanyes 1 (asphalt),Sunday 28th October,tarmac,WRC timing API stage name
+2018,37,SS16,Santa Marina 1 (asphalt) TV Live,Sunday 28th October,tarmac,WRC timing API stage name
+2018,37,SS17,Riudecanyes 2 (asphalt),Sunday 28th October,tarmac,WRC timing API stage name
+2018,37,SS18,Santa Marina 2 (asphalt) (Power Stage),Sunday 28th October,tarmac,WRC timing API stage name
+2019,90,SS1,Gandesa 1 (gravel),Friday 25th October,gravel,WRC timing API stage name
+2019,90,SS2,Horta-Bot 1 (gravel),Friday 25th October,gravel,WRC timing API stage name
+2019,90,SS3,La Fatarella -Vilalba 1 (gravel & asphalt),Friday 25th October,gravel,WRC timing API stage name
+2019,90,SS4,Gandesa 2 (gravel),Friday 25th October,gravel,WRC timing API stage name
+2019,90,SS5,Horta-Bot 2 (gravel),Friday 25th October,gravel,WRC timing API stage name
+2019,90,SS6,La Fatarella -Vilalba 2 (gravel & asphalt),Friday 25th October,gravel,WRC timing API stage name
+2019,90,SS7,Savallà 1 (asphalt) ,Saturday 26th October,tarmac,WRC timing API stage name
+2019,90,SS8,Querol 1 (asphalt),Saturday 26th October,tarmac,WRC timing API stage name
+2019,90,SS9,El Montmell 1 (asphalt) TV live,Saturday 26th October,tarmac,WRC timing API stage name
+2019,90,SS10,Savallà 2 (asphalt) ,Saturday 26th October,tarmac,WRC timing API stage name
+2019,90,SS11,Querol 2 (asphalt),Saturday 26th October,tarmac,WRC timing API stage name
+2019,90,SS12,El Montmell 2 (asphalt) TV live,Saturday 26th October,tarmac,WRC timing API stage name
+2019,90,SS13,Salou (asphalt),Saturday 26th October,tarmac,WRC timing API stage name
+2019,90,SS14,Riudecanyes 1 (asphalt) ,Sunday 27th October,tarmac,WRC timing API stage name
+2019,90,SS15,La Mussara 1 (asphalt) TV Live,Sunday 27th October,tarmac,WRC timing API stage name
+2019,90,SS16,Riudecanyes 2 (asphalt) ,Sunday 27th October,tarmac,WRC timing API stage name
+2019,90,SS17,La Mussara 2 (asphalt) (Power Stage),Sunday 27th October,tarmac,WRC timing API stage name
