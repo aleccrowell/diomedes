@@ -93,9 +93,14 @@ diomedesFigure("fig-car-team", {
   data: { url: "assets/data/joint/cars.csv",
           format: { type: "csv", parse: { season: "number", rows: "number", mean: "number", q05: "number", q95: "number" } } },
   params: [{ name: "team", value: "mclaren",
-             bind: { input: "select", options: ["ferrari", "mclaren", "williams", "mercedes", "red_bull", "haas", "sauber"],
-                     name: "Constructor " } }],
-  transform: [{ filter: "datum.constructor == team" },
+             bind: { input: "select",
+                     options: ["ferrari", "mclaren", "williams", "brackley", "milton-keynes", "enstone", "silverstone", "hinwil", "faenza", "haas"],
+                     labels: ["Ferrari", "McLaren", "Williams", "Brackley (BAR, Honda, Brawn, Mercedes)",
+                              "Milton Keynes (Stewart, Jaguar, Red Bull)", "Enstone (Toleman, Benetton, Renault, Lotus, Alpine)",
+                              "Silverstone (Jordan, Force India, Racing Point, Aston Martin)", "Hinwil (Sauber, BMW Sauber, Alfa Romeo, Audi)",
+                              "Faenza (Minardi, Toro Rosso, AlphaTauri, RB)", "Haas"],
+                     name: "Team " } }],
+  transform: [{ filter: "datum.works == team" },
               { calculate: "datum.part == 'race' ? 'race part (finishing gaps)' : 'lap part (every lap)'", as: "source" }],
   width: "container", height: 280,
   encoding: { x: { field: "season", type: "quantitative", title: "Season", axis: { format: "d" }, scale: { zero: false } } },
@@ -108,7 +113,7 @@ diomedesFigure("fig-car-team", {
     { mark: { type: "point", filled: true, size: 40 },
       encoding: { y: { field: "mean", type: "quantitative" },
                   color: { field: "source", type: "nominal" },
-                  tooltip: [{ field: "id", title: "Car" }, { field: "source", title: "From" },
+                  tooltip: [{ field: "id", title: "Car" }, { field: "constructor", title: "Entered as" }, { field: "source", title: "From" },
                             { field: "mean", title: "Effect (%)", format: ".2f" },
                             { field: "q05", title: "5%", format: ".2f" }, { field: "q95", title: "95%", format: ".2f" }] } },
     { data: { values: [{}] }, mark: { type: "rule", strokeDash: [4, 4], opacity: 0.6 }, encoding: { x: { datum: 2020.5 } } },
@@ -118,9 +123,10 @@ diomedesFigure("fig-car-team", {
 </script>
 ```
 
-The list follows constructor names, so a renamed team starts a new entry
-(Renault became Alpine in 2021, Racing Point became Aston Martin); the chassis
-walks below follow the works through renames instead, but only to 2020.
+Each team is followed by its works, the base that built the cars, so it stays one
+line through renames: Brackley runs from BAR through Honda and Brawn to Mercedes,
+and Milton Keynes from Stewart through Jaguar to Red Bull. The lap part uses the
+same works, so the line carries on across the switch in 2021.
 
 ## Dominance: the fastest car's margin
 
