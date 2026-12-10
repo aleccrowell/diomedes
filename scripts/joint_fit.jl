@@ -36,9 +36,10 @@ import Turing
 import MCMCDiagnosticTools as MDT
 include("gap_data.jl")
 
-const RACE_MODE = "jolpica1950-2020+partial"
-const RACE_MODEL = "pl_durc_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc"
-const LAP_SEASONS = 2021:2026
+include("joint_setup.jl")
+const RACE_MODE = JOINT_RACE_MODE
+const RACE_MODEL = JOINT_RACE_MODEL
+const LAP_SEASONS = JOINT_LAP_SEASONS
 const RACE_WARM_MODE = "jolpica1950-2026+partial"   # the published race fit, for `race_warm`
 const LAP_TAG = "laps_2021-2026_recorded_slopes_lead_tyremgmt_starts_circ_track_dinc_big_rwalk_nostartdrv_rwrel_traffic_fpace_short_cond_wetallg_wetrace_racedegc_tyreage_pitfix_keepslow_keepwet"
 
@@ -49,42 +50,10 @@ probe = "probe" in ARGS
 alllaps = opt("alllaps", "true") == "true"     # alllaps=false: the lap part on clean laps only (diagnostics)
 dev = Symbol(opt("dev", "lap"))                 # :lap (a = the race effect) or :both (#128's first fit)
 x170 = opt("x170", "true") == "true"
-tag = "joint_" * RACE_MODEL * "_inc" * (dev === :lap ? "_lapdev" : "") * (alllaps ? "" : "_cleanlaps") * (x170 ? "_x170" : "") *
-      (probe ? "_probe" : "")
+tag = joint_tag(; dev, alllaps, x170, probe)
 
-function race_model()
-    _, g = gap_data(RACE_MODE; io = devnull)
-    s = model_spec(RACE_MODEL)
-    rm = paceloss_effects(g; loss_duration = s.loss_duration, era = s.era, pace_scale = s.pace_scale, age = s.age,
-                          big_loss = s.big_loss, slopes = s.slopes, dev = s.dev, centred_drivers = s.centred_drivers,
-                          driver_ν = s.driver_ν, race_hier = s.race_hier, race_mean = s.race_mean, circ = s.circ,
-                          track = s.track, walk = s.walk, walk1 = s.walk1, works = s.works, dinc = s.dinc, durc = s.durc)
-    return g, rm, s
-end
-
-function lap_model(; x170::Bool = x170)
-    jol = JolpicaF1()
-    ss = collect(LAP_SEASONS)
-    res, laps, pits = fetch_results(jol, ss), fetch_laps(jol, ss), fetch_pit_stops(jol, ss)
-    lc = read_lap_conditions()
-    nums = jolpica_driver_numbers(jol, ss)
-    rec = reconcile_pit_stops(pits, lc, nums)
-    d = prepare_laps(laps, res; pits = :recorded, pit_stops = rec.stops, circuits = circuit_table(), stoppage = false,
-                     keep_laps = Diomedes.wet_green_laps(lc), alllaps, suspension = x170 ? Diomedes.SUSPENSION : Inf,
-                     pit_switch = x170 ? Diomedes.pit_tyre_switches(lc, nums) : nothing)
-    ctx = LapContext(d, laps; traffic = true, fpace = true, short = true)
-    cnd = LapConditions(d, lc, nums; wetdev = true, wetcar = true, wetmin = 1, wetglobal = true, wetrace = true,
-                        racedeg = true, racedegc = true, tyreage = true, noage = rec.noage)
-    kw = (; slopes = true, lead = true, tyre_mgmt = true, starts = true, age = false, circuits = true, track = true,
-          dinc = true, big = true, rwalk = true, sdrv = false, ctx, cond = cnd, rwrel = true)
-    # its age curve, slopes and incident offsets come from the joint model's shared ones; the race model's
-    # incident process (`incident`) replaces the lap model's big losses and incident proneness
-    lm = lap_effects(d; kw..., age = true, alllaps, big = false, dinc = false, incident = true,
-                     xcentred = x170, xτ_sd = x170 ? 20.0 : 5.0)
-    # the lap model as the lap fit had it (clean laps only): its layout maps that fit's adapted metric
-    lm_std = lap_effects(d; kw...)
-    return d, lm, lm_std
-end
+race_model() = (r = joint_race_model(); (r.g, r.rm, r.s))
+lap_model(; x170::Bool = x170) = (l = joint_lap_model(; alllaps, x170); (l.d, l.lm, l.lm_std))
 
 # chain k's draws of a fit saved in blocks
 function block_chain_k(prefix, k)
