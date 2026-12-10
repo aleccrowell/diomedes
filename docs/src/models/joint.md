@@ -55,10 +55,10 @@ The model has these drivers:
 
 ```@raw html
 <ul>
-<li><span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-x="mean" data-format="int">?</span> drivers in all;</li>
-<li><span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-x="mean" data-filter="race_rows>0" data-format="int">?</span> with race results (1950–2020);</li>
-<li><span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-x="mean" data-filter="lap_races>0" data-format="int">?</span> with laps (2021–2026);</li>
-<li><span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-x="mean" data-filter="race_rows>0 & lap_races>0" data-format="int">?</span> in both, each with a lap deviation.</li>
+<li><span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-x="mean" data-format="int">…</span> drivers in all;</li>
+<li><span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-x="mean" data-filter="race_rows>0" data-format="int">…</span> with race results (1950–2020);</li>
+<li><span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-x="mean" data-filter="lap_races>0" data-format="int">…</span> with laps (2021–2026);</li>
+<li><span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-x="mean" data-filter="race_rows>0 & lap_races>0" data-format="int">…</span> in both, each with a lap deviation.</li>
 </ul>
 ```
 
@@ -101,7 +101,7 @@ also raced before.
 
 ```@raw html
 <p>For the drivers in both, the lap effect (a + δ) and the race-part ability (a)
-correlate at <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="corr" data-x="mean" data-y="lap_mean" data-filter="race_rows>0 & lap_races>0">?</span>
+correlate at <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="corr" data-x="mean" data-y="lap_mean" data-filter="race_rows>0 & lap_races>0">…</span>
 (posterior means).</p>
 ```
 

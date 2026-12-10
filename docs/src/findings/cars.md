@@ -103,21 +103,21 @@ diomedesFigure("fig-car-team", {
   transform: [{ filter: "datum.works == team" },
               { calculate: "datum.part == 'race' ? 'race part (finishing gaps)' : 'lap part (every lap)'", as: "source" }],
   width: "container", height: 280,
-  encoding: { x: { field: "season", type: "quantitative", title: "Season", axis: { format: "d" }, scale: { zero: false } } },
   layer: [
     { mark: { type: "rule", opacity: 0.6 },
-      encoding: { y: { field: "q05", type: "quantitative", title: "Car effect within season, % of time (negative = faster)" },
+      encoding: { x: { field: "season", type: "quantitative", title: "Season", axis: { format: "d" }, scale: { zero: false } },
+                  y: { field: "q05", type: "quantitative", title: "Car effect within season, % of time (negative = faster)" },
                   y2: { field: "q95" },
                   color: { field: "source", type: "nominal", title: "From",
                            scale: { domain: ["race part (finishing gaps)", "lap part (every lap)"], range: ["#4c78a8", "#f58518"] } } } },
     { mark: { type: "point", filled: true, size: 40 },
-      encoding: { y: { field: "mean", type: "quantitative" },
+      encoding: { x: { field: "season", type: "quantitative" }, y: { field: "mean", type: "quantitative" },
                   color: { field: "source", type: "nominal" },
-                  tooltip: [{ field: "id", title: "Car" }, { field: "constructor", title: "Entered as" }, { field: "source", title: "From" },
+                  tooltip: [{ field: "id", title: "Car" }, { field: "source", title: "From" },
                             { field: "mean", title: "Effect (%)", format: ".2f" },
                             { field: "q05", title: "5%", format: ".2f" }, { field: "q95", title: "95%", format: ".2f" }] } },
-    { data: { values: [{}] }, mark: { type: "rule", strokeDash: [4, 4], opacity: 0.6 }, encoding: { x: { datum: 2020.5 } } },
-    { data: { values: [{}] }, mark: { type: "rule", opacity: 0.3 }, encoding: { y: { datum: 0 } } }
+    { mark: { type: "rule", strokeDash: [4, 4], opacity: 0.6 }, encoding: { x: { datum: 2020.5 } } },
+    { mark: { type: "rule", opacity: 0.3 }, encoding: { y: { datum: 0 } } }
   ]
 });
 </script>
