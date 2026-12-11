@@ -131,11 +131,24 @@ slopes) use the race data's ``s``.
 ## Rallying
 
 WRC special stages are "races": every competitor on a stage is timed, so there
-are no lapped cars. Classes share stages: 1,612 of 1,664 stages have both
-Rally1 and Rally2 cars. Cars are grouped by manufacturer × tier × season,
-because the entrant teams are too many to use as levels ([#10](https://github.com/aleccrowell/diomedes/issues/10)). Stage
+are no lapped cars. Classes share stages: 1,708 of the 1,712 stages fitted
+(2018–2026, 108 rallies) have both Rally1 and Rally2 cars. Cars are grouped by
+manufacturer × tier × season, because the entrant teams are too many to use as
+levels ([#10](https://github.com/aleccrowell/diomedes/issues/10)). Stage
 results are much noisier than F1 races ([#10](https://github.com/aleccrowell/diomedes/issues/10)).
 The WRC model is fitted on its own, not in the joint model.
+
+Two kinds of stage time are left out ([#82](https://github.com/aleccrowell/diomedes/issues/82)):
+- **Times the organisers assigned**, not driven: about 8% of completed times.
+  A crew that misses a stage, or is stopped by a red flag or a blocked road, is
+  given a notional or assessed time. These measure no driving.
+- **Super specials:** short spectator stages of about 2.5 km, often run
+  head-to-head.
+
+Each stage's surface comes from a reference table
+(`reference/wrc/surfaces.csv`, from Wikipedia's season articles, with per-stage
+surfaces for the two rallies that mixed gravel and tarmac). Each crew's road
+position comes from the day's start list in the timing data.
 
 ## Lap times
 

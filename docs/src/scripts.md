@@ -26,6 +26,9 @@ them with `julia --project scripts/<name>.jl ...`.
 | `walk_report.jl` | Chassis and engine walk states of a fit |
 | `pareto_k_rows.jl`, `pareto_k_summary.jl` | Rows with high Pareto k in a PSIS-LOO comparison |
 | `compare_common_rows.jl` | PSIS-LOO on the rows two fits share |
+| `wrc_loo_compare.jl` | PSIS-LOO of a WRC fit against the published one on the stage times both fitted, the old data rebuilt without the #82 filters ([#82](https://github.com/aleccrowell/diomedes/issues/82)) |
+| `wrc_warm_metric.jl` | A starting metric and starting values for a new WRC model's warm-up, from the published fit (`gap_fit.jl … metric=<file> init=<file>`, [#82](https://github.com/aleccrowell/diomedes/issues/82)) |
+| `wrc/` | Build the WRC reference tables: each round's surface, drivers' birth dates ([#82](https://github.com/aleccrowell/diomedes/issues/82)) |
 | `fetch_jolpica.jl`, `gap_data.jl` | Fetch and cache Jolpica data; build the race-model data sets |
 | `cars/`, `circuits/` | Build the car and circuit reference tables |
 | `bench/` | Gradient benchmarks and sampler probes (e.g. `probe_mixing.jl`: per-chain ESS and R-hat of the hardest quantities) |
