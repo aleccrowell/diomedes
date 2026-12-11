@@ -1172,6 +1172,13 @@ end
         @test all(abs(sum(dx[((k - 1) * nc + 1):(k * nc)])) < 1e-10 for k in 1:3)
         @test dx[2nc + 5] ≈ 0.1 * (ud[2nc + 5] - mean(ud[(2nc + 1):end]))
         @test Diomedes.driver_surface_offsets(dx, dr) ≈ [sum(dx[(k - 1) * nc + comps[i]] * dr.xd[i, k] for k in 1:3) for i in eachindex(comps)]
+        # the fused rules' gradients (drivers' surface slopes; road position through car_row_offsets) match
+        # ReverseDiff through plain indexing
+        RD = Diomedes.ReverseDiff
+        w = randn(rng, length(comps))
+        fusedd(d) = sum(w .* Diomedes.driver_surface_offsets(d, dr))
+        plaind(d) = sum(w .* sum(d[(k - 1) * nc .+ comps] .* dr.xd[:, k] for k in 1:3))
+        @test RD.gradient(fusedd, dx) ≈ RD.gradient(plaind, dx)
         # road position: log place centred within each stage, 0 without a place; surface 1 gravel, 2 tarmac, 3 snow
         order = vcat(findall(==(:timed), g.rows.kind), findall(!=(:timed), g.rows.kind))
         @test g.rows.race_key[order] == g.races[races]

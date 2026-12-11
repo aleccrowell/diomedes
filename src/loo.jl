@@ -238,7 +238,7 @@ function identified_draws(chain, g::GapData, model::AbstractString; cov = LossCo
     ni, nc = size(chain[:σ_comp])
     scalar_names = [n for n in names if chain[n][1, 1] isa Real]
     # short vectors read like scalars (#81): circuit-slope scales and track coefficients
-    small_names = [n for n in names if n in (:τ_cx, :β_track_π, :β_track_λ)]
+    small_names = [n for n in names if n in (:τ_cx, :β_track_π, :β_track_λ, :τ_dx, :β_road)]   # + WRC terms (#82)
     small_labels = [string(n, "[", k, "]") for n in small_names for k in eachindex(chain[n][1, 1])]
     cols = Dict{Symbol,Array{Float64,3}}()
     function put!(group, i, c, v)
@@ -258,6 +258,8 @@ function identified_draws(chain, g::GapData, model::AbstractString; cov = LossCo
             put!(:chassis, i, c, xc); put!(:engine, i, c, xe)
         end
         haskey(θ, :τ_dinc) && put!(:dinc, i, c, driver_incident_offsets(θ))
+        haskey(θ, :τ_dx) && put!(:dsurf, i, c, driver_surface_slopes(θ.τ_dx, θ.u_dx, length(g.competitors)))   # WRC (#82)
+        haskey(θ, :μ_r) && put!(:rally, i, c, θ.μ_r)                                                       # rally levels (#82)
         basis === nothing || put!(:age, i, c, age_curve(θ.τ_age, θ.e_age, basis))
         if spec.family === :pl
             πr, λr = race_loss(θ, cov, spec.loss_duration, spec.era)
@@ -270,7 +272,8 @@ function identified_draws(chain, g::GapData, model::AbstractString; cov = LossCo
         group === :scalars ? (k <= length(scalar_names) ? string(scalar_names[k]) : small_labels[k - length(scalar_names)]) :
         group === :circ ? (nm = length(g.machines); "$(g.machines[mod1(k, nm)]) x$(cld(k, nm))") :
         group === :chassis ? cov.cars.chassis.names[k] : group === :engine ? cov.cars.engine.names[k] :
-        group === :dinc ? g.competitors[k] :
+        group === :dinc ? g.competitors[k] : group === :rally ? "rally $k" :
+        group === :dsurf ? (nd = length(g.competitors); "$(g.competitors[mod1(k, nd)]) s$(cld(k, nd))") :
         (nr = length(g.races); k <= nr ? "π $(g.races[k])" : k <= 2nr ? "λ $(g.races[k - nr])" : "κ $(g.races[k - 2nr])")
     return cols, label
 end

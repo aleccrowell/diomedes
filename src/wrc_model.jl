@@ -104,16 +104,16 @@ function DriverSurfRows(g::GapData, rc::RaceCircuits)
 end
 
 "Drivers' surface slopes τ_dx[k]·(u - mean u), stacked by covariate (`[(k - 1)·n_drivers + d]`)."
+# One tracked indexing and center_by, as circuit_slopes: a `reduce(vcat, …)` of the blocks gave ReverseDiff a
+# Vector{TrackedReal}, so the fused rule of driver_surface_offsets didn't match and every row was traced.
 function driver_surface_slopes(τ_dx, u_dx, nd::Int)
     K = length(τ_dx)
-    return reduce(vcat, [τ_dx[k] .* (u_dx[((k - 1) * nd + 1):(k * nd)] .- mean(u_dx[((k - 1) * nd + 1):(k * nd)])) for k in 1:K])
+    blocks = repeat(1:K; inner = nd)
+    return τ_dx[blocks] .* center_by(u_dx, blocks, fill(nd, K))
 end
 
-"Per-row driver surface term Σ_k dx[k, driver]·xd[row, k]."
-function driver_surface_offsets(dx, dr::DriverSurfRows)
-    nd = length(dx) ÷ size(dr.xd, 2)
-    return sum(dx[(k - 1) * nd .+ dr.comp] .* dr.xd[:, k] for k in axes(dr.xd, 2))
-end
+"Per-row driver surface term Σ_k dx[k, driver]·xd[row, k] (one pass with a hand-written gradient, `_row_offsets`)."
+driver_surface_offsets(dx, dr::DriverSurfRows) = _row_offsets(dx, (; idx = dr.comp, x = dr.xd))
 
 """
     RoadRows(g::GapData, rc::RaceCircuits)
@@ -141,4 +141,54 @@ function RoadRows(g::GapData, rc::RaceCircuits)
     end
     s = [rc.track[r, 1] > 0 ? 2 : rc.track[r, 2] > 0 ? 3 : 1 for r in races]
     return RoadRows(zc, s)
+end
+
+"""
+    wrc_surface_effects(chain, g::GapData, rc::RaceCircuits) -> DataFrame
+
+Drivers' and car-seasons' surface slopes (`surf`, #82) from a fitted chain: each one's pace on tarmac, on snow,
+and in Monte Carlo's winter conditions (on top of tarmac), against its own pace on gravel, in % of stage time
+(negative = relatively faster there). Driver slopes are centred across drivers and car slopes within season,
+so each is relative to the field. The model samples slopes per standardised covariate; they are divided by
+the indicator's sd here, to give the effect of the surface itself. `n_obs` counts the rows on that surface.
+"""
+function wrc_surface_effects(chain, g::GapData, rc::RaceCircuits)
+    sd = vec(std(rc.x_raw; dims = 1))
+    nc, nm, K = length(g.competitors), length(g.machines), size(rc.x, 2)
+    sc = season_counts(g)
+    D = stack([driver_surface_slopes(t, u, nc) for (t, u) in zip(vec(chain[:τ_dx]), vec(chain[:u_dx]))]; dims = 1)
+    C = stack([circuit_slopes(t, u, g, sc) for (t, u) in zip(vec(chain[:τ_cx]), vec(chain[:u_cx]))]; dims = 1)
+    races, comps, machs = vcat(g.t_race, g.c_race), vcat(g.t_comp, g.c_comp), vcat(g.t_mach, g.c_mach)
+    names = Dict(zip(g.rows.competitor_id, g.rows.competitor_name))
+    out = DataFrame()
+    for k in 1:K
+        on = rc.x_raw[races, k] .> 0
+        for (kind, M, n, labels, idx) in (("driver", D, nc, g.competitors, comps), ("car", C, nm, g.machines, machs))
+            v = M[:, ((k - 1) * n + 1):(k * n)] ./ sd[k]
+            cnt = zeros(Int, n)
+            for i in idx[on]
+                cnt[i] += 1
+            end
+            append!(out, DataFrame(kind = kind, label = labels,
+                                   name = kind == "driver" ? [names[c] for c in labels] : labels,
+                                   surface = String(rc.x_names[k]), mean = vec(mean(v; dims = 1)), sd = vec(std(v; dims = 1)),
+                                   q05 = [quantile(c, 0.05) for c in eachcol(v)], q95 = [quantile(c, 0.95) for c in eachcol(v)],
+                                   n_obs = cnt))
+        end
+    end
+    return out
+end
+
+"""
+    wrc_road_effects(chain) -> DataFrame
+
+Road position (`road`, #82): the slope per surface in % of stage time per unit log start place, and what it
+implies for the 10th car on the road against the 1st (`per_10x`, slope × log 10; negative = later starters
+faster, as on gravel the first cars sweep the loose surface).
+"""
+function wrc_road_effects(chain)
+    B = stack(vec(chain[:β_road]); dims = 1)
+    return DataFrame(surface = ["gravel", "tarmac", "snow"], mean = vec(mean(B; dims = 1)), sd = vec(std(B; dims = 1)),
+                     q05 = [quantile(c, 0.05) for c in eachcol(B)], q95 = [quantile(c, 0.95) for c in eachcol(B)],
+                     per_10x = vec(mean(B; dims = 1)) .* log(10))
 end
