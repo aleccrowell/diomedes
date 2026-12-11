@@ -109,7 +109,7 @@ lifts and coasts reads as falling short of their peak.
 The race part measures results, from one observation per driver per race. The lap
 part has about 50 times more observations per race, which constrains the split
 between car and driver, and in-season development, more tightly within its
-seasons. For drivers in both parts, the lap deviation says how far the two
+seasons. For drivers who raced before and after 2021, the lap deviation says how far the two
 disagree. A deviation can mean the driver changed beyond what the age curve and
 their career slope allow, or that the two kinds of data weigh their strengths
 differently: neither part is the reference for the other.

@@ -4,7 +4,8 @@ Car-season effects from the joint race + lap model. Each is relative to the
 other cars **in the same season**: the model can't compare cars across seasons
 (see [The question and what is identifiable](@ref)). Negative is faster.
 
-The effects come from two parts of one fit, on one timeline:
+Results to 2020 come from finishing gaps and from 2021 from laps; see
+[Two parts, one fit](@ref). For the cars that means:
 
 - **1950–2020, the race part:** finishing gaps, in % of race time. Each
   car-season is split into chassis, engine, works-team and residual parts (see
@@ -18,7 +19,9 @@ The effects come from two parts of one fit, on one timeline:
 Both are a share of the time the cars took, so their scales roughly match, but
 they come from different data and different models. A jump between 2020 and 2021
 can be the change of method as much as the change of cars (2021 also had new
-floor rules, and 2022 new cars). The charts mark the switch.
+floor rules, and 2022 new cars). The charts colour each car-season by what
+measured it, race results (1950–2020) or laps (2021–2026), and mark the switch
+with a dashed line labelled "results → laps".
 
 A car effect is what's left of a team's pace once its drivers' abilities are
 taken out, so a team with a very strong driver gets less of the credit. The
@@ -63,17 +66,17 @@ diomedesFigure("fig-car-season", {
   // "constructor" can't be a sort field (it collides with Object.prototype.constructor
   // in Vega's parser), so the chart uses a copy named "team"
   transform: [{ filter: "datum.season == chosen" }, { calculate: "datum.constructor", as: "team" },
-              { calculate: "datum.part == 'race' ? 'race part (finishing gaps)' : 'lap part (every lap)'", as: "source" },
+              { calculate: "datum.part == 'race' ? 'race results (1950–2020)' : 'laps (2021–2026)'", as: "source" },
               { calculate: "datum.part == 'race' ? datum.rows + ' results' : datum.rows + ' races'", as: "basis" }],
   width: "container",
   height: { step: 18 },
   encoding: {
     y: { field: "team", type: "nominal", sort: { field: "mean", order: "ascending" }, title: null },
-    color: { field: "source", type: "nominal", title: "From",
-             scale: { domain: ["race part (finishing gaps)", "lap part (every lap)"], range: ["#4c78a8", "#f58518"] } },
+    color: { field: "source", type: "nominal", title: "Measured by",
+             scale: { domain: ["race results (1950–2020)", "laps (2021–2026)"], range: ["#4c78a8", "#f58518"] } },
     tooltip: [
       { field: "team", title: "Constructor" }, { field: "season", title: "Season" },
-      { field: "source", title: "From" }, { field: "basis", title: "Data" },
+      { field: "source", title: "Measured by" }, { field: "basis", title: "Data" },
       { field: "mean", title: "Effect (%)", format: ".2f" },
       { field: "q05", title: "5%", format: ".2f" }, { field: "q95", title: "95%", format: ".2f" },
       { field: "chassis_mean", title: "Chassis part (%)", format: ".2f" },
@@ -102,8 +105,7 @@ diomedesFigure("fig-car-season", {
 Choose a constructor to see its car-season effects from its first season to its
 last, with 90% intervals. Each point is relative to that season's field, so the
 line shows where the car stood among its rivals, not how fast it was in
-absolute terms. The dashed line marks the switch from the race part to the lap
-part.
+absolute terms. The dashed line marks the switch from results to laps.
 
 ```@raw html
 <div id="fig-car-team" class="diomedes-figure"></div>
@@ -120,23 +122,30 @@ diomedesFigure("fig-car-team", {
                               "Faenza (Minardi, Toro Rosso, AlphaTauri, RB)", "Haas"],
                      name: "Team " } }],
   transform: [{ filter: "datum.works == team" },
-              { calculate: "datum.part == 'race' ? 'race part (finishing gaps)' : 'lap part (every lap)'", as: "source" }],
+              { calculate: "datum.part == 'race' ? 'race results (1950–2020)' : 'laps (2021–2026)'", as: "source" }],
   width: "container", height: 280,
   layer: [
     { mark: { type: "rule", opacity: 0.6 },
       encoding: { x: { field: "season", type: "quantitative", title: "Season", axis: { format: "d" }, scale: { zero: false } },
                   y: { field: "q05", type: "quantitative", title: "Car effect within season, % of time (negative = faster)" },
                   y2: { field: "q95" },
-                  color: { field: "source", type: "nominal", title: "From",
-                           scale: { domain: ["race part (finishing gaps)", "lap part (every lap)"], range: ["#4c78a8", "#f58518"] } } } },
+                  color: { field: "source", type: "nominal", title: "Measured by",
+                           scale: { domain: ["race results (1950–2020)", "laps (2021–2026)"], range: ["#4c78a8", "#f58518"] } } } },
     { mark: { type: "point", filled: true, size: 40 },
       encoding: { x: { field: "season", type: "quantitative" }, y: { field: "mean", type: "quantitative" },
                   color: { field: "source", type: "nominal" },
-                  tooltip: [{ field: "id", title: "Car" }, { field: "source", title: "From" },
+                  tooltip: [{ field: "id", title: "Car" }, { field: "source", title: "Measured by" },
                             { field: "mean", title: "Effect (%)", format: ".2f" },
                             { field: "q05", title: "5%", format: ".2f" }, { field: "q95", title: "95%", format: ".2f" }] } },
-    { mark: { type: "rule", strokeDash: [4, 4], opacity: 0.6 }, encoding: { x: { datum: 2020.5 } } },
-    { mark: { type: "rule", opacity: 0.3 }, encoding: { y: { datum: 0 } } }
+    { mark: { type: "rule", opacity: 0.3 }, encoding: { y: { datum: 0 } } },
+    // the switch from results to laps; one row, from the chart's own data (no separate data in a chart with params)
+    { transform: [{ aggregate: [{ op: "count", as: "n" }] }],
+      mark: { type: "rule", strokeDash: [4, 4], opacity: 0.6, color: "#888" },
+      encoding: { x: { datum: 2020.5 } } },
+    { transform: [{ aggregate: [{ op: "count", as: "n" }] }],
+      mark: { type: "text", text: "results → laps", align: "left", baseline: "top", dx: 4, dy: 2,
+              fontSize: 10, color: "#888" },
+      encoding: { x: { datum: 2020.5 }, y: { value: 0 } } }
   ]
 });
 </script>
@@ -167,7 +176,7 @@ diomedesFigure("fig-car-margin", {
     { filter: "datum.rank <= 2" },
     { pivot: "rank", value: "mean", groupby: ["season", "part"] },
     { calculate: "datum['2'] - datum['1']", as: "margin" },
-    { calculate: "datum.part == 'race' ? 'race part (finishing gaps)' : 'lap part (every lap)'", as: "source" },
+    { calculate: "datum.part == 'race' ? 'race results (1950–2020)' : 'laps (2021–2026)'", as: "source" },
     { calculate: "datum.season - 0.4", as: "x1" },
     { calculate: "datum.season + 0.4", as: "x2" }
   ],
@@ -178,11 +187,18 @@ diomedesFigure("fig-car-margin", {
                   x2: { field: "x2" },
                   y: { field: "margin", type: "quantitative", title: "Fastest car's margin over the next (%)" },
                   y2: { datum: 0 },
-                  color: { field: "source", type: "nominal", title: "From",
-                           scale: { domain: ["race part (finishing gaps)", "lap part (every lap)"], range: ["#4c78a8", "#f58518"] } },
-                  tooltip: [{ field: "season", title: "Season" }, { field: "source", title: "From" },
+                  color: { field: "source", type: "nominal", title: "Measured by",
+                           scale: { domain: ["race results (1950–2020)", "laps (2021–2026)"], range: ["#4c78a8", "#f58518"] } },
+                  tooltip: [{ field: "season", title: "Season" }, { field: "source", title: "Measured by" },
                             { field: "margin", title: "Margin (%)", format: ".2f" }] } },
-    { data: { values: [{}] }, mark: { type: "rule", strokeDash: [4, 4], opacity: 0.6 }, encoding: { x: { datum: 2020.5 } } }
+    // the switch from results to laps; one row, from the chart's own data
+    { transform: [{ aggregate: [{ op: "count", as: "n" }] }],
+      mark: { type: "rule", strokeDash: [4, 4], opacity: 0.6, color: "#888" },
+      encoding: { x: { datum: 2020.5 } } },
+    { transform: [{ aggregate: [{ op: "count", as: "n" }] }],
+      mark: { type: "text", text: "results → laps", align: "left", baseline: "top", dx: 4, dy: 2,
+              fontSize: 10, color: "#888" },
+      encoding: { x: { datum: 2020.5 }, y: { value: 0 } } }
   ]
 });
 </script>
@@ -235,7 +251,7 @@ diomedesFigure("fig-car-dev", {
 </script>
 ```
 
-Intervals are ±1.645 sd (about 90%). The trend term is described in
+Race part, 1950–2020. Intervals are ±1.645 sd (about 90%). The trend term is described in
 [#27](https://github.com/aleccrowell/diomedes/issues/27). Several
 of the largest match known histories, such as Force India's 2015 B-spec car and
 Renault's strong start and fade in 2011.
@@ -300,7 +316,7 @@ diomedesFigure("fig-car-circuits", {
 </script>
 ```
 
-Intervals are ±1.645 sd (about 90%). Most slopes are small next to their
+Race part, 1950–2020. Intervals are ±1.645 sd (about 90%). Most slopes are small next to their
 uncertainty. The clearest are from 1996 on, when cars ran more races per
 season; earlier slopes shrink towards zero. The lap part has its own car slopes
 from 2021, on speed, street circuits and temperature, with tyre and start terms
@@ -362,7 +378,7 @@ diomedesFigure("fig-car-walks", {
 </script>
 ```
 
-Red diamonds mark seasons entered across a change of ownership or a major rule
+Race part, 1950–2020. Red diamonds mark seasons entered across a change of ownership or a major rule
 change, where the walk may take a larger step. Gaps in a line are seasons the
 works or builder didn't race. Engine levels partly reflect their customers:
 Ferrari's engine sits slightly slow throughout, likely because its customers were

@@ -10,7 +10,7 @@
   incident offsets. A driver who raced only from 2021 is placed against the earlier
   field through team-mates and rivals who raced before as well.
 - **The lap deviations rest on few drivers.** Their spread is learned from the
-  drivers in both parts, several of them late in long careers. A driver with little
+  drivers who raced before and after 2021, several of them late in long careers. A driver with little
   data in one part keeps a deviation near zero, so their ability leans on the
   other part.
 - **Car effects can't be compared across 2020/2021,** or across seasons. Race-part

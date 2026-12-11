@@ -13,7 +13,7 @@ posterior intervals (`q05`, `q95`). `sd` is the posterior standard deviation.
 <p>Every F1 table comes from one fit of the joint race + lap model (<a href="https://github.com/aleccrowell/diomedes/issues/128">#128</a>):
 the race model on F1 results 1950–2020 (Jolpica API) and the lap model on every lap of 2021–2026 (Jolpica lap times, pit stops
 checked against the timing data, tyre compound, track temperature and rain from FastF1 for 2021–22 and OpenF1 from 2023). The two parts
-share each driver's ability, the age curve, the career slopes and the incident offsets; drivers in both parts get a lap deviation.
+share each driver's ability, the age curve, the career slopes and the incident offsets; drivers who raced before and after 2021 get a lap deviation.
 Race-part effects are % of race time in average-season units; lap-part effects are % of the race's median clean lap, and start effects
 % of lap 1. The manifest records the fit, its data, the driver counts, and convergence by group.
 <a class="diomedes-data" data-path="assets/data/joint/manifest.json">manifest.json</a></p>
@@ -34,9 +34,9 @@ Race-part effects are % of race time in average-season units; lap-part effects a
 <code>pace_part_mean</code>: the ability; <code>incident_part_mean</code>, <code>incident_part_q05</code>, <code>incident_part_q95</code>:
 race time the driver's incident offset adds (negative = saves) in a reference race of the race part, with the average incident rate and loss size;
 <code>overall_mean</code>, <code>overall_q05</code>, <code>overall_q95</code>: the two together (see <a href="../drivers/#Speed-and-incident-proneness">Speed and incident proneness</a>);
-<code>lap_dev_mean</code>, <code>lap_dev_q05</code>, <code>lap_dev_q95</code>: lap deviation δ<sub>l</sub> (drivers in both parts; empty otherwise);
+<code>lap_dev_mean</code>, <code>lap_dev_q05</code>, <code>lap_dev_q95</code>: lap deviation δ<sub>l</sub> (drivers who raced before and after 2021; empty otherwise);
 <code>lap_mean</code>, <code>lap_sd</code>: lap effect a + δ<sub>l</sub>, or a for drivers with laps only (empty for drivers without laps)</td></tr>
-<tr><td><a class="diomedes-data" data-path="assets/data/joint/ranks.csv">ranks.csv</a></td><td>driver with ≥ 20 races (both parts)</td>
+<tr><td><a class="diomedes-data" data-path="assets/data/joint/ranks.csv">ranks.csv</a></td><td>driver with ≥ 20 races, counting races in both parts</td>
 <td><code>id</code>, <code>name</code>, <code>rows</code> (races); <code>p_top1</code>, <code>p_top3</code>, <code>p_top10</code>: share of the
 posterior draws in which the driver ranks fastest, in the top 3, in the top 10 among these drivers, on race pace
 (ability + incident part, see <code>drivers.csv</code>); <code>rank_median</code>, <code>rank_q05</code>, <code>rank_q95</code>;

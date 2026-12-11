@@ -77,7 +77,7 @@ effects are meaningless even when predictions are fine.
   no car and no race level. What links them is the drivers who appear in both,
   and the shared age curve, career slopes and incident offsets. Abilities before
   and after the boundary are comparable through those drivers only.
-- **The lap deviations** are identified only for drivers in both parts: the lap
+- **The lap deviations** are identified only for drivers who raced before and after 2021: the lap
   part's data against the race part's. They are shrunk towards zero by a learned
   spread ``\tau_l``, so a driver with few laps or few race results keeps a small
   deviation with a wide interval. Without them, a driver's ability would be a

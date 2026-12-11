@@ -1,5 +1,9 @@
 # Careers
 
+Results to 2020 come from finishing gaps and from 2021 from laps; see
+[Two parts, one fit](@ref). The age curve and the career slopes on this page
+are shared by the two parts.
+
 ## The shape of a career
 
 The population age curve: how pace changes with age for the average driver, in
@@ -35,7 +39,9 @@ diomedesFigure("fig-age-curve", {
 ```
 
 ```@raw html
-<p>The vertical axis is reversed, so faster is higher. Most of the curve rests on
+<p>The curve is shared by both parts of the fit: the count at each age (in the
+tooltip) adds race results to 2020 and races driven in the lap part from 2021.
+The vertical axis is reversed, so faster is higher. Most of the curve rests on
 the race part:
 <span class="diomedes-stat" data-path="assets/data/joint/age_curve.csv" data-stat="count" data-filter="lap_races>=1" data-format="int">…</span>
 of its
@@ -74,20 +80,24 @@ diomedesFigure("fig-career-slopes", {
     { window: [{ op: "row_number", as: "up" }], sort: [{ field: "slope_mean", order: "ascending" }] },
     { window: [{ op: "row_number", as: "down" }], sort: [{ field: "slope_mean", order: "descending" }] },
     { filter: "datum.up <= 15 || datum.down <= 15" },
-    { calculate: "datum.slope_mean < 0 ? 'improved' : 'declined'", as: "direction" }
+    { calculate: "datum.slope_mean < 0 ? 'improved' : 'declined'", as: "direction" },
+    { calculate: "datum.lap_races == 0 ? 'race results (1950–2020)' : datum.race_rows == 0 ? 'laps (2021–2026)' : 'raced before and after 2021'", as: "measured" }
   ],
   width: "container", height: { step: 15 },
   encoding: {
     y: { field: "label", type: "nominal", sort: { field: "slope_mean", order: "ascending" }, title: null,
          axis: { labelLimit: 260 } },
-    color: { field: "direction", type: "nominal", title: null,
-             scale: { domain: ["improved", "declined"], range: ["#4c78a8", "#e45756"] } },
-    tooltip: [{ field: "name", title: "Driver" },
+    color: { field: "measured", type: "nominal", title: "Measured by",
+             scale: { domain: ["race results (1950–2020)", "laps (2021–2026)", "raced before and after 2021"],
+                      range: ["#4c78a8", "#f58518", "#54a24b"] } },
+    tooltip: [{ field: "name", title: "Driver" }, { field: "measured", title: "Measured by" },
+              { field: "direction", title: "Relative to the average driver" },
               { field: "race_rows", title: "Race results (to 2020)" }, { field: "lap_races", title: "Lap-part races (from 2021)" },
               { field: "slope_mean", title: "Slope (% per decade)", format: ".2f" },
               { field: "slope_sd", title: "sd", format: ".2f" }]
   },
   layer: [
+    { mark: { type: "rule", strokeDash: [4, 4], opacity: 0.4 }, encoding: { x: { datum: 0 }, color: { value: "#888" } } },
     { mark: { type: "rule", opacity: 0.6 },
       encoding: { x: { field: "lo", type: "quantitative", title: "Career slope relative to the average driver, % per decade" },
                   x2: { field: "hi" } } },
@@ -97,7 +107,9 @@ diomedesFigure("fig-career-slopes", {
 </script>
 ```
 
-Intervals are ±1.645 sd (about 90%). A slope is a trend over the seasons a
+Colour shows what measured each driver; left of the dashed line at zero they
+improved more than the average driver, right of it less. Intervals are ±1.645
+sd (about 90%). A slope is a trend over the seasons a
 driver raced, put in units of a decade. Several of the largest belong to
 drivers who started in 2021 or later, such as Antonelli and Colapinto: over
 two or three seasons the slope is how they changed in that time, not the shape

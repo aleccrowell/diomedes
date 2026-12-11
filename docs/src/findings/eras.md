@@ -3,17 +3,17 @@
 How the sport itself changed, season by season, from the season-level random
 walks of the joint model's race part. Bands are 90% intervals.
 
-These paths end in 2020. The race part, which models finishing gaps, covers
-1950–2020; from 2021 the joint fit uses the lap part, which models every lap
-and has no pace scale or season paths of incident rate and size in this form.
-So the charts below describe the sport up to 2020, and say nothing about
-2021–2026.
+Results to 2020 come from finishing gaps and from 2021 from laps; see
+[Two parts, one fit](@ref). The season paths are terms of the race part only:
+the lap part has no pace scale or season paths of incident rate and size in
+this form. So every chart on this page is from the race part, 1950–2020, and
+says nothing about 2021–2026.
 
 ## How spread out results were
 
 The pace scale κ multiplies every driver difference in a season. Values above 1
 mean results were more spread out than average; below 1, closer. It doesn't
-measure how fast cars were in absolute terms.
+measure how fast cars were in absolute terms. Race part, 1950–2020.
 
 ```@raw html
 <div id="fig-kappa" class="diomedes-figure"></div>
@@ -46,7 +46,7 @@ race length, **for a dry race at a circuit of average tightness**. Rain and wall
 are separate terms (see [Rain and walls](#Rain-and-walls) below), so these paths
 show how the sport changed apart from the weather and the circuits it visited.
 Rare big losses (repairs, many laps down) are a separate component and aren't
-shown here (see [Noise: pace and incidents](@ref)).
+shown here (see [Noise: pace and incidents](@ref)). Race part, 1950–2020.
 
 ```@raw html
 <div id="fig-incidents-pi" class="diomedes-figure"></div>
@@ -106,7 +106,7 @@ both from the
 [circuit tables](https://github.com/aleccrowell/diomedes/tree/master/reference/circuits).
 Left: how many times higher the **odds** of a routine loss are; right: how many
 times larger the mean loss is. Both are against a dry race at an open circuit,
-with 90% intervals; 1 means no change.
+with 90% intervals; 1 means no change. Race part, 1950–2020.
 
 ```@raw html
 <div id="fig-track" class="diomedes-figure"></div>
