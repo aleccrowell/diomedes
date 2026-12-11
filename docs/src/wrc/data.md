@@ -41,8 +41,9 @@ middle of the stage's order.
   stage times, so it models the general right skew of stage times (small
   mistakes, a cautious line, a slow section) as well as real incidents
   ([#82](https://github.com/aleccrowell/diomedes/issues/82)).
-- **Road position is linear in the log place.** A surface whose road improves
-  and then degrades through the field could show no slope at all
-  ([#182](https://github.com/aleccrowell/diomedes/issues/182)).
+- **Road position is the same curve at every rally on a surface.** The model
+  doesn't know how much loose gravel or fresh snow a stage had, or the weather
+  between cars, so a rally whose road changed unusually is averaged with the
+  rest ([#182](https://github.com/aleccrowell/diomedes/issues/182)).
 - **2018–2026 only.** The timing API starts in 2018; earlier sources would need
   scraping or permission ([#82](https://github.com/aleccrowell/diomedes/issues/82)).

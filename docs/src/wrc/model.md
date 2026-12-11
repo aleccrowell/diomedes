@@ -3,7 +3,7 @@
 The WRC model is the [pace + loss model](@ref "Pace + loss model") on stage times,
 fitted on its own, with terms for rallying
 ([#82](https://github.com/aleccrowell/diomedes/issues/82)). Its name is
-`pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_road` ([`model_spec`](@ref)).
+`pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_roadw` ([`model_spec`](@ref)).
 
 ## The outcome
 
@@ -25,7 +25,7 @@ two kinds of noise:
 | Pace scale κ | stretches or shrinks every gap in a season; a random walk over seasons | `kappa` |
 | Rally levels | each stage's level drawn around its rally's, the rallies' around a common level | `rgam` |
 | Surfaces | tarmac, snow and Monte Carlo's winter conditions against gravel: a slope per car-season and per driver, and shifts of π and λ | `surf` |
-| Road position | the log of each crew's place in the day's start list, centred within the stage, with a slope per surface | `road` |
+| Road position | a level per band of start places on each surface, a random walk over the bands, centred within the stage | `roadw` |
 | Stage length | the stage's length in km shifts π and λ | `km` |
 | Seasons | π and λ follow random walks over seasons | `rw` |
 | Big losses | a second, larger loss component | `big` |
@@ -38,10 +38,16 @@ times, so a slope isn't confused with its level. Driver slopes are centred
 across drivers, car-season slopes within the season, so both are relative to
 the field.
 
-**Road position.** On gravel the first cars on the road sweep loose stones off
-the line. The road term is linear in the log of the start place on each
-surface. Whether the effect has a different shape, for example on snow, is open
-([#182](https://github.com/aleccrowell/diomedes/issues/182)).
+**Road position.** Each crew's place in the day's start list falls in one of ten
+bands (1st, 2nd, 3rd, 4th–5th, 6th–8th, 9th–12th, 13th–20th, 21st–30th,
+31st–50th, 51st on). Each surface has a level per band. The levels are a
+first-order random walk over the bands, with one step scale shared by the three
+surfaces, so the sparse bands (snow has about 120 stage times in each of the
+first three) are pulled towards a smooth curve. A row's offset is its band's
+level minus its stage's mean, so the stage's level keeps its meaning
+([#182](https://github.com/aleccrowell/diomedes/issues/182)). It replaced a slope
+on the log of the start place, which can't show a road that improves and then
+degrades through the field.
 
 **Priors** are in the data's own units: weakly informative priors on effects in
 % are scaled by the gap scale ``s`` of the WRC data, the median absolute
@@ -53,10 +59,14 @@ F1's units left WRC posteriors deep in the prior tails
 
 ## Fitting
 
-Four chains of 500 warm-up iterations and 1,000 draws each, saved in blocks
-(`scripts/gap_fit.jl wrc2018-2026 <model> chain k block=25`). Warm-up started
-from the previous WRC fit's posterior scales and from its driver and car-season
-estimates (`metric=`, `init=`, built by `scripts/wrc_warm_metric.jl`). From a
+Four chains of 1,000 draws each, saved in blocks
+(`scripts/gap_fit.jl wrc2018-2026 <model> chain k block=25`). Each chain started
+from the last draw of a chain of the previous fit (the same model with a slope
+for road position), with that fit's adapted metric and step size
+(`scripts/wrc_warm_from_fit.jl`), so 300 warm-up iterations were enough.
+
+That previous fit started warm-up from the 2018–2025 fit's posterior scales and
+from its driver and car-season estimates (`scripts/wrc_warm_metric.jl`). From a
 unit metric and the default starting values, warm-up ran at the maximum tree
 depth, and two of four chains settled on a different split between drivers and
 cars.
@@ -68,15 +78,25 @@ Convergence is measured on the quantities the results use (see
 - `dsurf`, `circ`: the drivers' and car-seasons' surface slopes;
 - `dinc`: the drivers' loss offsets;
 - `rally`: the rally levels;
+- `road`: the road-position levels, each surface's centred on their mean;
 - `races`: each stage's π, λ and κ;
 - `scalars`: every scale and coefficient.
 
-## Against the previous WRC fit
+## Road position: walk against slope
 
-The previous fit (`pl_dur_rw_kappa_cdrv_tdrv_fgam`, 2018–2025) had none of the
-rally terms, and it included organiser-assigned times and super specials. Its
-expected log predictive density (PSIS-LOO) was compared with this fit's on the
-stage times both fitted: 46,934 rows of the same driver on the same stage. This
-fit is better by 9,901 (standard error 146), about 0.21 per stage time, and
+The same model with a slope on the log of the start place for each surface,
+in place of the walk, was compared with this one by PSIS-LOO on the same
+53,800 stage times. The walk is better by 152 (standard error 23)
+([#182](https://github.com/aleccrowell/diomedes/issues/182)).
+
+## Against the 2018–2025 WRC fit
+
+The 2018–2025 fit (`pl_dur_rw_kappa_cdrv_tdrv_fgam`) had none of the rally
+terms, and it included organiser-assigned times and super specials. Its
+expected log predictive density (PSIS-LOO) was compared with that of the fit with
+the road slope (before the walk replaced it) on the stage times both fitted:
+46,934 rows of the same driver on the same stage
+([#82](https://github.com/aleccrowell/diomedes/issues/82)). The fit with the rally
+terms is better by 9,901 (standard error 146), about 0.21 per stage time, and
 better in every season. Each fit's own extra rows also inform its parameters,
 so the comparison is approximate (`scripts/wrc_loo_compare.jl`).

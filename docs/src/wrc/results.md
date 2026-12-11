@@ -132,27 +132,61 @@ the minimum number of stage times on it. Car-seasons have the same slopes, in
 
 ## Road position
 
-On gravel the first cars on the road sweep away loose stones, so the later
-starters run on a cleaner line. The model has a slope on the log of each crew's
-place in the day's start list, centred within the stage, for each surface:
+Each crew's place on the road that day matters, and how it matters depends on
+the surface. The model has a level for each band of start places (1st, 2nd,
+3rd, 4th–5th, 6th–8th, 9th–12th, 13th–20th, 21st–30th, 31st–50th, 51st on) on
+each surface, a random walk over the bands, centred within each stage
+([#182](https://github.com/aleccrowell/diomedes/issues/182)). The levels are
+relative to the surface's average place, in % of stage time: negative is faster.
 
 ```@raw html
-<table>
-<thead><tr><th>Surface</th><th>Per unit log place, %</th><th>10th car vs 1st, %</th></tr></thead>
-<tbody>
-<tr><td>Gravel</td><td><span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==gravel" data-x="mean" data-format="2">…</span></td>
-<td><span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==gravel" data-x="per_10x" data-format="2">…</span></td></tr>
-<tr><td>Tarmac</td><td><span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==tarmac" data-x="mean" data-format="2">…</span></td>
-<td><span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==tarmac" data-x="per_10x" data-format="2">…</span></td></tr>
-<tr><td>Snow</td><td><span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==snow" data-x="mean" data-format="2">…</span></td>
-<td><span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==snow" data-x="per_10x" data-format="2">…</span></td></tr>
-</tbody></table>
+<div id="fig-wrc-road" class="diomedes-figure"></div>
+<script>
+diomedesFigure("fig-wrc-road", {
+  data: { url: "assets/data/wrc/road.csv",
+          format: { type: "csv", parse: { bin: "number", rows: "number", mean: "number", sd: "number",
+                                          q05: "number", q95: "number" } } },
+  width: "container", height: 320,
+  encoding: {
+    x: { field: "places", type: "ordinal", sort: { field: "bin" }, title: "Place in the day's start list",
+         axis: { labelAngle: 0 } },
+    color: { field: "surface", type: "nominal", title: "Surface", sort: ["gravel", "tarmac", "snow"],
+             scale: { domain: ["gravel", "tarmac", "snow"], range: ["@gravel", "@tarmac", "@snow"] } }
+  },
+  layer: [
+    { mark: { type: "area", opacity: 0.15 },
+      encoding: { y: { field: "q05", type: "quantitative", title: "% of stage time vs the surface's average place (negative = faster)" },
+                  y2: { field: "q95" } } },
+    { mark: { type: "line", strokeWidth: 2, point: { filled: true, size: 50 } },
+      encoding: { y: { field: "mean", type: "quantitative" },
+                  tooltip: [{ field: "surface", title: "Surface" }, { field: "places", title: "Start places" },
+                            { field: "rows", title: "Stage times" },
+                            { field: "mean", title: "Level (%)", format: ".2f" },
+                            { field: "q05", title: "5%", format: ".2f" }, { field: "q95", title: "95%", format: ".2f" }] } },
+    { transform: [{ filter: "datum.bin == 10" }],
+      mark: { type: "text", align: "left", dx: 8, fontWeight: "bold" },
+      encoding: { y: { field: "mean", type: "quantitative" }, text: { field: "surface" } } }
+  ]
+});
+</script>
 ```
 
-Negative means later starters are faster. On gravel the 10th car on the road is
-about 0.65% faster than the 1st, as sweeping predicts. On tarmac the effect
-reverses: later cars are slower, plausibly because earlier cars cutting corners
-drag gravel and dirt onto the road. On snow there is no clear effect.
+Lines are posterior means, bands 90% intervals.
+
+```@raw html
+<ul>
+<li><b>Gravel:</b> the first car on the road is <span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==gravel & bin==1" data-x="mean" data-format="2">…</span>% from the average place, the best places are
+9th–20th (<span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==gravel & bin==7" data-x="mean" data-format="2">…</span>%), and the last starters lose time again (<span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==gravel & bin==10" data-x="mean" data-format="2">…</span>% from 51st on).
+The first cars sweep loose stones off the line; once it is clean, the cars that follow wear it into ruts and throw
+stones back onto it.</li>
+<li><b>Tarmac:</b> the first car is fastest (<span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==tarmac & bin==1" data-x="mean" data-format="2">…</span>%), and the road gets slower through the field
+(<span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==tarmac & bin==10" data-x="mean" data-format="2">…</span>% from 51st on), plausibly as cars cutting corners drag gravel and dirt onto the road.</li>
+<li><b>Snow:</b> the road improves through the first cars, to its best around 6th–8th
+(<span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==snow & bin==5" data-x="mean" data-format="2">…</span>%), then degrades sharply: from 51st on it is <span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==snow & bin==10" data-x="mean" data-format="2">…</span>% from the average
+(90% interval <span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==snow & bin==10" data-x="q05" data-format="2">…</span> to <span class="diomedes-stat" data-path="assets/data/wrc/road.csv" data-stat="mean" data-filter="surface==snow & bin==10" data-x="q95" data-format="2">…</span>%). A single slope on the log place, as the
+previous model had, averaged the two and found almost no effect on snow.</li>
+</ul>
+```
 
 ## Time losses
 

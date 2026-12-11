@@ -85,9 +85,13 @@
   // "@car" or "@total" wherever a colour goes. Driver and car were checked as a
   // categorical pair with the dataviz validator (colour-blind separation, contrast
   // ≥ 3:1) on #ffffff and #1f2424; total is a neutral grey, the sum of the two.
+  // WRC surfaces (#182): the first three slots of the dataviz reference palette, which pass every pair in
+  // both modes; in light mode gravel and snow sit below 3:1 on white, so their lines carry direct labels.
   const COLORS = {
-    light: { "@driver": "#6a4ce2", "@car": "#00967a", "@total": "#666666" },
-    dark:  { "@driver": "#9887ef", "@car": "#00a888", "@total": "#a6a6a6" },
+    light: { "@driver": "#6a4ce2", "@car": "#00967a", "@total": "#666666",
+             "@tarmac": "#257de0", "@gravel": "#f47230", "@snow": "#00b894" },
+    dark:  { "@driver": "#9887ef", "@car": "#00a888", "@total": "#a6a6a6",
+             "@tarmac": "#338ced", "@gravel": "#e76624", "@snow": "#00a888" },
   };
   function resolveColors(node, colors) {
     if (Array.isArray(node)) return node.map((v) => resolveColors(v, colors));
