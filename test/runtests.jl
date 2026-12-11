@@ -1122,6 +1122,98 @@ end
         @test all(in(0:2), ct.W) && all(in(0:2), ct.S)
     end
 
+    @testset "WRC stage covariates and terms (#82)" begin
+        rng = Xoshiro(82)
+        res = fetch_results(ErgastCSV(joinpath(FIXTURES, "ergast")), 2019)
+        res2 = copy(res); res2.season .= 2020; res2.event_id .= replace.(res2.event_id, "2019" => "2020")
+        g = prepare_gaps(vcat(res, res2))
+        nc, nm, nr = length(g.competitors), length(g.machines), length(g.races)
+        # the WRC rows' stage lengths and start-list places, some rows without a place
+        ri = Dict(k => i for (i, k) in enumerate(g.races))
+        g.rows.stage_km = [3.0 + 4.0 * (ri[k] % 7) for k in g.rows.race_key]
+        g.rows.road_order = Union{Missing,Int}[rand(rng) < 0.05 ? missing : rand(rng, 1:30) for _ in 1:nrow(g.rows)]
+        # rounds' surfaces cycling gravel, tarmac, snow, Monte Carlo (tarmac in winter)
+        ev = [g.rows.event_id[i] for i in Diomedes.race_first_rows(g)]
+        evs = sort(unique(ev))
+        kinds = [("gravel", false), ("tarmac", false), ("snow", false), ("tarmac", true)]
+        table = Dict((e, "") => kinds[mod1(i, 4)] for (i, e) in enumerate(evs))
+        surf, wint = Diomedes.wrc_stage_surfaces(g; table)
+        @test surf == [kinds[mod1(findfirst(==(e), evs), 4)][1] for e in ev]
+        rc = Diomedes.wrc_surface_circuits(g; table)
+        @test rc.track == hcat(surf .== "tarmac", surf .== "snow", wint)
+        @test all(abs.(mean(rc.x; dims = 1)) .< 1e-12) && all(std(rc.x; dims = 1) .≈ 1)
+        @test RaceCircuits(g, rc) === rc
+        # a split rally: its stages take their own rows; a stage without one, or a round not in the table, is an error
+        st = g.rows.stage_id[findfirst(==(evs[1]), g.rows.event_id)]
+        split = merge(table, Dict((evs[1], "") => ("mixed", false)))
+        @test_throws ArgumentError Diomedes.wrc_stage_surfaces(g; table = split)
+        @test Diomedes.wrc_stage_surfaces(g; table = merge(split, Dict((evs[1], st) => ("snow", false))))[1][ev .== evs[1]] ==
+              fill("snow", count(ev .== evs[1]))
+        @test_throws ArgumentError Diomedes.wrc_stage_surfaces(g; table = filter(p -> p.first[1] != evs[2], table))
+        # the reference tables: 112 rounds 2018–2026 and the 35 stages of Catalunya 2018–19
+        ref = Diomedes.wrc_surface_table()
+        @test count(k -> k[2] == "", keys(ref)) == 112 && count(k -> k[2] != "", keys(ref)) == 35
+        @test Set(first.(values(ref))) == Set(["gravel", "tarmac", "snow", "mixed"])
+        # stage length in km in the duration terms (`km`)
+        km = Diomedes.wrc_stage_km(g)
+        @test km == [3.0 + 4.0 * (r % 7) for r in 1:nr]
+        ld = log.(km)
+        @test LossCovariates(g; duration = km).log_duration ≈ (ld .- mean(ld)) ./ std(ld)
+        # stages' rallies (`rgam`): each Ergast race is its own event
+        rix, nrally = Diomedes.wrc_stage_rallies(g)
+        @test nrally == length(evs) && evs[rix] == ev
+        # drivers' surface slopes: covariates centred over each driver's rows, slopes centred across drivers
+        races, comps = vcat(g.t_race, g.c_race), vcat(g.t_comp, g.c_comp)
+        dr = Diomedes.DriverSurfRows(g, rc)
+        @test dr.comp == comps
+        @test all(dr.xd[i, :] ≈ rc.x[races[i], :] .- vec(mean(rc.x[races[comps .== comps[i]], :]; dims = 1)) for i in eachindex(comps))
+        τd, ud = [0.3, 0.2, 0.1], randn(rng, 3nc)
+        dx = Diomedes.driver_surface_slopes(τd, ud, nc)
+        @test all(abs(sum(dx[((k - 1) * nc + 1):(k * nc)])) < 1e-10 for k in 1:3)
+        @test dx[2nc + 5] ≈ 0.1 * (ud[2nc + 5] - mean(ud[(2nc + 1):end]))
+        @test Diomedes.driver_surface_offsets(dx, dr) ≈ [sum(dx[(k - 1) * nc + comps[i]] * dr.xd[i, k] for k in 1:3) for i in eachindex(comps)]
+        # road position: log place centred within each stage, 0 without a place; surface 1 gravel, 2 tarmac, 3 snow
+        order = vcat(findall(==(:timed), g.rows.kind), findall(!=(:timed), g.rows.kind))
+        @test g.rows.race_key[order] == g.races[races]
+        ro = g.rows.road_order[order]
+        rr = Diomedes.RoadRows(g, rc)
+        @test all(rr.z[ismissing.(ro)] .== 0)
+        for r in 1:nr
+            idx = findall(i -> races[i] == r && !ismissing(ro[i]), eachindex(races))
+            @test rr.z[idx] ≈ log.(ro[idx]) .- mean(log.(ro[idx]))
+        end
+        @test rr.surf == [Dict("gravel" => 1, "tarmac" => 2, "snow" => 3)[surf[r]] for r in races]
+        @test_throws ArgumentError paceloss_effects(g; pace_scale = true, road = true)        # road needs surf
+
+        # the model: with zero driver surface slopes and road slopes, the nested intercepts and the new
+        # terms change only the prior, against the same model with hierarchical race intercepts
+        ps = PriorScale(g)
+        H(s) = Turing.truncated(Normal(0, s); lower = 0)
+        θa = (; σ_comp = 0.7, σ_mach = 1.1, σ = 0.4, z_comp = randn(rng, nc), μ_γ = 1.8, τ_γ = 1.3, γ = randn(rng, nr),
+              a_π = -1.2, a_λ = 0.6, β_track_π = randn(rng, 3), β_track_λ = randn(rng, 3), τ_κ = 0.3,
+              e_κ = randn(rng, 1), b_mach = randn(rng, nm), τ_cx = [0.3, 0.5, 0.2], u_cx = randn(rng, 3nm))
+        ma = paceloss_effects(g; pace_scale = true, race_hier = true, circ = true, track = true, circuits = rc)
+        mb = paceloss_effects(g; pace_scale = true, rgam = true, surf = true, road = true, circuits = rc)
+        @test !mb.args.race_hier && !mb.args.race_mean
+        μr = 1.8 .+ 0.5 .* randn(rng, nrally)
+        θb = (; θa..., τ_r = 0.8, μ_r = μr, τ_dx = [0.2, 0.3, 0.1], u_dx = fill(0.4, 3nc), β_road = zeros(3))
+        @test logjoint(mb, θb) - logjoint(ma, θa) ≈
+              logpdf(H(4ps.s), θb.τ_r) + sum(logpdf.(Normal(θb.μ_γ, θb.τ_r), μr)) +
+              sum(logpdf.(Normal.(μr[rix], θb.τ_γ), θb.γ)) - sum(logpdf.(Normal(θb.μ_γ, θb.τ_γ), θb.γ)) +
+              sum(logpdf.(H(0.5ps.s), θb.τ_dx)) + sum(logpdf.(Normal(), θb.u_dx)) + sum(logpdf.(Normal(0, ps.s), θb.β_road))
+        # with the slopes on, the model's likelihood is the sum of the LOO rows (an independent implementation)
+        θb = merge(θb, (; u_dx = randn(rng, 3nc), β_road = [0.4, -0.3, 0.2]))
+        covb = mb.args.cov
+        @test logjoint(mb, θb) - logprior(mb, θb) ≈ sum(Diomedes.paceloss_rows(θb, g; cov = covb))
+        @test logjoint(mb, θb) - logprior(mb, θb) != logjoint(mb, merge(θb, (; β_road = zeros(3)))) - logprior(mb, θb)
+        # the model spec and parameter names
+        s = model_spec("pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_road")
+        @test s.rgam && s.surf && s.road && s.km && s.circ && s.track && !s.race_hier && !s.race_mean
+        @test Diomedes.model_param_names(s)[(end - 2):end] == (:τ_dx, :u_dx, :β_road)
+        @test (:μ_γ, :τ_r, :τ_γ, :μ_r, :γ) ⊆ Diomedes.model_param_names(s)
+        @test_throws ArgumentError model_spec("pl_hgam_rgam")
+    end
+
     @testset "K-fold CV (#18)" begin
         rng = Xoshiro(51)
         g = prepare_gaps(fetch_results(ErgastCSV(joinpath(FIXTURES, "ergast")), 2019))

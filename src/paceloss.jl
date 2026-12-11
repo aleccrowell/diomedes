@@ -1410,9 +1410,11 @@ function paceloss_effects(g::GapData; loss_duration::Bool = false, era::Symbol =
     era in ERA_TERMS || throw(ArgumentError("era must be one of $ERA_TERMS"))
     # WRC (#82): surfaces read through the circuit terms (car-season slopes, track terms on π and λ)
     if surf
-        circuits = wrc_surface_circuits(g); circ = true; track = true
+        circuits isa RaceCircuits || (circuits = wrc_surface_circuits(g))   # built surfaces may be passed in (tests)
+        circ = true; track = true
     end
     road && !surf && throw(ArgumentError("road position is by surface: it needs surf"))
+    km && !loss_duration && throw(ArgumentError("km is the duration covariate's stage length: it needs loss_duration"))
     rgam && (race_hier || race_mean) && (race_hier = false; race_mean = false)
     race_hier && race_mean && throw(ArgumentError("race_hier and race_mean are alternatives"))
     (circ || track) && circuits === nothing && throw(ArgumentError("circ and track need a circuit table (circuits)"))

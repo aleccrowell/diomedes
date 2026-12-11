@@ -151,7 +151,8 @@ function model_spec(name::AbstractString)
     parts = split(name, "_")
     first(parts) == "pl" || throw(ArgumentError("unknown model $name"))
     durc = "durc" in parts          # duration centred within season (#154); implies dur
-    dur, kappa, age, big, slopes, dev = "dur" in parts || durc, "kappa" in parts, "age" in parts, "big" in parts,
+    km = "km" in parts              # WRC: stage length (km) in the duration terms (#82); implies dur
+    dur, kappa, age, big, slopes, dev = "dur" in parts || durc || km, "kappa" in parts, "age" in parts, "big" in parts,
                                         "slope" in parts, "dev" in parts
     circ, track = "circ" in parts, "track" in parts      # circuit terms (#81)
     walk1 = "walk1" in parts        # walks with one regulation multiplier (#97)
@@ -171,7 +172,6 @@ function model_spec(name::AbstractString)
     rgam = "rgam" in parts          # WRC: stage intercepts nested in rallies (#82)
     surf = "surf" in parts          # WRC: surface terms (car-season and driver slopes, π and λ) (#82)
     road = "road" in parts          # WRC: road position by surface (#82)
-    km = "km" in parts              # WRC: stage length (km) in the duration terms (#82)
     fgam = "fgam" in parts          # fixed race-intercept prior; the learned common level is the default (#36)
     count(in(parts), ("hgam", "mgam", "fgam", "rgam")) <= 1 || throw(ArgumentError("_hgam, _mgam, _fgam and _rgam are alternatives: $name"))
     eras = [Symbol(p) for p in parts[2:end]
