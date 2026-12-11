@@ -1,31 +1,9 @@
-# Rallying (WRC)
+# Results
 
-The pace + loss model fitted to World Rally Championship stage times,
-2018–2026, top two tiers (Rally1, including WRC cars, and Rally2, including R5).
-Each special stage is a "race". Cars are grouped by manufacturer × tier ×
-season. Only driven times are used: times the organisers assigned (to crews who
-missed a stage or were stopped by a red flag) and super specials are left out.
-The model has rally terms the F1 model doesn't
-([#82](https://github.com/aleccrowell/diomedes/issues/82)):
-- each stage's level is drawn around its rally's;
-- the stage's surface (gravel, tarmac, snow, and Monte Carlo's snow and ice on
-  tarmac) shifts each car-season's and each driver's pace, and the chance and
-  size of time losses;
-- each crew's place on the road that day, by surface;
-- the stage's length in km sets how likely and how large time losses are.
-
-See [Data handling](@ref) for how rally data differs from F1.
-
-```@raw html
-<div id="manifest-wrc"></div>
-<script>
-fetch(documenterBaseURL + "/assets/data/wrc/manifest.json").then(r => r.json()).then(m => {
-  document.getElementById("manifest-wrc").innerHTML =
-    `<p><small>Model <code>${m.model}</code>. Data: ${m.data}. Convergence: ${m.convergence.replace(/(https:\S+)/, '<a href="$1">#82</a>')}.
-     Exported ${m.date}.</small></p>`;
-});
-</script>
-```
+Drivers, cars, surfaces and road position from the WRC model, fitted to stage
+times of 2018–2026 (see the [overview](@ref "Rallying (WRC)") for the data and the fit,
+and [The WRC model](@ref) for its terms). Effects are in % of stage time;
+negative is faster. Points are posterior means and lines 90% intervals.
 
 ```@raw html
 <div class="admonition is-info"><header class="admonition-header">Relative to whom?</header>
@@ -62,10 +40,10 @@ diomedesFigure("fig-wrc-drivers", {
               { field: "q05", title: "5%", format: ".2f" }, { field: "q95", title: "95%", format: ".2f" }]
   },
   layer: [
-    { mark: { type: "rule", opacity: 0.6 },
+    { mark: { type: "rule", opacity: 0.6, color: "@driver" },
       encoding: { x: { field: "q05", type: "quantitative", title: "Driver effect, % of stage time (negative = faster)", scale: { zero: false } },
                   x2: { field: "q95" } } },
-    { mark: { type: "point", filled: true, size: 45 }, encoding: { x: { field: "mean", type: "quantitative" } } }
+    { mark: { type: "point", filled: true, size: 45, color: "@driver" }, encoding: { x: { field: "mean", type: "quantitative" } } }
   ]
 });
 </script>
@@ -139,10 +117,10 @@ diomedesFigure("fig-wrc-surface", {
               { field: "q05", title: "5%", format: ".2f" }, { field: "q95", title: "95%", format: ".2f" }]
   },
   layer: [
-    { mark: { type: "rule", opacity: 0.6 },
+    { mark: { type: "rule", opacity: 0.6, color: "@driver" },
       encoding: { x: { field: "q05", type: "quantitative", title: "Pace on the surface vs elsewhere, % (negative = relatively faster)" },
                   x2: { field: "q95" } } },
-    { mark: { type: "point", filled: true, size: 45 }, encoding: { x: { field: "mean", type: "quantitative" } } }
+    { mark: { type: "point", filled: true, size: 45, color: "@driver" }, encoding: { x: { field: "mean", type: "quantitative" } } }
   ]
 });
 </script>
@@ -183,9 +161,3 @@ large loss. On rally stages it takes up most stage times, with a typical loss
 of a few percent. It captures the general right skew of stage
 times (small mistakes, a cautious line, a slow section) as well as real
 incidents, so it shouldn't be read as an incident rate.
-
-## Download the data
-
-```@raw html
-<p><a class="diomedes-data" data-path="assets/data/wrc/drivers.csv"><code>drivers.csv</code></a>, <a class="diomedes-data" data-path="assets/data/wrc/cars.csv"><code>cars.csv</code></a>, <a class="diomedes-data" data-path="assets/data/wrc/surface.csv"><code>surface.csv</code></a>, <a class="diomedes-data" data-path="assets/data/wrc/road.csv"><code>road.csv</code></a>. Columns are described in <a href="../data/">Data downloads</a>.</p>
-```

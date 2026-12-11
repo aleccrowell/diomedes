@@ -9,10 +9,17 @@ machine-seasons (a car in one season), fitted to public timing data: Formula 1
 from 1950 (Jolpica / Ergast) and the WRC and ERC rally championships (the wrc.com
 timing API).
 
-The F1 results on this site come from one fit of the
-[joint race + lap model](@ref "Joint race + lap model"): the race model on every
-race of 1950–2020 and the lap model on every lap of 2021–2026, with one ability per
-driver shared by both.
+## Results
+
+- **[Formula 1](@ref "Formula 1"):** one fit of the
+  [joint race + lap model](@ref "Joint race + lap model"): the race model on every
+  race of 1950–2020 and the lap model on every lap of 2021–2026, with one ability
+  per driver shared by both.
+- **[Rallying (WRC)](@ref "Rallying (WRC)"):** the pace + loss model with rally
+  terms (surfaces, road position, rally levels) on every driven stage time of
+  2018–2026 in the top two tiers.
+
+Each has its own section: results, methodology, and data downloads.
 
 ## How the package is organised
 
