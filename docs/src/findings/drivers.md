@@ -1,6 +1,6 @@
 # Drivers
 
-Driver abilities from the joint race + lap model (see [Findings](@ref) for what
+Driver abilities from the joint race + lap model (see [Formula 1](@ref "Formula 1") for what
 was fitted and how to read the units). Negative is faster.
 
 Results to 2020 come from finishing gaps and from 2021 from laps; see

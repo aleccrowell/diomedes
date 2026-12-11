@@ -17,8 +17,8 @@ the noise.
 | [Gap model](@ref "Gap model: Student-t noise") | as pace + loss | Student-t(4) or Gaussian | superseded by pace + loss |
 | [Z-score model](@ref) | lead-lap finishers | Gaussian, σ fixed at 1 | port of the original Python model, kept as the parity reference |
 
-The WRC results use the pace + loss model on its own (see
-[Rallying (WRC)](../findings/wrc.md)).
+The WRC results use the pace + loss model on its own, with rally terms (see
+[The WRC model](@ref)).
 
 ## Which pace model to use
 

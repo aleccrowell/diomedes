@@ -1,4 +1,4 @@
-# Findings
+# Formula 1
 
 Every F1 result on these pages comes from one model fit: the joint race + lap
 model, fitted to every F1 race from 1950 to 2026 (2026 through the races run
@@ -141,8 +141,7 @@ time and no scale factor links them. The model is [`joint_effects`](@ref).
   incidents, season by season.
 - [Lap times](laps.md): the lap part, 2021–2026, with the tyres and weather on
   each lap.
+- [Methodology](@ref): how the model answers the question, what it can and
+  can't identify, and its limitations.
 - [Data downloads](data.md): every table behind the charts, with its columns
   and units.
-
-[Rallying (WRC)](wrc.md) is separate: drivers, cars, surfaces and road position
-from WRC stage times, 2018–2026, from its own model, not part of the joint fit.

@@ -48,9 +48,10 @@ diomedesFigure("fig-explorer", {
   encoding: {
     y: { field: "row", type: "nominal", title: null, sort: { field: "season", op: "min" }, axis: { labelLimit: 280 } },
     yOffset: { field: "which", sort: ["driver", "car", "total"] },
-    // not the part colours (blue/orange/green mark race results, laps, and drivers on both sides of 2021)
+    // the site's driver and car colours (figures.js), not the part colours (blue/orange/green
+    // mark race results, laps, and drivers on both sides of 2021); total, their sum, is grey
     color: { field: "which", type: "nominal", title: "Component", sort: ["driver", "car", "total"],
-             scale: { domain: ["driver", "car", "total"], range: ["#b279a2", "#9d755d", "#e45756"] } },
+             scale: { domain: ["driver", "car", "total"], range: ["@driver", "@car", "@total"] } },
     tooltip: [{ field: "name", title: "Driver" }, { field: "season", title: "Season" },
               { field: "car", title: "Car" }, { field: "measured", title: "Measured by" },
               { field: "rows", title: "Races" }, { field: "which", title: "Component" },

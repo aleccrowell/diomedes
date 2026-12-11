@@ -80,9 +80,29 @@
     return node;
   }
 
+  // Named colours for the driver and car components (#181), one step per theme so
+  // each mode keeps contrast against its own background: a spec writes "@driver",
+  // "@car" or "@total" wherever a colour goes. Driver and car were checked as a
+  // categorical pair with the dataviz validator (colour-blind separation, contrast
+  // ≥ 3:1) on #ffffff and #1f2424; total is a neutral grey, the sum of the two.
+  const COLORS = {
+    light: { "@driver": "#6a4ce2", "@car": "#00967a", "@total": "#666666" },
+    dark:  { "@driver": "#9887ef", "@car": "#00a888", "@total": "#a6a6a6" },
+  };
+  function resolveColors(node, colors) {
+    if (Array.isArray(node)) return node.map((v) => resolveColors(v, colors));
+    if (node && typeof node === "object") {
+      const out = {};
+      for (const [k, v] of Object.entries(node)) out[k] = resolveColors(v, colors);
+      return out;
+    }
+    return typeof node === "string" && Object.prototype.hasOwnProperty.call(colors, node) ? colors[node] : node;
+  }
+
   function render(fig) {
     const dark = isDark();
-    const spec = Object.assign({ $schema: "https://vega.github.io/schema/vega-lite/v5.json" }, resolveUrls(fig.spec));
+    const spec = Object.assign({ $schema: "https://vega.github.io/schema/vega-lite/v5.json" },
+                               resolveColors(resolveUrls(fig.spec), COLORS[dark ? "dark" : "light"]));
     spec.config = Object.assign({ background: null, view: { stroke: null } }, spec.config || {});
     getVegaEmbed()
       .then((vegaEmbed) => vegaEmbed("#" + fig.id, spec, {

@@ -17,8 +17,7 @@ The F1 results come from one fit of the
 
 Each driver has one ability, shared by both parts, and the drivers who raced before and after 2021 get a
 lap deviation from it. The age curve, the career slopes and the drivers' incident
-offsets are shared too. Rallying (WRC) is fitted separately, with the race model
-alone.
+offsets are shared too.
 
 ## Pages
 
@@ -27,7 +26,7 @@ alone.
    how convergence is measured.
 2. [Data handling](@ref): the % gap outcome, lapped cars as intervals,
    retirements as partial gaps, red-flag suspensions, the 2020/2021 split, priors
-   in the data's units, rallying, lap times.
+   in the data's units, lap times.
 3. [Noise: pace and incidents](@ref): Gaussian pace noise plus one-sided
    incident losses, era paths, big losses, the incident process both parts share,
    and the chains of the published fit.

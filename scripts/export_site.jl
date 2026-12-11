@@ -56,9 +56,8 @@
 #   _peak.csv and _incidents.csv when the fit has `short` / `dinc`),
 #   plus the same drivers and car-seasons joined with the race model's effects (run
 #   `race` first), with convergence from output/<tag>_combine.txt.
-# wrc: the effect tables of scripts/gap_fit.jl wrc2018-2026 <model> combine (+ surface and road tables, #82). Its
-#   convergence isn't recomputed: the WRC source refreshes its season list, so the
-#   data could differ from the fit's; the manifest points to where it was reported.
+# wrc: the effect tables of scripts/gap_fit.jl wrc2018-2026 <model> combine (+ surface and road tables, #82), with
+#   convergence by group recomputed from the saved chains (#181).
 
 using Diomedes, CSV, DataFrames, Dates, JSON3, Serialization, Statistics, Turing
 using Diomedes: draw, model_param_names, rw_path, season_counts, sum_to_zero, sum_to_zero_by, CareerRows, driver_offsets,
@@ -809,11 +808,20 @@ function export_wrc(model; data = "wrc2018-2026")
     end
     rf = "output/$(tag)_road_effects.csv"
     isfile(rf) && CSV.write(joinpath(dir, "road.csv"), round_floats!(CSV.read(rf, DataFrame)))
-    write_manifest(dir, (; model, fit = tag,
+    # convergence of the identified quantities, by group, from the saved chains (#181)
+    _, g = gap_data(data)
+    chain = gap_chains(data, model)
+    ic = identified_convergence(chain, g, model)
+    rconv(v) = (; max_rhat = round(v.max_rhat; digits = 3), min_ess = round(v.min_ess; digits = 1))
+    ni, nc = size(chain[:σ_comp])
+    write_manifest(dir, (; model, fit = tag, chains = nc, draws_per_chain = ni,
                          data = "WRC 2018–2026 driven stage times (organiser-assigned times and super specials left out), " *
                                 "top two tiers (Rally1 incl. WRC, Rally2 incl. R5), wrc.com timing API; " *
                                 "surfaces from reference/wrc/",
-                         convergence = "reported in https://github.com/aleccrowell/diomedes/issues/82",
+                         rows = (; stage_times = length(g.y), drivers = length(g.competitors), car_seasons = length(g.machines),
+                                 stages = length(g.races), rallies = length(unique(g.rows.event_id))),
+                         convergence = (; rconv(ic.overall)..., divergences = count(identity, chain[:numerical_error]),
+                                        groups = NamedTuple(k => (; rconv(v)..., v.worst) for (k, v) in pairs(ic) if k !== :overall)),
                          exported_by = "scripts/export_site.jl wrc"))
     println("wrote $dir")
 end

@@ -1,4 +1,4 @@
-# Data downloads
+# F1 data downloads
 
 Every chart on these pages is drawn from the CSV files below: posterior
 summaries exported from named fits by `scripts/export_site.jl`. Each directory has
@@ -105,24 +105,5 @@ at the base rates (a dry race, a car with zero shortfall offsets); <code>peak</c
 <td><code>id</code> (season-round), <code>name</code>, <code>wet_laps</code>; <code>mean</code>, <code>sd</code>: how much slower that race's wet-tyre laps were than the average wet race's, % of lap time, centred over these races. Races run entirely on wet tyres stay near 0 with a wide sd: their offset can't be told apart from the race's mean lap</td></tr>
 <tr><td><a class="diomedes-data" data-path="assets/data/joint/race_degradation.csv">race_degradation.csv</a></td><td>race, 2021–2026</td>
 <td><code>id</code> (season-round), <code>name</code>, <code>laps</code> (clean laps); <code>mean</code>, <code>sd</code>: that race's stint slope against the average race, % of lap time per 10 laps of tyre age, centred over the races (positive = tyres lost pace faster)</td></tr>
-</tbody></table>
-```
-
-## WRC files
-
-```@raw html
-<p>WRC 2018–2026 driven stage times (no organiser-assigned times or super specials), top two tiers. Effects are % of stage time.
-<a class="diomedes-data" data-path="assets/data/wrc/manifest.json">manifest.json</a></p>
-<table>
-<thead><tr><th>File</th><th>One row per</th><th>Columns</th></tr></thead>
-<tbody>
-<tr><td><a class="diomedes-data" data-path="assets/data/wrc/drivers.csv">drivers.csv</a></td><td>driver</td>
-<td><code>id</code> (wrc.com id), <code>name</code>; <code>mean</code>, <code>sd</code>, <code>q05</code>, <code>q95</code>: relative to the average of all drivers in the file; <code>stages</code></td></tr>
-<tr><td><a class="diomedes-data" data-path="assets/data/wrc/cars.csv">cars.csv</a></td><td>manufacturer × tier × season</td>
-<td><code>id</code>, <code>manufacturer</code>, <code>tier</code>, <code>season</code>; <code>mean</code>, <code>sd</code>, <code>q05</code>, <code>q95</code>: within season; <code>stage_times</code></td></tr>
-<tr><td><a class="diomedes-data" data-path="assets/data/wrc/surface.csv">surface.csv</a></td><td>driver or car-season × surface</td>
-<td><code>kind</code> (driver, car), <code>id</code>, <code>name</code>, <code>surface</code> (tarmac, snow, winter: Monte Carlo's snow and ice, on top of tarmac); <code>mean</code>, <code>sd</code>, <code>q05</code>, <code>q95</code>: pace on that surface against its own pace elsewhere, relative to the field (drivers centred across drivers, cars within season; negative = relatively faster); <code>stage_times</code> on the surface. Only those with stage times both on and off the surface</td></tr>
-<tr><td><a class="diomedes-data" data-path="assets/data/wrc/road.csv">road.csv</a></td><td>surface</td>
-<td><code>surface</code> (gravel, tarmac, snow); <code>mean</code>, <code>sd</code>, <code>q05</code>, <code>q95</code>: % of stage time per unit log place in the day's start list (negative = later starters faster); <code>per_10x</code>: the 10th car on the road against the 1st</td></tr>
 </tbody></table>
 ```
