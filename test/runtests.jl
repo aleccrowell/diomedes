@@ -1211,8 +1211,8 @@ end
         # with the slopes on, the model's likelihood is the sum of the LOO rows (an independent implementation)
         θb = merge(θb, (; u_dx = randn(rng, 3nc), β_road = [0.4, -0.3, 0.2]))
         covb = mb.args.cov
-        @test logjoint(mb, θb) - logprior(mb, θb) ≈ sum(Diomedes.paceloss_rows(θb, g; cov = covb))
-        @test logjoint(mb, θb) - logprior(mb, θb) != logjoint(mb, merge(θb, (; β_road = zeros(3)))) - logprior(mb, θb)
+        @test logjoint(mb, θb) - Turing.DynamicPPL.logprior(mb, θb) ≈ sum(Diomedes.paceloss_rows(θb, g; cov = covb))
+        @test logjoint(mb, θb) - Turing.DynamicPPL.logprior(mb, θb) != logjoint(mb, merge(θb, (; β_road = zeros(3)))) - Turing.DynamicPPL.logprior(mb, θb)
         # the model spec and parameter names
         s = model_spec("pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_road")
         @test s.rgam && s.surf && s.road && s.km && s.circ && s.track && !s.race_hier && !s.race_mean
