@@ -82,6 +82,13 @@ function gap_data(mode; io = stdout)
         println(io, "lapped cars at exact gaps (own time): $(count(g.rows.lapped_exact))"); flush(io)
     elseif wrc !== nothing
         res = wrc_top_tiers(fetch_results(WRCTiming(), parse(Int, wrc[1]):parse(Int, wrc[2])))
+        # #82: driven times only (the organisers' assessed, restart and notional times measure no driving),
+        # and no super specials (about 2.5 km, often head-to-head)
+        n0 = nrow(res)
+        res = filter(r -> !r.classified || coalesce(r.time_source, "Default") == "Default", res)
+        n1 = nrow(res)
+        res = filter(r -> coalesce(r.stage_type, "") ∉ ("SuperSpecialStage", "HeadToHeadSuperSpecialStage"), res)
+        println(io, "WRC rows: $(n0); assigned times left out $(n0 - n1); super-special rows left out $(n1 - nrow(res))"); flush(io)
         g = prepare_gaps(res; machine_key = wrc_machine_key)
     else
         throw(ArgumentError("unknown data mode $mode: jolpica<a>-<b>[+partial|+timed] or wrc<a>-<b> " *

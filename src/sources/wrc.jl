@@ -17,7 +17,13 @@ built with `prepare_gaps(...; machine_key)`. Stage times
 exclude penalties. Only stages with status "Completed" are included; cancelled
 and interrupted stages (which get notional times) are skipped.
 
-About 300 requests per season; responses are cached.
+Besides the schema's columns, rally rows carry (#82): `time_source` (the stage time's source: "Default" for a
+driven time; "Assessed", "Rally2" and "Notional" for times the organisers assigned, e.g. a restart penalty),
+`stage_km` and `stage_type` ("SpecialStage", "PowerStage", "SuperSpecialStage",
+"HeadToHeadSuperSpecialStage"), `leg` (the day, from 1) and `road_order` (the crew's place in that day's start
+list, missing if the start list doesn't have it).
+
+About 300 requests per season (plus one per rally day for the start lists); responses are cached.
 """
 Base.@kwdef struct WRCTiming <: DataSource
     championship::String = "World Rally Championship"
@@ -46,7 +52,7 @@ function fetch_results(src::WRCTiming, seasons::AbstractVector{<:Integer})
             finish = Date(rnd.event.finishDate[1:10])
             finish > today() && continue  # not started or still running: no final times
             live = finish >= today() - Day(2)  # recently finished: results may be amended
-            append!(out, wrc_event(src, year, rnd.order, rnd.eventId; refresh = src.refresh || live))
+            append!(out, wrc_event(src, year, rnd.order, rnd.eventId; refresh = src.refresh || live); cols = :union)
         end
     end
     return validate_results(out)
@@ -61,6 +67,19 @@ function wrc_event(src::WRCTiming, season, round, event_id; refresh = src.refres
     by_entry = Dict(e.entryId => e for e in entries)
 
     rows = empty_results()
+    rows.time_source = Union{Missing,String}[]
+    rows.stage_km = Union{Missing,Float64}[]
+    rows.stage_type = Union{Missing,String}[]
+    rows.leg = Int[]
+    rows.road_order = Union{Missing,Int}[]
+    starts = Dict{Int,Dict{Int,Int}}()      # leg order => entryId => place in that day's start list
+    for leg in itin.itineraryLegs
+        sl = get(leg, :startListId, nothing)
+        sl === nothing && continue
+        items = api("/events/$event_id/startLists/$sl.json")
+        items isa AbstractDict || continue          # a day without a start list: the API answers with an empty body (Rally Sweden 2018, Sunday)
+        starts[leg.order] = Dict(i.entryId => i.order for i in get(items, :startListItems, []))
+    end
     for leg in itin.itineraryLegs, section in leg.itinerarySections, stage in section.stages
         stage.status == "Completed" || continue
         times = api("/events/$event_id/stages/$(stage.stageId)/stagetimes.json" *
@@ -92,6 +111,11 @@ function wrc_event(src::WRCTiming, season, round, event_id; refresh = src.refres
                 laps = missing,
                 status = String(t.status),
                 classified = t.status == "Completed",
+                time_source = maybestring(get(t, :source, nothing)),
+                stage_km = maybefloat(get(stage, :distance, nothing)),
+                stage_type = maybestring(get(stage, :stageType, nothing)),
+                leg = leg.order,
+                road_order = get(get(starts, leg.order, Dict{Int,Int}()), t.entryId, missing),
             ))
         end
     end
