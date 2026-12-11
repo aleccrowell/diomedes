@@ -94,13 +94,13 @@ so a driver who often lost time before 2021 starts from that record after it.
 
 ## What links the two periods
 
-Only two things carry information across 2020/2021: the drivers in both parts, and
+Only two things carry information across 2020/2021: the drivers who raced before and after 2021, and
 the shared age curve, career slopes and incident offsets. A driver who raced only
 from 2021 is placed against the earlier field through team-mates and rivals who
 also raced before.
 
 ```@raw html
-<p>For the drivers in both, the lap effect (a + δ) and the race-part ability (a)
+<p>For the drivers who raced before and after 2021, the lap effect (a + δ) and the race-part ability (a)
 correlate at <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="corr" data-x="mean" data-y="lap_mean" data-filter="race_rows>0 & lap_races>0">…</span>
 (posterior means).</p>
 ```

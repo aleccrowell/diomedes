@@ -2,14 +2,13 @@
 
 Results of the lap part of the joint race + lap model (see the
 [Joint race + lap model](../models/joint.md) and [The lap-time model](@ref)).
-Every F1 result on this site comes from that one fit: the race model on the results of
-1950–2020, and the lap model on every lap of 2021 to the 2026 races run when it was
-fitted (Jolpica lap times, pit stops checked against the timing data). The lap data
-start in 2021 because that's when the timing data begin to say which tyre each lap was
-run on, the track temperature and whether rain was falling.
+Results to 2020 come from finishing gaps and from 2021 from laps; see
+[Two parts, one fit](@ref). This page is the lap part: every lap of 2021 to the
+2026 races run when it was fitted (Jolpica lap times, pit stops checked against
+the timing data). Every figure on it is from the lap part, 2021–2026.
 
 The two parts share:
-- **each driver's ability** a. A driver in both parts gets a **lap deviation** δ<sub>l</sub>
+- **each driver's ability** a. A driver who raced before and after 2021 gets a **lap deviation** δ<sub>l</sub>
   on top of it, so their lap effect is a + δ<sub>l</sub>; a driver with laps only has
   lap effect a ([below](#Lap-deviations));
 - the **age curve** and each driver's **career slope**;
@@ -47,7 +46,7 @@ fetch(documenterBaseURL + "/assets/data/joint/manifest.json").then(r => r.json()
   const dr = m.drivers;
   document.getElementById("manifest-laps").innerHTML =
     `<p><small>Fit <code>${m.fit}</code>: ${m.chains} chains × ${m.draws_per_chain} draws. Race part: ${m.race_data}.
-     Lap part: ${m.lap_data}. Drivers: ${dr.total} in all, ${dr.lap} with laps, ${dr.both} of them in both parts.
+     Lap part: ${m.lap_data}. Drivers: ${dr.total} in all, ${dr.lap} with laps, ${dr.both} of them raced before and after 2021.
      Convergence: max R-hat ${m.convergence.max_rhat}, min bulk ESS ${m.convergence.min_ess},
      ${m.convergence.divergences} divergence(s). Exported ${m.date}.</small></p>`;
 });
@@ -67,8 +66,8 @@ fetch(documenterBaseURL + "/assets/data/joint/manifest.json").then(r => r.json()
 ## Drivers on laps
 
 ```@raw html
-<p>Each driver's lap effect, a + δ<sub>l</sub> for the drivers in both parts and a for
-the others. Over the
+<p>Each driver's lap effect, a + δ<sub>l</sub> for the drivers who raced before and
+after 2021 and a for the others. Over the
 <span class="diomedes-stat" data-path="assets/data/joint/lap_drivers.csv" data-stat="count" data-filter="laps>=500" data-format="int">…</span>
 drivers with at least 500 clean laps, they run from
 <span class="diomedes-stat" data-path="assets/data/joint/lap_drivers.csv" data-stat="min" data-x="mean" data-filter="laps>=500">…</span> %
@@ -85,7 +84,8 @@ diomedesFigure("fig-laps-drivers", {
           format: { type: "csv", parse: { laps: "number", races: "number", mean: "number", sd: "number" } } },
   transform: [{ filter: "datum.laps >= 500" },
               { calculate: "datum.mean - 1.645 * datum.sd", as: "lo" },
-              { calculate: "datum.mean + 1.645 * datum.sd", as: "hi" }],
+              { calculate: "datum.mean + 1.645 * datum.sd", as: "hi" },
+              { calculate: "datum.in_race == 'true' ? 'raced before and after 2021' : 'laps (2021–2026)'", as: "measured" }],
   width: "container", height: { step: 16 },
   encoding: {
     y: { field: "name", type: "nominal", title: null, sort: { field: "mean", order: "ascending" } },
@@ -97,13 +97,15 @@ diomedesFigure("fig-laps-drivers", {
       encoding: { x: { field: "lo", type: "quantitative", title: "Lap effect, % of lap time (negative = faster)" },
                   x2: { field: "hi" } } },
     { mark: { type: "point", filled: true, size: 50 },
-      encoding: { x: { field: "mean", type: "quantitative" } } }
+      encoding: { x: { field: "mean", type: "quantitative" },
+                  color: { field: "measured", type: "nominal", title: "Measured by",
+                           scale: { domain: ["laps (2021–2026)", "raced before and after 2021"], range: ["#f58518", "#54a24b"] } } } }
   ]
 });
 </script>
 ```
 
-Drivers with at least 500 clean laps, 2021–2026: posterior mean and ±1.645 sd (about
+Lap part, 2021–2026. Drivers with at least 500 clean laps: posterior mean and ±1.645 sd (about
 a 90 % interval).
 
 ## Lap deviations
@@ -155,14 +157,15 @@ diomedesFigure("fig-laps-dev", {
       encoding: { x: { field: "lap_dev_q05", type: "quantitative",
                        title: "Lap deviation δ_l, % of time (positive = slower on laps than the shared ability)" },
                   x2: { field: "lap_dev_q95" } } },
-    { mark: { type: "point", filled: true, size: 50 },
+    { mark: { type: "point", filled: true, size: 50, color: "#54a24b" },
       encoding: { x: { field: "lap_dev_mean", type: "quantitative" } } }
   ]
 });
 </script>
 ```
 
-Drivers in both parts: posterior mean and 90 % interval.
+Lap part, 2021–2026: the drivers who raced before and after 2021, posterior mean
+and 90 % interval.
 
 ## Cars on laps
 
@@ -197,6 +200,8 @@ diomedesFigure("fig-laps-cars", {
 });
 </script>
 ```
+
+Lap part, 2021–2026: each car-season's lap effect, one colour per constructor.
 
 ## Peak pace and consistency
 
@@ -268,7 +273,7 @@ diomedesFigure("fig-laps-peak", {
 </script>
 ```
 
-Drivers with at least 2,000 clean laps, at the base rates: a dry race, with a car
+Lap part, 2021–2026. Drivers with at least 2,000 clean laps, at the base rates: a dry race, with a car
 whose own shortfall offsets are zero.
 
 ## Track conditions
@@ -395,7 +400,7 @@ diomedesFigure("fig-laps-race-deg", {
 </script>
 ```
 
-Every race, 2021–2026: posterior mean and ±1.645 sd.
+Lap part, 2021–2026: every race, posterior mean and ±1.645 sd.
 
 ### How wet each race was
 
@@ -476,7 +481,7 @@ diomedesFigure("fig-laps-wet", {
 </script>
 ```
 
-Drivers with at least 100 wet-tyre laps, 2021–2026: posterior mean and ±1.645 sd
+Lap part, 2021–2026. Drivers with at least 100 wet-tyre laps: posterior mean and ±1.645 sd
 (about a 90 % interval).
 
 ### Wet-weather performance: cars
@@ -524,7 +529,7 @@ diomedesFigure("fig-laps-wet-cars", {
 </script>
 ```
 
-Every car-season with a wet-tyre lap, 2021–2026: posterior mean and ±1.645 sd; the
+Lap part, 2021–2026. Every car-season with a wet-tyre lap: posterior mean and ±1.645 sd; the
 point's size shows its wet-tyre laps.
 
 ## Age and career
@@ -578,7 +583,7 @@ diomedesFigure("fig-laps-circuits", {
 </script>
 ```
 
-Every car-season, 2021–2026.
+Lap part, 2021–2026: every car-season.
 
 ## Convergence
 

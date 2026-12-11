@@ -15,7 +15,7 @@ The F1 results come from one fit of the
 - **the lap part:** the lap-time model on every lap of 2021–2026, with per-lap tyre,
   temperature and rain conditions.
 
-Each driver has one ability, shared by both parts, and the drivers in both get a
+Each driver has one ability, shared by both parts, and the drivers who raced before and after 2021 get a
 lap deviation from it. The age curve, the career slopes and the drivers' incident
 offsets are shared too. Rallying (WRC) is fitted separately, with the race model
 alone.

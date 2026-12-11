@@ -3,11 +3,10 @@
 Driver abilities from the joint race + lap model (see [Findings](@ref) for what
 was fitted and how to read the units). Negative is faster.
 
-Every driver has one ability, shared by the two parts of the fit: the race part
-(finishing gaps, 1950–2020) and the lap part (every lap, 2021–2026). A driver
-who raced only before 2021 is measured from results, one who raced only from
-2021 from laps, and the drivers who raced on both sides of 2020 tie the two
-together (see [Drivers in both parts](@ref)). "Races" below counts both: race
+Results to 2020 come from finishing gaps and from 2021 from laps; see
+[Two parts, one fit](@ref). Every driver has one ability across the two parts, and the
+drivers who raced before and after 2021 tie them together (see
+[Drivers who raced before and after 2021](@ref)). "Races" below counts race
 results to 2020 and races driven in the lap part from 2021.
 
 !!! warning "Comparing eras"
@@ -17,7 +16,7 @@ results to 2020 and races driven in the lap part from 2021.
     between eras as less certain than the intervals suggest, because they rest on
     the model's assumptions about how pace and incidents changed over time.
     Drivers who started in 2021 or later are linked to everyone before them
-    through one more step: the drivers who raced in both parts, and the shared
+    through one more step: the drivers who raced before and after 2021, and the shared
     age curve and career slopes. They have at most six seasons, measured on
     laps rather than results.
 
@@ -30,8 +29,9 @@ average incident rate and loss size (see
 and other incidents is part of being fast in a race. **Open-track pace**, the
 ability alone, is one click away.
 
-Posterior means (points) and 90% intervals (lines). Use the sliders to change
-how many drivers are shown and the minimum number of races a driver needs.
+Posterior means (points) and 90% intervals (lines), coloured by what measured
+each driver. Use the sliders to change how many drivers are shown and the
+minimum number of races a driver needs.
 Drivers with few races get wide intervals and are shrunk towards the average.
 
 ```@raw html
@@ -57,15 +57,20 @@ diomedesFigure("fig-driver-ranking", {
     { calculate: "measure == 'race pace' ? datum.overall_q95 : datum.q95", as: "hi" },
     { window: [{ op: "row_number", as: "rank" }], sort: [{ field: "m", order: "ascending" }] },
     { filter: "datum.rank <= top" },
-    { calculate: "datum.name + ' (' + datum.first_season + '–' + datum.last_season + ')'", as: "label" }
+    { calculate: "datum.name + ' (' + datum.first_season + '–' + datum.last_season + ')'", as: "label" },
+    { calculate: "datum.lap_races == 0 ? 'race results (1950–2020)' : datum.race_rows == 0 ? 'laps (2021–2026)' : 'raced before and after 2021'", as: "measured" }
   ],
   height: { step: 16 },
   width: "container",
   encoding: {
     y: { field: "label", type: "nominal", sort: { field: "m", order: "ascending" }, title: null,
          axis: { labelLimit: 260 } },
+    color: { field: "measured", type: "nominal", title: "Measured by",
+             scale: { domain: ["race results (1950–2020)", "laps (2021–2026)", "raced before and after 2021"],
+                      range: ["#4c78a8", "#f58518", "#54a24b"] } },
     tooltip: [
       { field: "name", title: "Driver" },
+      { field: "measured", title: "Measured by" },
       { field: "first_season", title: "First season" },
       { field: "last_season", title: "Last season" },
       { field: "race_rows", title: "Race results (to 2020)" },
@@ -157,8 +162,10 @@ drivers with at least 20 races are in
 ```@raw html
 <p>All <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-format="int">…</span>
 drivers, by the middle of their career. Point size is the number of races, and
-colour shows which part of the fit measured them. Drag to pan, scroll to zoom,
-and type a name to highlight it.</p>
+colour shows what measured them: race results to 2020, laps from 2021, or
+results and laps for the drivers who raced before and after 2021. The dashed line marks the
+switch from results to laps. Drag to pan, scroll to zoom, and type a name to
+highlight it.</p>
 ```
 
 ```@raw html
@@ -172,48 +179,58 @@ diomedesFigure("fig-driver-scatter", {
                                           overall_mean: "number", incident_part_mean: "number" } } },
   params: [
     { name: "search", value: "", bind: { input: "text", placeholder: "e.g. Prost", name: "Highlight driver " } },
-    { name: "zoom", select: "interval", bind: "scales" },
     { name: "measure", value: "race pace",
       bind: { input: "radio", options: ["race pace", "open-track pace"], name: "Measure " } }
   ],
   transform: [
     { calculate: "(datum.first_season + datum.last_season) / 2", as: "mid" },
     { calculate: "measure == 'race pace' ? datum.overall_mean : datum.mean", as: "m" },
-    { calculate: "datum.lap_races == 0 ? 'race part (to 2020)' : datum.race_rows == 0 ? 'lap part (from 2021)' : 'both parts'", as: "part" },
+    { calculate: "datum.lap_races == 0 ? 'race results (1950–2020)' : datum.race_rows == 0 ? 'laps (2021–2026)' : 'raced before and after 2021'", as: "measured" },
     { calculate: "search != '' && indexof(lower(datum.name), lower(search)) >= 0", as: "match" }
   ],
   width: "container",
   height: 420,
-  mark: { type: "circle" },
-  encoding: {
-    x: { field: "mid", type: "quantitative", title: "Middle of career (season)", scale: { zero: false },
-         axis: { format: "d" } },
-    y: { field: "m", type: "quantitative", title: "% of race time, average-season units (negative = faster)",
-         scale: { reverse: true } },
-    size: { field: "rows", type: "quantitative", title: "Races", scale: { range: [10, 300] } },
-    color: { condition: { test: "datum.match", value: "#e45756" },
-             field: "part", type: "nominal", title: "Measured by",
-             scale: { domain: ["race part (to 2020)", "both parts", "lap part (from 2021)"],
-                      range: ["#4c78a8", "#54a24b", "#f58518"] } },
-    opacity: { condition: { test: "search == '' || datum.match", value: 0.75 }, value: 0.15 },
-    tooltip: [
-      { field: "name", title: "Driver" },
-      { field: "first_season", title: "First season" },
-      { field: "last_season", title: "Last season" },
-      { field: "race_rows", title: "Race results (to 2020)" },
-      { field: "lap_races", title: "Lap-part races (from 2021)" },
-      { field: "overall_mean", title: "Race pace (%)", format: ".2f" },
-      { field: "mean", title: "Open-track pace (%)", format: ".2f" },
-      { field: "incident_part_mean", title: "Incident part (%)", format: ".2f" }
-    ]
-  }
+  layer: [
+    { mark: { type: "circle" },
+      params: [{ name: "zoom", select: "interval", bind: "scales" }],
+      encoding: {
+        x: { field: "mid", type: "quantitative", title: "Middle of career (season)", scale: { zero: false },
+             axis: { format: "d" } },
+        y: { field: "m", type: "quantitative", title: "% of race time, average-season units (negative = faster)",
+             scale: { reverse: true } },
+        size: { field: "rows", type: "quantitative", title: "Races", scale: { range: [10, 300] } },
+        color: { condition: { test: "datum.match", value: "#e45756" },
+                 field: "measured", type: "nominal", title: "Measured by",
+                 scale: { domain: ["race results (1950–2020)", "laps (2021–2026)", "raced before and after 2021"],
+                          range: ["#4c78a8", "#f58518", "#54a24b"] } },
+        opacity: { condition: { test: "search == '' || datum.match", value: 0.75 }, value: 0.15 },
+        tooltip: [
+          { field: "name", title: "Driver" },
+          { field: "measured", title: "Measured by" },
+          { field: "first_season", title: "First season" },
+          { field: "last_season", title: "Last season" },
+          { field: "race_rows", title: "Race results (to 2020)" },
+          { field: "lap_races", title: "Lap-part races (from 2021)" },
+          { field: "overall_mean", title: "Race pace (%)", format: ".2f" },
+          { field: "mean", title: "Open-track pace (%)", format: ".2f" },
+          { field: "incident_part_mean", title: "Incident part (%)", format: ".2f" }
+        ] } },
+    // the switch from results to laps; one row, from the chart's own data
+    { transform: [{ aggregate: [{ op: "count", as: "n" }] }],
+      mark: { type: "rule", strokeDash: [4, 4], opacity: 0.6, color: "#888" },
+      encoding: { x: { datum: 2020.5 } } },
+    { transform: [{ aggregate: [{ op: "count", as: "n" }] }],
+      mark: { type: "text", text: "results → laps", align: "left", baseline: "top", dx: 4, dy: 2,
+              fontSize: 10, color: "#888" },
+      encoding: { x: { datum: 2020.5 }, y: { value: 0 } } }
+  ]
 });
 </script>
 ```
 
 The vertical axis is reversed, so faster drivers are higher.
 
-## Drivers in both parts
+## Drivers who raced before and after 2021
 
 ```@raw html
 <p><span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-filter="race_rows>=1 & lap_races>=1" data-format="int">…</span>
@@ -230,8 +247,9 @@ as Piastri, is measured on laps against these drivers and his team-mates, and
 through them against everyone before.</p>
 ```
 
-The deviations, with 90% intervals. Positive means slower on laps from 2021
-than the ability and career terms predict, negative faster.
+The deviations, with 90% intervals, for the drivers who raced before and after
+2021 only. Positive means slower on laps from 2021 than the ability and career
+terms predict, negative faster.
 
 ```@raw html
 <div id="fig-lap-deviation" class="diomedes-figure"></div>
@@ -262,7 +280,7 @@ diomedesFigure("fig-lap-deviation", {
       encoding: { x: { field: "lap_dev_q05", type: "quantitative",
                        title: "Lap deviation δ, % of race time (negative = faster on laps from 2021)" },
                   x2: { field: "lap_dev_q95" } } },
-    { mark: { type: "point", filled: true, size: 45 },
+    { mark: { type: "point", filled: true, size: 45, color: "#54a24b" },
       encoding: { x: { field: "lap_dev_mean", type: "quantitative" } } }
   ]
 });
@@ -317,7 +335,7 @@ To compare the two on one scale, each driver gets:
 Both are % of race time in average-season units, so they add up to an
 **overall** figure. Negative is faster. Using one reference race for everyone
 keeps the comparison about the drivers. Measured in each driver's own races,
-both parts would mostly reflect their era: 1950s fields were several times more
+both would mostly reflect their era: 1950s fields were several times more
 spread out, and incidents cost more.
 
 ```@raw html
@@ -338,6 +356,7 @@ diomedesFigure("fig-driver-incidents", {
   transform: [
     { filter: "datum.rows >= minrows" },
     { calculate: "(datum.first_season + datum.last_season) / 2", as: "mid" },
+    { calculate: "datum.lap_races == 0 ? 'race results (1950–2020)' : datum.race_rows == 0 ? 'laps (2021–2026)' : 'raced before and after 2021'", as: "measured" },
     { calculate: "search != '' && indexof(lower(datum.name), lower(search)) >= 0", as: "match" }
   ],
   width: "container",
@@ -353,11 +372,12 @@ diomedesFigure("fig-driver-incidents", {
              title: "Incident part, % of race time (negative = fewer incidents)" },
         size: { field: "rows", type: "quantitative", title: "Races", scale: { range: [15, 300] } },
         color: { condition: { test: "datum.match", value: "#e45756" },
-                 field: "mid", type: "quantitative", title: "Middle of career", scale: { scheme: "viridis" },
-                 legend: { format: "d" } },
+                 field: "measured", type: "nominal", title: "Measured by",
+                 scale: { domain: ["race results (1950–2020)", "laps (2021–2026)", "raced before and after 2021"],
+                          range: ["#4c78a8", "#f58518", "#54a24b"] } },
         opacity: { condition: { test: "search == '' || datum.match", value: 0.8 }, value: 0.15 },
         tooltip: [
-          { field: "name", title: "Driver" },
+          { field: "name", title: "Driver" }, { field: "measured", title: "Measured by" },
           { field: "first_season", title: "First season" }, { field: "last_season", title: "Last season" },
           { field: "race_rows", title: "Race results (to 2020)" },
           { field: "lap_races", title: "Lap-part races (from 2021)" },
@@ -372,6 +392,7 @@ diomedesFigure("fig-driver-incidents", {
 </script>
 ```
 
+Colour shows what measured each driver, as in the chart of every driver above.
 Drivers in the lower left were fast and rarely lost time; those in the upper
 right were slower and lost more. What stands out:
 
@@ -416,8 +437,8 @@ diomedesFigure("fig-driver-overall", {
     { filter: "datum.rows >= minrows" },
     { window: [{ op: "row_number", as: "rank" }], sort: [{ field: "overall_mean", order: "ascending" }] },
     { filter: "datum.rank <= 25" },
-    { fold: ["pace_part_mean", "incident_part_mean"], as: ["part", "value"] },
-    { calculate: "datum.part == 'pace_part_mean' ? 'pace' : 'incidents'", as: "part" }
+    { fold: ["pace_part_mean", "incident_part_mean"], as: ["component", "value"] },
+    { calculate: "datum.component == 'pace_part_mean' ? 'pace' : 'incidents'", as: "component" }
   ],
   width: "container",
   height: { step: 16 },
@@ -425,8 +446,9 @@ diomedesFigure("fig-driver-overall", {
   encoding: {
     y: { field: "name", type: "nominal", title: null, sort: { field: "overall_mean", order: "ascending" } },
     x: { field: "value", type: "quantitative", stack: "zero", title: "% of race time (negative = faster)" },
-    color: { field: "part", type: "nominal", title: "Part", scale: { domain: ["pace", "incidents"], range: ["#4c78a8", "#f58518"] } },
-    tooltip: [{ field: "name", title: "Driver" }, { field: "part", title: "Part" },
+    // not the part colours: these are the two components of race pace, not the parts of the fit
+    color: { field: "component", type: "nominal", title: "Component", scale: { domain: ["pace", "incidents"], range: ["#72b7b2", "#e45756"] } },
+    tooltip: [{ field: "name", title: "Driver" }, { field: "component", title: "Component" },
               { field: "value", title: "% of race time", format: ".2f" },
               { field: "overall_mean", title: "Overall (%)", format: ".2f" },
               { field: "overall_q05", title: "Overall 5%", format: ".2f" }, { field: "overall_q95", title: "Overall 95%", format: ".2f" }]

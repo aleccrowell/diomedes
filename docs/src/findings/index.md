@@ -2,7 +2,11 @@
 
 Every F1 result on these pages comes from one model fit: the joint race + lap
 model, fitted to every F1 race from 1950 to 2026 (2026 through the races run
-when it was fitted). It has two parts, fitted together:
+when it was fitted).
+
+## Two parts, one fit
+
+The fit has two parts, fitted together, and each covers its own seasons:
 
 - **The race part**, 1950–2020: the pace + loss model on finishing gaps from the
   Jolpica API, with every classified finisher, lapped cars as intervals, and
@@ -11,13 +15,63 @@ when it was fitted). It has two parts, fitted together:
   times with reconciled pit stops), with the tyres, starts and track conditions
   on each lap from FastF1 and OpenF1.
 
-The parts cover different seasons, so no race is counted twice. What joins
-them is the drivers: each driver has **one ability**, one career slope and one
-incident-proneness offset, shared by both parts, and the population age curve
-is shared too. Drivers who raced both before and after the end of 2020 have a
-lap deviation on top, the difference between their pace on laps from 2021 and
-their ability (see [Drivers in both parts](@ref)). Seasons and car-seasons to
-2020 come from the race part, from 2021 from the lap part.
+**Why the switch is at 2021.** The lap part needs to know, for each lap, which
+tyre compound was on the car, the track temperature and whether rain was
+falling, and it needs pit stops checked against the timing data. The timing
+data give those from 2021. Earlier races have no laps of that kind, so they
+enter through their finishing gaps.
+
+**No race is counted twice.** Each race enters through one kind of data, never
+both. A finishing gap is the sum of a driver's laps, so using the gap and the
+laps of the same race would count it twice. "Both parts" never means both
+kinds of data on the same race.
+
+```@raw html
+<p><b>What links the parts.</b> Each driver has <b>one ability</b>, shared by
+both parts.
+<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-filter="race_rows>=1 & lap_races>=1" data-format="int">…</span>
+drivers raced before and after 2021, so they have race results to 2020 and laps
+from 2021. They tie the two parts together: their ability is measured mostly
+from their results, and a <b>lap deviation</b> δ<sub>l</sub> takes up how their
+pace on laps differs from it. Drivers who started in 2021 or later are placed
+on the historical scale through them. The population age curve, each driver's
+career slope and each driver's incident-proneness offset are shared by both
+parts as well. The other
+<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-filter="lap_races==0" data-format="int">…</span>
+drivers have race results only, and
+<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-filter="race_rows==0" data-format="int">…</span>
+laps only.</p>
+```
+
+The lap deviations are on the Drivers page, under
+[Drivers who raced before and after 2021](@ref).
+
+**What doesn't carry across.** The season paths (the pace scale κ, and the
+probability π and size λ of routine losses) are terms of the race part, so they
+end in 2020. Car-seasons to 2020 come from the race part, split into chassis,
+engine, works-team and residual parts, with in-season trends and circuit
+slopes. Car-seasons from 2021 come from the lap part: each team's chassis walk
+from race to race, with no split. Because the data and the terms change at
+2021, a step between 2020 and 2021 in a driver's or a car's line can be the
+change of method as much as a change on track.
+
+### How the figures show it
+
+```@raw html
+<p>Figures that show drivers or seasons from both parts colour each result by
+what measured it, under the legend title <i>Measured by</i>:</p>
+<ul>
+<li><span style="color:#4c78a8">&#9632;</span> <b>race results (1950–2020)</b>: the race part;</li>
+<li><span style="color:#f58518">&#9632;</span> <b>laps (2021–2026)</b>: the lap part;</li>
+<li><span style="color:#54a24b">&#9632;</span> <b>raced before and after 2021</b>: drivers with race results to 2020 and laps from 2021.</li>
+</ul>
+<p>On a season axis that crosses 2020/21, a dashed line between 2020 and 2021,
+labelled <i>results → laps</i>, marks the switch. A figure that comes from one
+part only says so beside it: <i>Race part, 1950–2020</i> or <i>Lap part,
+2021–2026</i>.</p>
+```
+
+## The fit
 
 ```@raw html
 <div id="manifest-table"></div>
@@ -35,7 +89,7 @@ fetch(documenterBaseURL + "/assets/data/joint/manifest.json").then(r => r.json()
        <tr><th>Fit</th><td><code>${m.fit}</code></td></tr>
        <tr><th>Race data</th><td>${m.race_data}</td></tr>
        <tr><th>Lap data</th><td>${m.lap_data}</td></tr>
-       <tr><th>Drivers</th><td>${dr.total}: ${dr.race} in the race part, ${dr.lap} in the lap part, ${dr.both} in both</td></tr>
+       <tr><th>Drivers</th><td>${dr.total}: ${dr.race} with race results to 2020, ${dr.lap} with laps from 2021, ${dr.both} of them raced before and after 2021</td></tr>
        <tr><th>Posterior</th><td>${m.chains} chains × ${m.draws_per_chain} draws, ${cv.divergences} divergence(s)${lj ? `; mean log density by chain ${lj}` : ""}</td></tr>
        <tr><th>Convergence</th><td>identified quantities: worst R-hat ${cv.max_rhat}, min bulk ESS ${cv.min_ess}; by group (number of quantities, worst R-hat, min ESS, how many with R-hat over 1.05):
          <table><thead><tr><th>group</th><th>n</th><th>R-hat</th><th>ESS</th><th>&gt; 1.05</th></tr></thead><tbody>${grow}</tbody></table></td></tr>
@@ -75,8 +129,8 @@ time and no scale factor links them. The model is [`joint_effects`](@ref).
 ## Pages
 
 - [Drivers](drivers.md): rankings with uncertainty, every driver in one
-  explorable chart, the lap deviations of drivers in both parts, and speed
-  against incident proneness.
+  explorable chart, the lap deviations of drivers who raced before and after
+  2021, and speed against incident proneness.
 - [Driver vs car](explorer.md): every driver-season split into the driver's
   part and the car's part.
 - [Cars](cars.md): each season's field, dominant cars, and in-season
