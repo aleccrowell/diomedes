@@ -270,7 +270,11 @@ function identified_draws(chain, g::GapData, model::AbstractString; cov = LossCo
         haskey(θ, :τ_dinc) && put!(:dinc, i, c, driver_incident_offsets(θ))
         haskey(θ, :τ_dx) && put!(:dsurf, i, c, driver_surface_slopes(θ.τ_dx, θ.u_dx, length(g.competitors)))   # WRC (#82)
         haskey(θ, :μ_r) && put!(:rally, i, c, θ.μ_r)                                                       # rally levels (#82)
-        rbw === nothing || put!(:road, i, c, road_walk_levels(θ.τ_road, θ.e_road, rbw))                    # road walk (#182)
+        # road walk (#182): each surface's levels centred on their mean (the first bin's level is fixed at 0,
+        # so uncentred it has no R-hat)
+        rbw === nothing || put!(:road, i, c, let lv = reshape(road_walk_levels(θ.τ_road, θ.e_road, rbw), 3, :)
+                                              vec(lv .- mean(lv; dims = 2))
+                                          end)
         basis === nothing || put!(:age, i, c, age_curve(θ.τ_age, θ.e_age, basis))
         if spec.family === :pl
             πr, λr = race_loss(θ, cov, spec.loss_duration, spec.era)
