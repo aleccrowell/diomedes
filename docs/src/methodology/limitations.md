@@ -71,6 +71,11 @@
   pace (holding a position, saving tyres or fuel) beyond what the traffic and lead
   terms capture reads as falling short of their peak
   ([#113](https://github.com/aleccrowell/diomedes/issues/113)).
-- **Rallying lacks covariates.** The WRC fit, separate from the joint model, has no
-  road order or surface terms, and its driver effects are relative to a field that
-  is mostly amateurs ([#33](https://github.com/aleccrowell/diomedes/issues/33), [#28](https://github.com/aleccrowell/diomedes/issues/28)).
+- **Rallying lacks weather and career terms.** The WRC fit, separate from the joint
+  model, has surface, road-position and stage-length terms but no weather,
+  age curve or career slopes. Its driver effects are relative to a field that is
+  mostly amateurs ([#28](https://github.com/aleccrowell/diomedes/issues/28),
+  [#82](https://github.com/aleccrowell/diomedes/issues/82)).
+- **WRC time losses aren't incidents.** On rally stages the loss part covers most
+  stage times, so it models the general skew of stage times rather
+  than rare incidents ([#82](https://github.com/aleccrowell/diomedes/issues/82)).

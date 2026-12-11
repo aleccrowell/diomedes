@@ -4,7 +4,7 @@
 #   julia --project scripts/export_site.jl retire [prefix=retire]
 #   julia --project scripts/export_site.jl laps [tag=laps_2011-2026_recorded_slopes_lead_tyremgmt_starts_age_circ_track_dinc_big_rwalk_nostartdrv_traffic_fpace_short_keepslow] [source=jolpica]
 #   julia --project scripts/export_site.jl laps_conditions [tag=laps_2021-2026_recorded_…_short_cond_wetallg_wetrace_racedegc_tyreage_pitfix_agemin3_keepslow_keepwet]
-#   julia --project scripts/export_site.jl wrc [model=pl_dur_rw_kappa_cdrv_tdrv_fgam]
+#   julia --project scripts/export_site.jl wrc [model=pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_road]
 #
 # Run from the repository root with the fits in output/. Each mode writes compact
 # tables and a manifest.json (what they came from: model or fit tag, data, draws,
@@ -56,7 +56,7 @@
 #   _peak.csv and _incidents.csv when the fit has `short` / `dinc`),
 #   plus the same drivers and car-seasons joined with the race model's effects (run
 #   `race` first), with convergence from output/<tag>_combine.txt.
-# wrc: the effect tables of scripts/gap_fit.jl wrc2018-2025 <model> combine. Its
+# wrc: the effect tables of scripts/gap_fit.jl wrc2018-2026 <model> combine (+ surface and road tables, #82). Its
 #   convergence isn't recomputed: the WRC source refreshes its season list, so the
 #   data could differ from the fit's; the manifest points to where it was reported.
 
@@ -784,10 +784,10 @@ function export_laps_conditions(tag)
     println("wrote $dir")
 end
 
-function export_wrc(model)
+function export_wrc(model; data = "wrc2018-2026")
     dir = joinpath(OUT, "wrc")
     mkpath(dir)
-    tag = "gap_wrc2018-2025_$(model)"
+    tag = "gap_$(data)_$(model)"
     d = round_floats!(CSV.read("output/$(tag)_competitor_effects.csv", DataFrame))
     CSV.write(joinpath(dir, "drivers.csv"), select(d, :label => :id, :name, :mean, :sd, :q05, :q95, :n_obs => :stages))
     c = round_floats!(CSV.read("output/$(tag)_machine_effects.csv", DataFrame))
@@ -795,9 +795,25 @@ function export_wrc(model)
     c.manufacturer, c.tier, c.season = [x[1] for x in m], [x[2] for x in m], [parse(Int, x[3]) for x in m]
     CSV.write(joinpath(dir, "cars.csv"), select(c, :label => :id, :manufacturer, :tier, :season, :mean, :sd, :q05, :q95,
                                                  :n_obs => :stage_times))
+    # surface slopes (#82): each driver's and car-season's pace on tarmac, snow and in Monte Carlo's winter
+    # conditions against its own pace elsewhere. Covariates are centred per driver and car-season, so a slope is
+    # informed only by stage times both on that surface and off it; the rest are the prior and are left out.
+    sf = "output/$(tag)_surface_effects.csv"
+    if isfile(sf)
+        s = round_floats!(CSV.read(sf, DataFrame; types = Dict(:label => String)))
+        total = merge(Dict(("driver", string(l)) => n for (l, n) in zip(d.label, d.n_obs)),
+                      Dict(("car", string(l)) => n for (l, n) in zip(c.label, c.n_obs)))
+        s = filter(r -> 0 < r.n_obs < total[(r.kind, r.label)], s)
+        CSV.write(joinpath(dir, "surface.csv"), select(s, :kind, :label => :id, :name, :surface, :mean, :sd, :q05, :q95,
+                                                       :n_obs => :stage_times))
+    end
+    rf = "output/$(tag)_road_effects.csv"
+    isfile(rf) && CSV.write(joinpath(dir, "road.csv"), round_floats!(CSV.read(rf, DataFrame)))
     write_manifest(dir, (; model, fit = tag,
-                         data = "WRC 2018–2025 stage times, top two tiers (Rally1 incl. WRC, Rally2 incl. R5), wrc.com timing API",
-                         convergence = "reported in https://github.com/aleccrowell/diomedes/pull/33",
+                         data = "WRC 2018–2026 driven stage times (organiser-assigned times and super specials left out), " *
+                                "top two tiers (Rally1 incl. WRC, Rally2 incl. R5), wrc.com timing API; " *
+                                "surfaces from reference/wrc/",
+                         convergence = "reported in https://github.com/aleccrowell/diomedes/issues/82",
                          exported_by = "scripts/export_site.jl wrc"))
     println("wrote $dir")
 end
@@ -817,7 +833,7 @@ elseif mode == "laps"
 elseif mode == "laps_conditions"
     export_laps_conditions(get(ARGS, 2, "laps_2021-2026_recorded_slopes_lead_tyremgmt_starts_age_circ_track_dinc_big_rwalk_nostartdrv_rwrel_traffic_fpace_short_cond_wetallg_wetrace_racedegc_tyreage_pitfix_agemin3_keepslow_keepwet"))
 elseif mode == "wrc"
-    export_wrc(get(ARGS, 2, "pl_dur_rw_kappa_cdrv_tdrv_fgam"))
+    export_wrc(get(ARGS, 2, "pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_road"))
 else
     error("unknown mode $mode: race, retire, laps, laps_conditions or wrc")
 end

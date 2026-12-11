@@ -628,10 +628,13 @@ struct LossCovariates
     cars::Union{Nothing,CarWalks}           # chassis and engine walks (#95), if given
 end
 LossCovariates(g::GapData, spec) =
-    LossCovariates(g; circuits = get(spec, :circ, false) || get(spec, :track, false) ? circuit_table() : nothing,
-                   cars = get(spec, :walk, false) ? car_table() : nothing, durc = get(spec, :durc, false))
-function LossCovariates(g::GapData; circuits = nothing, cars = nothing, durc::Bool = false)
-    ld = log.(g.race_minutes)
+    LossCovariates(g; circuits = get(spec, :surf, false) ? wrc_surface_circuits(g) :
+                                 get(spec, :circ, false) || get(spec, :track, false) ? circuit_table() : nothing,
+                   cars = get(spec, :walk, false) ? car_table() : nothing, durc = get(spec, :durc, false),
+                   duration = get(spec, :km, false) ? wrc_stage_km(g) : nothing)
+# `duration`: a per-race length to use in place of the winner's time (WRC stage km, `km`, #82)
+function LossCovariates(g::GapData; circuits = nothing, cars = nothing, durc::Bool = false, duration = nothing)
+    ld = log.(duration === nothing ? g.race_minutes : duration)
     lds = (ld .- mean(ld)) ./ std(ld)
     if durc         # centred within season, on the same (all-race) scale
         sm = Dict(s => mean(lds[g.race_season .== s]) for s in unique(g.race_season))
@@ -1042,6 +1045,34 @@ function ChainRulesCore.rrule(::typeof(_car_row_offsets), cx, rows::NamedTuple, 
 end
 ReverseDiff.@grad_from_chainrules _car_row_offsets(cx::ReverseDiff.TrackedArray, rows::NamedTuple, κs::ReverseDiff.TrackedArray)
 
+# Per-row Σ_k cx[(k - 1)·n + idx[i]]·x[i, k], with a hand-written rule like `_car_row_offsets` but without the
+# division by κ: for driver terms, which are scaled by κ in the likelihood (drivers' surface slopes, #82).
+# Through ReverseDiff the indexing and products took most of the gradient's time (0.05 → ~0.35 s on WRC).
+function _row_offsets(cx, rows::NamedTuple)
+    (; idx, x) = rows
+    n = length(cx) ÷ size(x, 2)
+    out = zeros(promote_type(eltype(cx), eltype(x)), length(idx))
+    for k in axes(x, 2), i in eachindex(idx)
+        out[i] += cx[(k - 1) * n + idx[i]] * x[i, k]
+    end
+    return out
+end
+function ChainRulesCore.rrule(::typeof(_row_offsets), cx, rows::NamedTuple)
+    (; idx, x) = rows
+    out = _row_offsets(cx, rows)
+    function pullback(ȳ)
+        ȳ = ChainRulesCore.unthunk(ȳ)
+        n = length(cx) ÷ size(x, 2)
+        ∂cx = zeros(length(cx))
+        for k in axes(x, 2), i in eachindex(idx)
+            ∂cx[(k - 1) * n + idx[i]] += ȳ[i] * x[i, k]
+        end
+        return NoTangent(), ∂cx, NoTangent()
+    end
+    return out, pullback
+end
+ReverseDiff.@grad_from_chainrules _row_offsets(cx::ReverseDiff.TrackedArray, rows::NamedTuple)
+
 "Names of the pace-scale parameters (#15), in sampling order (after the loss parameters)."
 pace_param_names(pace_scale::Bool, ncres::Bool = false, kc::Bool = false, kst::Bool = false) =
     pace_scale ? (:τ_κ, kst ? :l_κ : kc ? :s_κ : :e_κ, ncres ? :z_res : :b_mach) : ()
@@ -1195,7 +1226,16 @@ effects are then comparable across eras.
     if !pace_scale
         z_mach ~ StdNormalVec(length(g.machines))
     end
-    if race_hier            # (#32) hierarchical race intercepts: the common level is learned
+    if get(ext, :rally, nothing) !== nothing    # (#82) stage intercepts nested in rallies (WRC)
+        rix, nrally = ext.rally
+        μ_γ ~ Normal(ps.m, 4ps.s)
+        τ_r ~ truncated(Normal(0, 4ps.s); lower = 0)          # spread of the rallies' levels
+        τ_γ ~ truncated(Normal(0, 4ps.s); lower = 0)          # spread of a rally's stages around its level
+        μ_r ~ IsoNormalVec(μ_γ, τ_r, nrally)
+        # centred: each stage's ~35 crews pin its intercept far tighter than τ_γ
+        γ ~ FlatVec(length(g.races))
+        @addlogprob! (; logprior = -sum(abs2.((γ .- μ_r[rix]) ./ τ_γ)) / 2 - length(γ) * (log(τ_γ) + log(2π) / 2))
+    elseif race_hier            # (#32) hierarchical race intercepts: the common level is learned
         μ_γ ~ Normal(ps.m, 4ps.s)
         τ_γ ~ truncated(Normal(0, 4ps.s); lower = 0)
         γ ~ IsoNormalVec(μ_γ, τ_γ, length(g.races))
@@ -1295,6 +1335,20 @@ effects are then comparable across eras.
                                   row_season)
             hdrv = hdrv === nothing ? hcx : hdrv .+ hcx
         end
+        if get(ext, :dsurf, nothing) !== nothing     # drivers' surface slopes (#82), scaled by κ like the drivers
+            dsr = ext.dsurf
+            nkd = size(dsr.xd, 2)
+            τ_dx ~ filldist(truncated(Normal(0, 0.5ps.s); lower = 0), nkd)
+            u_dx ~ StdNormalVec(length(g.competitors) * nkd)
+            hds = driver_surface_offsets(driver_surface_slopes(τ_dx, u_dx, length(g.competitors)), dsr)
+            hdrv = hdrv === nothing ? hds : hdrv .+ hds
+        end
+        if get(ext, :road, nothing) !== nothing      # road position by surface (#82), not scaled by κ: offset/κ
+            rr = ext.road
+            β_road ~ IndepNormal(fill(Float64(ps.s), 3))   # % per unit log road position: gravel, tarmac, snow
+            hro = car_row_offsets(β_road, rr.surf, reshape(rr.z, :, 1), κs, row_season)   # fused rule
+            hdrv = hdrv === nothing ? hro : hdrv .+ hro
+        end
         if cov.cars !== nothing     # chassis and engine walks over seasons (#95), average-season units like hdrv
             cw = cov.cars
             τ_ch ~ truncated(Normal(0, ps.s); lower = 0)          # step sd per year
@@ -1378,14 +1432,24 @@ function paceloss_effects(g::GapData; loss_duration::Bool = false, era::Symbol =
                           circ::Bool = false, track::Bool = false, walk::Bool = false, walk1::Bool = false,
                           works::Bool = false, dinc::Bool = false, ncres::Bool = false, wlev::Bool = false,
                           kc::Bool = false, kst::Bool = false, wst::Bool = false, wstc::Bool = false, wstl::Bool = false,
-                          wlevn::Bool = false, circuits = circ || track ? circuit_table() : nothing, cars = walk ? car_table() : nothing,
-                          prior_scale = PriorScale(g), durc::Bool = false, drivers = nothing)
+                          wlevn::Bool = false, rgam::Bool = false, surf::Bool = false, road::Bool = false, km::Bool = false,
+                          circuits = (circ || track) && !surf ? circuit_table() : nothing,
+                          cars = walk ? car_table() : nothing, prior_scale = PriorScale(g), durc::Bool = false, drivers = nothing)
     era in ERA_TERMS || throw(ArgumentError("era must be one of $ERA_TERMS"))
+    # WRC (#82): surfaces read through the circuit terms (car-season slopes, track terms on π and λ)
+    if surf
+        circuits isa RaceCircuits || (circuits = wrc_surface_circuits(g))   # built surfaces may be passed in (tests)
+        circ = true; track = true
+    end
+    road && !surf && throw(ArgumentError("road position is by surface: it needs surf"))
+    km && !loss_duration && throw(ArgumentError("km is the duration covariate's stage length: it needs loss_duration"))
+    rgam && (race_hier || race_mean) && (race_hier = false; race_mean = false)
     race_hier && race_mean && throw(ArgumentError("race_hier and race_mean are alternatives"))
     (circ || track) && circuits === nothing && throw(ArgumentError("circ and track need a circuit table (circuits)"))
     walk && cars === nothing && throw(ArgumentError("walk needs the car tables (cars)"))
     durc && !loss_duration && throw(ArgumentError("durc centres the duration term: it needs loss_duration"))
-    cov = LossCovariates(g; circuits = circ || track ? circuits : nothing, cars = walk ? cars : nothing, durc)
+    cov = LossCovariates(g; circuits = circ || track ? circuits : nothing, cars = walk ? cars : nothing, durc,
+                         duration = km ? wrc_stage_km(g) : nothing)
     (era === :rw || pace_scale) && cov.n_seasons < 2 &&
         throw(ArgumentError("random walks over seasons need at least 2 seasons"))
     age && !pace_scale && throw(ArgumentError("the age curve is implemented for pace-scale models (pace_scale = true)"))
@@ -1406,7 +1470,11 @@ function paceloss_effects(g::GapData; loss_duration::Bool = false, era::Symbol =
     return paceloss_effects(g, season_counts(g), cov, loss_duration, era, pace_scale,
                             age ? AgeCurveBasis(g) : nothing, big_loss, career_rows, dev ? DevRows(g) : nothing,
                             centred_drivers, driver_ν === nothing ? nothing : Float64(driver_ν), race_hier, race_mean, prior_scale,
-                            circ ? CircuitRows(g, cov.circuits) : nothing, track, (; walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn, drivers))
+                            circ ? CircuitRows(g, cov.circuits) : nothing, track,
+                            (; walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn, drivers,
+                             rally = rgam ? wrc_stage_rallies(g) : nothing,
+                             dsurf = surf ? DriverSurfRows(g, cov.circuits) : nothing,
+                             road = road ? RoadRows(g, cov.circuits) : nothing))
 end
 
 """
@@ -1422,7 +1490,8 @@ function paceloss_init_values(g::GapData, model; rng = Random.default_rng(), los
                               dev::Bool = false, centred_drivers::Bool = false, race_hier::Bool = false, race_mean::Bool = !race_hier,
                               circ::Bool = false, track::Bool = false, walk::Bool = false, walk1::Bool = false, works::Bool = false,
                               dinc::Bool = false, ncres::Bool = false, wlev::Bool = false, kc::Bool = false, kst::Bool = false,
-                              wst::Bool = false, wstc::Bool = false, wstl::Bool = false, wlevn::Bool = false)
+                              wst::Bool = false, wstc::Bool = false, wstl::Bool = false, wlevn::Bool = false,
+                              rgam::Bool = false, surf::Bool = false, road::Bool = false)
     cov = model.args.cov
     race_gap = [let ys = g.y[g.t_race .== r]; isempty(ys) ? 0.0 : mean(ys) end
                  for r in eachindex(g.races)]
@@ -1473,6 +1542,17 @@ function paceloss_init_values(g::GapData, model; rng = Random.default_rng(), los
         works && (p = (; p..., β_works = 0.1 * randn(rng)))
     end
     dinc && (p = (; p..., τ_dinc = 0.05 + 0.05 * rand(rng), u_dinc = 0.1 .* randn(rng, length(g.competitors))))
+    if rgam             # stages nested in rallies (#82): each rally's level at its stages' mean gap
+        rix, nr = model.args.ext.rally
+        lev = [mean(race_gap[rix .== k]) for k in 1:nr]
+        p = (; p..., μ_γ = mean(lev) + 0.1 * randn(rng), τ_r = max(std(lev), 0.1) * (0.9 + 0.2 * rand(rng)),
+             τ_γ = max(std(race_gap .- lev[rix]), 0.1) * (0.9 + 0.2 * rand(rng)), μ_r = lev .+ 0.1 .* randn(rng, nr))
+    end
+    if surf             # drivers' surface slopes (#82)
+        nkd = size(model.args.ext.dsurf.xd, 2)
+        p = (; p..., τ_dx = 0.05 .+ 0.05 .* rand(rng, nkd), u_dx = 0.1 .* randn(rng, length(g.competitors) * nkd))
+    end
+    road && (p = (; p..., β_road = 0.1 .* randn(rng, 3)))
     race_hier && (p = (; p..., μ_γ = mean(race_gap) + 0.1 * randn(rng), τ_γ = std(race_gap) * (0.9 + 0.2 * rand(rng))))
     race_mean && (p = (; p..., μ_γ = mean(race_gap) + 0.1 * randn(rng)))
     centred_drivers && (p = (; (k => v for (k, v) in pairs(p) if k !== :z_comp)...,
@@ -1495,7 +1575,9 @@ function fit_paceloss(g::GapData; loss_duration::Bool = false, era::Symbol = :no
                       race_hier::Bool = false, race_mean::Bool = !race_hier, circ::Bool = false, track::Bool = false,
                       walk::Bool = false, walk1::Bool = false, works::Bool = false, dinc::Bool = false, ncres::Bool = false,
                       wlev::Bool = false, kc::Bool = false, kst::Bool = false, wst::Bool = false, wstc::Bool = false, wstl::Bool = false,
-                      wlevn::Bool = false, durc::Bool = false, circuits = circ || track ? circuit_table() : nothing,
+                      wlevn::Bool = false, durc::Bool = false, rgam::Bool = false, surf::Bool = false, road::Bool = false,
+                      km::Bool = false, init_override::NamedTuple = (;),
+                      circuits = (circ || track) && !surf ? circuit_table() : nothing,
                       cars = walk ? car_table() : nothing, n_samples::Int = 1000, n_chains::Int = 1, ensemble = MCMCSerial(),
                       sampler = gap_sampler(), rng = Random.default_rng(), progress::Bool = true,
                       progress_log::Union{Nothing,IO} = nothing, log_every::Int = 100,
@@ -1505,8 +1587,12 @@ function fit_paceloss(g::GapData; loss_duration::Bool = false, era::Symbol = :no
         throw(ArgumentError("paceloss_effects needs uncompiled ReverseDiff (see gap_sampler)"))
     checkpoint === nothing || n_chains == 1 || throw(ArgumentError("checkpointed fits run one chain per call"))
     model = paceloss_effects(g; loss_duration, era, pace_scale, age, big_loss, slopes, dev, centred_drivers, driver_ν,
-                             race_hier, race_mean, circ, track, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn, circuits, cars, durc)
-    init() = InitFromParams(paceloss_init_values(g, model; rng, loss_duration, era, pace_scale, age, big_loss, slopes, dev, centred_drivers, race_hier, race_mean, circ, track, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn))
+                             race_hier, race_mean, circ, track, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn, circuits, cars, durc,
+                             rgam, surf, road, km)
+    init() = InitFromParams(merge(paceloss_init_values(g, model; rng, loss_duration, era, pace_scale, age, big_loss, slopes, dev, centred_drivers,
+                                                 race_hier = race_hier && !rgam, race_mean = race_mean && !rgam, circ = circ || surf,
+                                                 track = track || surf, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn,
+                                                 rgam, surf, road), init_override))   # starting values given (#82)
     # one chain saved in blocks, resumable (see run_nuts_checkpointed)
     checkpoint === nothing ||
         return run_nuts_checkpointed(model, init(), checkpoint; n_samples, seed, progress_log, log_every, kwargs...)

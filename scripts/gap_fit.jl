@@ -2,7 +2,7 @@
 #
 #   julia --project scripts/gap_fit.jl <data> <model>                  # 4 chains, one after another
 #   julia --project scripts/gap_fit.jl <data> <model> chain <k>        # one chain (seed k), saved to output/
-#   julia --project scripts/gap_fit.jl <data> <model> chain <k> block=25 [step=<x>] [warm=<tag>] [probe]
+#   julia --project scripts/gap_fit.jl <data> <model> chain <k> block=25 [step=<x>] [warm=<tag>] [metric=<file>] [probe]
 #   julia --project scripts/gap_fit.jl <data> <model> combine [n=4]    # combine saved chains 1..n
 #
 # Data modes (built by scripts/gap_data.jl):
@@ -43,7 +43,7 @@ using Turing: FlexiChains, NUTS
 # The flag `probe` adds _probe to the output names, so a short test run never mixes with a fit.
 # The flag `dense` (with block=) samples with a metric dense over the scalars and diagonal
 # elsewhere (#154, `block_nuts`), adapted in warm-up; it adds _dense to the output names.
-KEYS = ("delta", "block", "step", "draws", "warmup", "warm")
+KEYS = ("delta", "block", "step", "draws", "warmup", "warm", "metric", "init")
 opt(key) = (i = findfirst(a -> startswith(a, key * "="), ARGS); i === nothing ? nothing : split(ARGS[i], "="; limit = 2)[2])
 for a in ARGS
     occursin('=', a) && split(a, "=")[1] ∉ KEYS && error("unknown option $a (known: $(join(KEYS, ", ")))")
@@ -68,7 +68,8 @@ fit(; kw...) = spec.family === :t4 ? fit_gaps(g; sampler, kw...) :
     fit_paceloss(g; loss_duration = spec.loss_duration, era = spec.era, pace_scale = spec.pace_scale,
                  age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, dev = spec.dev,
                  centred_drivers = spec.centred_drivers, driver_ν = spec.driver_ν,
-                 race_hier = spec.race_hier, race_mean = spec.race_mean, circ = spec.circ, track = spec.track, walk = spec.walk, walk1 = spec.walk1, works = spec.works, dinc = spec.dinc, ncres = spec.ncres, wlev = spec.wlev, kc = spec.kc, kst = spec.kst, wst = spec.wst, wstc = spec.wstc, wstl = spec.wstl, wlevn = spec.wlevn, durc = spec.durc, sampler, kw...)
+                 race_hier = spec.race_hier, race_mean = spec.race_mean, circ = spec.circ, track = spec.track, walk = spec.walk, walk1 = spec.walk1, works = spec.works, dinc = spec.dinc, ncres = spec.ncres, wlev = spec.wlev, kc = spec.kc, kst = spec.kst, wst = spec.wst, wstc = spec.wstc, wstl = spec.wstl, wlevn = spec.wlevn, durc = spec.durc,
+                 rgam = spec.rgam, surf = spec.surf, road = spec.road, km = spec.km, sampler, kw...)
 
 include("gap_data.jl")
 res, g = gap_data(mode)
@@ -84,7 +85,23 @@ if action == "chain"
     else
         kw = (; checkpoint = "output/$(tag)_chain$(k)", seed = k, block = parse(Int, opt("block")), n_samples, δ,
               fixed_step = opt("step") === nothing ? nothing : parse(Float64, opt("step")))
-        if opt("warm") === nothing
+        if opt("init") !== nothing
+            # init=<file>: start near given values (e.g. a published fit's drivers and car-seasons, from
+            # scripts/wrc_warm_metric.jl), jittered per chain: effects ± N(0, 0.1²), scales × U(0.9, 1.1) (#82)
+            rng0 = Xoshiro(1000 + k)
+            iv = deserialize(opt("init"))
+            iv = NamedTuple(n => (v isa AbstractVector ? v .+ 0.1 .* randn(rng0, length(v)) : v * (0.9 + 0.2 * rand(rng0)))
+                            for (n, v) in pairs(iv))
+            println("starting values from $(opt("init")): ", join(keys(iv), ", ")); flush(stdout)
+            kw = (; kw..., init_override = iv)
+        end
+        if opt("metric") !== nothing
+            # metric=<file>: warm-up from a starting diagonal metric and step size (; Minv, ϵ) built for this
+            # model, e.g. by scripts/wrc_warm_metric.jl, instead of a unit metric (#82)
+            wm = deserialize(opt("metric"))
+            println("starting metric from $(opt("metric")): step size $(round(wm.ϵ; sigdigits = 3))"); flush(stdout)
+            kw = (; kw..., n_adapts = parse(Int, something(opt("warmup"), "500")), external = lap_warm_sampler(wm.Minv, wm.ϵ; δ))
+        elseif opt("warm") === nothing
             kw = (; kw..., n_adapts = parse(Int, something(opt("warmup"), "500")), dense_scalars = dense)
         elseif dense
             wa = Diomedes.checkpoint_adapted("output/$(opt("warm"))_chain$(k)")
@@ -125,7 +142,8 @@ if spec.family === :pl
               Diomedes.works_param_names(spec.works)..., Diomedes.dinc_param_names(spec.dinc)...)
         k in (:z_π_era, :z_λ_era, :e_π_rw, :e_λ_rw, :e_κ, :s_κ, :l_κ, :b_mach, :z_res, :e_age, :u_slope, :u_dev, :u_cx, :z_ch, :z_en, :zl_ch, :zl_en, :xs_ch, :xs_en, :u_dinc) && continue
         if k in (:τ_cx, :β_track_π, :β_track_λ)     # one per circuit covariate (#81)
-            labels = k === :τ_cx ? ("speed", "rough", "temp") : ("tight", "mixed", "wet")
+            labels = spec.surf ? ("tarmac", "snow", "winter") :       # WRC surfaces vs gravel (#82)
+                     k === :τ_cx ? ("speed", "rough", "temp") : ("tight", "mixed", "wet")
             v = stack(vec(chain[k]))
             for (j, l) in enumerate(labels)
                 println("$k[$l]: $(round(mean(v[j, :]); digits = 3)) ± $(round(std(v[j, :]); digits = 3))")
@@ -134,6 +152,17 @@ if spec.family === :pl
         end
         println("$k: $(round(mean(chain[k]); digits = 3)) ± $(round(std(chain[k]); digits = 3))")
     end
+    # WRC terms (#82): rally-level spreads, drivers' surface-slope spreads, road position
+    vstat(k, labels) = let v = stack(vec(chain[k]))
+        for (j, l) in enumerate(labels)
+            println("$k[$l]: $(round(mean(v[j, :]); digits = 3)) ± $(round(std(v[j, :]); digits = 3))")
+        end
+    end
+    spec.rgam && for k in (:μ_γ, :τ_r, :τ_γ)
+        println("$k: $(round(mean(chain[k]); digits = 3)) ± $(round(std(chain[k]); digits = 3))")
+    end
+    spec.surf && vstat(:τ_dx, ("tarmac", "snow", "winter"))
+    spec.road && vstat(:β_road, ("gravel", "tarmac", "snow"))
 end
 println("divergences: ", count(identity, chain[:numerical_error]),
         ", mean tree depth: ", round(mean(chain[:tree_depth]); digits = 2))
@@ -150,6 +179,8 @@ end
 eff = gap_effects_table(chain, g)
 CSV.write("output/$(tag)_competitor_effects.csv", eff.competitors)
 CSV.write("output/$(tag)_machine_effects.csv", eff.machines)
+spec.surf && CSV.write("output/$(tag)_surface_effects.csv", Diomedes.wrc_surface_effects(chain, g, Diomedes.wrc_surface_circuits(g)))
+spec.road && CSV.write("output/$(tag)_road_effects.csv", Diomedes.wrc_road_effects(chain))
 println("\nFastest 10 drivers (% of race time vs the average driver; negative = faster):")
 show(first(eff.competitors, 10); allcols = true)
 println()

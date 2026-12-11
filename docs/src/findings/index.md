@@ -144,5 +144,5 @@ time and no scale factor links them. The model is [`joint_effects`](@ref).
 - [Data downloads](data.md): every table behind the charts, with its columns
   and units.
 
-[Rallying (WRC)](wrc.md) is separate: drivers and cars from WRC stage times,
-2018–2025, from its own model, not part of the joint fit.
+[Rallying (WRC)](wrc.md) is separate: drivers, cars, surfaces and road position
+from WRC stage times, 2018–2026, from its own model, not part of the joint fit.
