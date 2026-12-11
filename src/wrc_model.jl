@@ -192,3 +192,77 @@ function wrc_road_effects(chain)
                      q05 = [quantile(c, 0.05) for c in eachcol(B)], q95 = [quantile(c, 0.95) for c in eachcol(B)],
                      per_10x = vec(mean(B; dims = 1)) .* log(10))
 end
+
+"Start-place bins of the road-position walk (`roadw`, #182): places 1, 2, 3, 4–5, 6–8, 9–12, 13–20, 21–30, 31–50, 51+."
+const ROAD_BINS = [(1, 1), (2, 2), (3, 3), (4, 5), (6, 8), (9, 12), (13, 20), (21, 30), (31, 50), (51, typemax(Int))]
+road_bin(p::Integer) = findfirst(b -> b[1] <= p <= b[2], ROAD_BINS)
+
+"""
+    RoadBinRows(g::GapData, rc::RaceCircuits)
+
+Per-row data for the road-position walk (`roadw`, #182), rows in GapData order: each row's surface (1 gravel,
+2 tarmac, 3 snow; Monte Carlo counts as tarmac) and `x[i, k]` = 1{row i's start place is in bin k} minus the
+share of its stage's rows (with a place) in bin k, so the term is centred within the stage, as `RoadRows` is.
+A row without a start place has x = 0. `L` maps the walk's steps (bin-major: step j of surface s at
+`(j - 1)·3 + s`) to the levels of the bins (`(k - 1)·3 + s`), the first bin's level fixed at 0.
+"""
+struct RoadBinRows
+    surf::Vector{Int}
+    x::Matrix{Float64}
+    L::Matrix{Float64}
+end
+function RoadBinRows(g::GapData, rc::RaceCircuits)
+    df = g.rows
+    order = vcat(findall(==(:timed), df.kind), findall(!=(:timed), df.kind))      # GapData row order
+    races = vcat(g.t_race, g.c_race)
+    place = df.road_order[order]
+    nb, n = length(ROAD_BINS), length(races)
+    X = zeros(n, nb)
+    rows_of = Dict{Int,Vector{Int}}()
+    for i in 1:n
+        ismissing(place[i]) && continue
+        X[i, road_bin(place[i])] = 1.0
+        push!(get!(rows_of, races[i], Int[]), i)
+    end
+    for idx in values(rows_of)
+        m = vec(mean(X[idx, :]; dims = 1))
+        for i in idx
+            X[i, :] .-= m
+        end
+    end
+    s = [rc.track[r, 1] > 0 ? 2 : rc.track[r, 2] > 0 ? 3 : 1 for r in races]
+    L = zeros(3nb, 3(nb - 1))
+    for k in 2:nb, j in 1:(k - 1), sf in 1:3
+        L[(k - 1) * 3 + sf, (j - 1) * 3 + sf] = 1.0
+    end
+    return RoadBinRows(s, X, L)
+end
+
+"The road walk's bin levels (`(k - 1)·3 + surface`), from its step scale `τ_road` and standardised steps `e_road`."
+road_walk_levels(τ_road, e_road, rb::RoadBinRows) = rb.L * (τ_road .* e_road)
+
+"""
+    wrc_road_walk_effects(chain, g::GapData, rc::RaceCircuits) -> DataFrame
+
+The road-position walk (`roadw`, #182) from a fitted chain: per surface and start-place bin, the level in % of
+stage time, relative to that surface's average over its rows with a start place (so 0 is an average place;
+negative = faster). `rows` counts the rows on that surface in the bin.
+"""
+function wrc_road_walk_effects(chain, g::GapData, rc::RaceCircuits)
+    rb = RoadBinRows(g, rc)
+    nb = length(ROAD_BINS)
+    inbin = [rb.x[i, k] > 0 for i in axes(rb.x, 1), k in 1:nb]      # the row's own bin has x > 0
+    cnt = [count(inbin[:, k] .& (rb.surf .== s)) for s in 1:3, k in 1:nb]
+    F = stack([road_walk_levels(t, e, rb) for (t, e) in zip(vec(chain[:τ_road]), vec(chain[:e_road]))]; dims = 1)
+    out = DataFrame()
+    for (s, nm) in enumerate(("gravel", "tarmac", "snow"))
+        cols = [(k - 1) * 3 + s for k in 1:nb]
+        w = cnt[s, :] ./ sum(cnt[s, :])
+        V = F[:, cols] .- F[:, cols] * w
+        lbl = [a == b ? string(a) : b == typemax(Int) ? "$(a)+" : "$(a)–$(b)" for (a, b) in ROAD_BINS]
+        append!(out, DataFrame(surface = nm, bin = 1:nb, places = lbl, rows = cnt[s, :], mean = vec(mean(V; dims = 1)),
+                               sd = vec(std(V; dims = 1)), q05 = [quantile(c, 0.05) for c in eachcol(V)],
+                               q95 = [quantile(c, 0.95) for c in eachcol(V)]))
+    end
+    return out
+end

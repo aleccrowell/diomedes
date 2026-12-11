@@ -69,7 +69,7 @@ fit(; kw...) = spec.family === :t4 ? fit_gaps(g; sampler, kw...) :
                  age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, dev = spec.dev,
                  centred_drivers = spec.centred_drivers, driver_ν = spec.driver_ν,
                  race_hier = spec.race_hier, race_mean = spec.race_mean, circ = spec.circ, track = spec.track, walk = spec.walk, walk1 = spec.walk1, works = spec.works, dinc = spec.dinc, ncres = spec.ncres, wlev = spec.wlev, kc = spec.kc, kst = spec.kst, wst = spec.wst, wstc = spec.wstc, wstl = spec.wstl, wlevn = spec.wlevn, durc = spec.durc,
-                 rgam = spec.rgam, surf = spec.surf, road = spec.road, km = spec.km, sampler, kw...)
+                 rgam = spec.rgam, surf = spec.surf, road = spec.road, km = spec.km, roadw = spec.roadw, sampler, kw...)
 
 include("gap_data.jl")
 res, g = gap_data(mode)
@@ -89,8 +89,10 @@ if action == "chain"
             # init=<file>: start near given values (e.g. a published fit's drivers and car-seasons, from
             # scripts/wrc_warm_metric.jl), jittered per chain: effects ± N(0, 0.1²), scales × U(0.9, 1.1) (#82)
             rng0 = Xoshiro(1000 + k)
-            iv = deserialize(opt("init"))
-            iv = NamedTuple(n => (v isa AbstractVector ? v .+ 0.1 .* randn(rng0, length(v)) : v * (0.9 + 0.2 * rand(rng0)))
+            iv = deserialize(replace(opt("init"), "{k}" => string(k)))    # "{k}": a file per chain
+            scale(n) = startswith(string(n), "σ") || startswith(string(n), "τ")     # positive: multiply, don't shift
+            iv = NamedTuple(n => (v isa AbstractVector && !scale(n) ? v .+ 0.1 .* randn(rng0, length(v)) :
+                                  v .* (0.9 .+ 0.2 .* rand(rng0, size(v)...)))
                             for (n, v) in pairs(iv))
             println("starting values from $(opt("init")): ", join(keys(iv), ", ")); flush(stdout)
             kw = (; kw..., init_override = iv)
@@ -163,6 +165,7 @@ if spec.family === :pl
     end
     spec.surf && vstat(:τ_dx, ("tarmac", "snow", "winter"))
     spec.road && vstat(:β_road, ("gravel", "tarmac", "snow"))
+    spec.roadw && println("τ_road: $(round(mean(chain[:τ_road]); digits = 3)) ± $(round(std(chain[:τ_road]); digits = 3))")
 end
 println("divergences: ", count(identity, chain[:numerical_error]),
         ", mean tree depth: ", round(mean(chain[:tree_depth]); digits = 2))
@@ -181,6 +184,7 @@ CSV.write("output/$(tag)_competitor_effects.csv", eff.competitors)
 CSV.write("output/$(tag)_machine_effects.csv", eff.machines)
 spec.surf && CSV.write("output/$(tag)_surface_effects.csv", Diomedes.wrc_surface_effects(chain, g, Diomedes.wrc_surface_circuits(g)))
 spec.road && CSV.write("output/$(tag)_road_effects.csv", Diomedes.wrc_road_effects(chain))
+spec.roadw && CSV.write("output/$(tag)_road_walk_effects.csv", Diomedes.wrc_road_walk_effects(chain, g, Diomedes.wrc_surface_circuits(g)))
 println("\nFastest 10 drivers (% of race time vs the average driver; negative = faster):")
 show(first(eff.competitors, 10); allcols = true)
 println()
