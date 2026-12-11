@@ -19,7 +19,7 @@ from which commit the tables were exported. Effects in % are on the log scale
 <td><code>id</code>, <code>manufacturer</code>, <code>tier</code>, <code>season</code>; <code>mean</code>, <code>sd</code>, <code>q05</code>, <code>q95</code>: within season; <code>stage_times</code></td></tr>
 <tr><td><a class="diomedes-data" data-path="assets/data/wrc/surface.csv">surface.csv</a></td><td>driver or car-season × surface</td>
 <td><code>kind</code> (driver, car), <code>id</code>, <code>name</code>, <code>surface</code> (tarmac, snow, winter: Monte Carlo's snow and ice, on top of tarmac); <code>mean</code>, <code>sd</code>, <code>q05</code>, <code>q95</code>: pace on that surface against its own pace elsewhere, relative to the field (drivers centred across drivers, cars within season; negative = relatively faster); <code>stage_times</code> on the surface. Only those with stage times both on and off the surface</td></tr>
-<tr><td><a class="diomedes-data" data-path="assets/data/wrc/road.csv">road.csv</a></td><td>surface</td>
-<td><code>surface</code> (gravel, tarmac, snow); <code>mean</code>, <code>sd</code>, <code>q05</code>, <code>q95</code>: % of stage time per unit log place in the day's start list (negative = later starters faster); <code>per_10x</code>: the 10th car on the road against the 1st</td></tr>
+<tr><td><a class="diomedes-data" data-path="assets/data/wrc/road.csv">road.csv</a></td><td>surface × band of start places</td>
+<td><code>surface</code> (gravel, tarmac, snow), <code>bin</code> (1–10), <code>places</code> (the band of places in the day's start list: 1, 2, 3, 4–5, 6–8, 9–12, 13–20, 21–30, 31–50, 51+), <code>rows</code> (stage times on that surface in the band); <code>mean</code>, <code>sd</code>, <code>q05</code>, <code>q95</code>: the level in % of stage time, relative to the surface's average place (negative = faster)</td></tr>
 </tbody></table>
 ```

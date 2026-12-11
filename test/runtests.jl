@@ -1219,6 +1219,38 @@ end
         @test Diomedes.model_param_names(s)[(end - 2):end] == (:τ_dx, :u_dx, :β_road)
         @test (:μ_γ, :τ_r, :τ_γ, :μ_r, :γ) ⊆ Diomedes.model_param_names(s)
         @test_throws ArgumentError model_spec("pl_hgam_rgam")
+
+        # road position as a walk over start-place bins (#182)
+        rb = Diomedes.RoadBinRows(g, rc)
+        nb = length(Diomedes.ROAD_BINS)
+        @test size(rb.x) == (length(races), nb) && rb.surf == rr.surf
+        @test all(rb.x[ismissing.(ro), :] .== 0)
+        for r in 1:nr
+            idx = findall(i -> races[i] == r && !ismissing(ro[i]), eachindex(races))
+            @test all(abs.(sum(rb.x[idx, :]; dims = 1)) .< 1e-10)                  # centred within the stage
+            @test all(rb.x[i, Diomedes.road_bin(ro[i])] > 0 for i in idx)
+        end
+        @test Diomedes.road_bin(1) == 1 && Diomedes.road_bin(5) == 4 && Diomedes.road_bin(51) == nb && Diomedes.road_bin(400) == nb
+        e = randn(rng, 3(nb - 1))
+        lv = Diomedes.road_walk_levels(0.3, e, rb)
+        @test all(lv[1:3] .== 0) && lv[(4 - 1) * 3 + 2] ≈ 0.3 * (e[2] + e[5] + e[8])      # tarmac, bin 4
+        @test_throws ArgumentError paceloss_effects(g; pace_scale = true, roadw = true)                       # needs surf
+        @test_throws ArgumentError paceloss_effects(g; pace_scale = true, surf = true, road = true, roadw = true, circuits = rc)
+        mw = paceloss_effects(g; pace_scale = true, rgam = true, surf = true, roadw = true, circuits = rc)
+        mn = paceloss_effects(g; pace_scale = true, rgam = true, surf = true, circuits = rc)
+        θn = (; (k => v for (k, v) in pairs(θb) if k !== :β_road)...)
+        θw = (; θn..., τ_road = 0.2, e_road = zeros(3(nb - 1)))
+        @test logjoint(mw, θw) - logjoint(mn, θn) ≈
+              logpdf(H(0.5ps.s), 0.2) + sum(logpdf.(Normal(), θw.e_road))
+        θw = merge(θw, (; e_road = randn(rng, 3(nb - 1))))
+        @test logjoint(mw, θw) - Turing.DynamicPPL.logprior(mw, θw) ≈ sum(Diomedes.paceloss_rows(θw, g; cov = mw.args.cov))
+        sw = model_spec("pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_roadw")
+        @test sw.roadw && !sw.road && Diomedes.model_param_names(sw)[(end - 1):end] == (:τ_road, :e_road)
+        # the gradient through the fused rule matches ForwardDiff
+        LDF, LDP = Turing.DynamicPPL.LogDensityFunction, Turing.DynamicPPL.LogDensityProblems
+        x = last(Turing.DynamicPPL.init!!(mw, Turing.DynamicPPL.VarInfo(mw), Turing.InitFromParams(θw)))[:]   # constrained space, as the LDFs
+        @test LDP.logdensity_and_gradient(LDF(mw; adtype = Diomedes.gap_sampler().adtype), x)[2] ≈
+              LDP.logdensity_and_gradient(LDF(mw; adtype = AutoForwardDiff()), x)[2]
     end
 
     @testset "K-fold CV (#18)" begin

@@ -4,7 +4,7 @@
 #   julia --project scripts/export_site.jl retire [prefix=retire]
 #   julia --project scripts/export_site.jl laps [tag=laps_2011-2026_recorded_slopes_lead_tyremgmt_starts_age_circ_track_dinc_big_rwalk_nostartdrv_traffic_fpace_short_keepslow] [source=jolpica]
 #   julia --project scripts/export_site.jl laps_conditions [tag=laps_2021-2026_recorded_…_short_cond_wetallg_wetrace_racedegc_tyreage_pitfix_agemin3_keepslow_keepwet]
-#   julia --project scripts/export_site.jl wrc [model=pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_road]
+#   julia --project scripts/export_site.jl wrc [model=pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_roadw]
 #
 # Run from the repository root with the fits in output/. Each mode writes compact
 # tables and a manifest.json (what they came from: model or fit tag, data, draws,
@@ -806,8 +806,13 @@ function export_wrc(model; data = "wrc2018-2026")
         CSV.write(joinpath(dir, "surface.csv"), select(s, :kind, :label => :id, :name, :surface, :mean, :sd, :q05, :q95,
                                                        :n_obs => :stage_times))
     end
-    rf = "output/$(tag)_road_effects.csv"
-    isfile(rf) && CSV.write(joinpath(dir, "road.csv"), round_floats!(CSV.read(rf, DataFrame)))
+    # road position: the walk over start-place bins by surface (`roadw`, #182), or the log-linear slope (`road`)
+    rw, rf = "output/$(tag)_road_walk_effects.csv", "output/$(tag)_road_effects.csv"
+    if isfile(rw)
+        CSV.write(joinpath(dir, "road.csv"), round_floats!(CSV.read(rw, DataFrame; types = Dict(:places => String))))
+    elseif isfile(rf)
+        CSV.write(joinpath(dir, "road.csv"), round_floats!(CSV.read(rf, DataFrame)))
+    end
     # convergence of the identified quantities, by group, from the saved chains (#181)
     _, g = gap_data(data)
     chain = gap_chains(data, model)
@@ -841,7 +846,7 @@ elseif mode == "laps"
 elseif mode == "laps_conditions"
     export_laps_conditions(get(ARGS, 2, "laps_2021-2026_recorded_slopes_lead_tyremgmt_starts_age_circ_track_dinc_big_rwalk_nostartdrv_rwrel_traffic_fpace_short_cond_wetallg_wetrace_racedegc_tyreage_pitfix_agemin3_keepslow_keepwet"))
 elseif mode == "wrc"
-    export_wrc(get(ARGS, 2, "pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_road"))
+    export_wrc(get(ARGS, 2, "pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_roadw"))
 else
     error("unknown mode $mode: race, retire, laps, laps_conditions or wrc")
 end

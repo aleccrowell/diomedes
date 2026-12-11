@@ -1349,6 +1349,14 @@ effects are then comparable across eras.
             hro = car_row_offsets(β_road, rr.surf, reshape(rr.z, :, 1), κs, row_season)   # fused rule
             hdrv = hdrv === nothing ? hro : hdrv .+ hro
         end
+        if get(ext, :roadw, nothing) !== nothing     # road position as a walk over start-place bins by surface (#182)
+            rb = ext.roadw
+            τ_road ~ truncated(Normal(0, 0.5ps.s); lower = 0)      # step sd between neighbouring bins, all surfaces
+            e_road ~ StdNormalVec(size(rb.L, 2))
+            # not scaled by κ, as the road slope: offset/κ, through the fused rule
+            hrw = car_row_offsets(road_walk_levels(τ_road, e_road, rb), rb.surf, rb.x, κs, row_season)
+            hdrv = hdrv === nothing ? hrw : hdrv .+ hrw
+        end
         if cov.cars !== nothing     # chassis and engine walks over seasons (#95), average-season units like hdrv
             cw = cov.cars
             τ_ch ~ truncated(Normal(0, ps.s); lower = 0)          # step sd per year
@@ -1433,6 +1441,7 @@ function paceloss_effects(g::GapData; loss_duration::Bool = false, era::Symbol =
                           works::Bool = false, dinc::Bool = false, ncres::Bool = false, wlev::Bool = false,
                           kc::Bool = false, kst::Bool = false, wst::Bool = false, wstc::Bool = false, wstl::Bool = false,
                           wlevn::Bool = false, rgam::Bool = false, surf::Bool = false, road::Bool = false, km::Bool = false,
+                          roadw::Bool = false,
                           circuits = (circ || track) && !surf ? circuit_table() : nothing,
                           cars = walk ? car_table() : nothing, prior_scale = PriorScale(g), durc::Bool = false, drivers = nothing)
     era in ERA_TERMS || throw(ArgumentError("era must be one of $ERA_TERMS"))
@@ -1441,7 +1450,8 @@ function paceloss_effects(g::GapData; loss_duration::Bool = false, era::Symbol =
         circuits isa RaceCircuits || (circuits = wrc_surface_circuits(g))   # built surfaces may be passed in (tests)
         circ = true; track = true
     end
-    road && !surf && throw(ArgumentError("road position is by surface: it needs surf"))
+    (road || roadw) && !surf && throw(ArgumentError("road position is by surface: it needs surf"))
+    road && roadw && throw(ArgumentError("road (slope) and roadw (walk over start places) are alternatives"))
     km && !loss_duration && throw(ArgumentError("km is the duration covariate's stage length: it needs loss_duration"))
     rgam && (race_hier || race_mean) && (race_hier = false; race_mean = false)
     race_hier && race_mean && throw(ArgumentError("race_hier and race_mean are alternatives"))
@@ -1474,7 +1484,8 @@ function paceloss_effects(g::GapData; loss_duration::Bool = false, era::Symbol =
                             (; walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn, drivers,
                              rally = rgam ? wrc_stage_rallies(g) : nothing,
                              dsurf = surf ? DriverSurfRows(g, cov.circuits) : nothing,
-                             road = road ? RoadRows(g, cov.circuits) : nothing))
+                             road = road ? RoadRows(g, cov.circuits) : nothing,
+                             roadw = roadw ? RoadBinRows(g, cov.circuits) : nothing))
 end
 
 """
@@ -1491,7 +1502,7 @@ function paceloss_init_values(g::GapData, model; rng = Random.default_rng(), los
                               circ::Bool = false, track::Bool = false, walk::Bool = false, walk1::Bool = false, works::Bool = false,
                               dinc::Bool = false, ncres::Bool = false, wlev::Bool = false, kc::Bool = false, kst::Bool = false,
                               wst::Bool = false, wstc::Bool = false, wstl::Bool = false, wlevn::Bool = false,
-                              rgam::Bool = false, surf::Bool = false, road::Bool = false)
+                              rgam::Bool = false, surf::Bool = false, road::Bool = false, roadw::Bool = false)
     cov = model.args.cov
     race_gap = [let ys = g.y[g.t_race .== r]; isempty(ys) ? 0.0 : mean(ys) end
                  for r in eachindex(g.races)]
@@ -1553,6 +1564,7 @@ function paceloss_init_values(g::GapData, model; rng = Random.default_rng(), los
         p = (; p..., τ_dx = 0.05 .+ 0.05 .* rand(rng, nkd), u_dx = 0.1 .* randn(rng, length(g.competitors) * nkd))
     end
     road && (p = (; p..., β_road = 0.1 .* randn(rng, 3)))
+    roadw && (p = (; p..., τ_road = 0.05 + 0.05 * rand(rng), e_road = 0.1 .* randn(rng, size(model.args.ext.roadw.L, 2))))
     race_hier && (p = (; p..., μ_γ = mean(race_gap) + 0.1 * randn(rng), τ_γ = std(race_gap) * (0.9 + 0.2 * rand(rng))))
     race_mean && (p = (; p..., μ_γ = mean(race_gap) + 0.1 * randn(rng)))
     centred_drivers && (p = (; (k => v for (k, v) in pairs(p) if k !== :z_comp)...,
@@ -1576,6 +1588,7 @@ function fit_paceloss(g::GapData; loss_duration::Bool = false, era::Symbol = :no
                       walk::Bool = false, walk1::Bool = false, works::Bool = false, dinc::Bool = false, ncres::Bool = false,
                       wlev::Bool = false, kc::Bool = false, kst::Bool = false, wst::Bool = false, wstc::Bool = false, wstl::Bool = false,
                       wlevn::Bool = false, durc::Bool = false, rgam::Bool = false, surf::Bool = false, road::Bool = false,
+                      roadw::Bool = false,
                       km::Bool = false, init_override::NamedTuple = (;),
                       circuits = (circ || track) && !surf ? circuit_table() : nothing,
                       cars = walk ? car_table() : nothing, n_samples::Int = 1000, n_chains::Int = 1, ensemble = MCMCSerial(),
@@ -1588,11 +1601,11 @@ function fit_paceloss(g::GapData; loss_duration::Bool = false, era::Symbol = :no
     checkpoint === nothing || n_chains == 1 || throw(ArgumentError("checkpointed fits run one chain per call"))
     model = paceloss_effects(g; loss_duration, era, pace_scale, age, big_loss, slopes, dev, centred_drivers, driver_ν,
                              race_hier, race_mean, circ, track, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn, circuits, cars, durc,
-                             rgam, surf, road, km)
+                             rgam, surf, road, km, roadw)
     init() = InitFromParams(merge(paceloss_init_values(g, model; rng, loss_duration, era, pace_scale, age, big_loss, slopes, dev, centred_drivers,
                                                  race_hier = race_hier && !rgam, race_mean = race_mean && !rgam, circ = circ || surf,
                                                  track = track || surf, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn,
-                                                 rgam, surf, road), init_override))   # starting values given (#82)
+                                                 rgam, surf, road, roadw), init_override))   # starting values given (#82)
     # one chain saved in blocks, resumable (see run_nuts_checkpointed)
     checkpoint === nothing ||
         return run_nuts_checkpointed(model, init(), checkpoint; n_samples, seed, progress_log, log_every, kwargs...)
