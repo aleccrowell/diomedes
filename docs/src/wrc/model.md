@@ -128,3 +128,32 @@ the road slope (before the walk replaced it) on the stage times both fitted:
 terms is better by 9,901 (standard error 146), about 0.21 per stage time, and
 better in every season. Each fit's own extra rows also inform its parameters,
 so the comparison is approximate (`scripts/wrc_loo_compare.jl`).
+
+## Reading how effects moved between fits
+
+When a model change moves drivers' or cars' effects, the move can be the new
+model correcting confounding rather than instability. An effect estimated from
+a subset of stages takes up whatever those stages share unless the model has a
+term for it. A shift that follows each driver's or car-season's exposure (what
+its stages had in common) is that correction.
+`scripts/wrc_exposure_shift.jl` regresses each shift on exposure:
+- the share of stage times on each surface;
+- the usual start place;
+- the share of 2026 stage times;
+- the share of the old fit's stage times that the new data drops;
+- optionally, the drivers' loss offsets
+([#155](https://github.com/aleccrowell/diomedes/issues/155)).
+
+From the 2018–2025 fit to the fit with the rally terms and the road walk:
+- **Drivers:** shifts with an sd of 1.0%, on average about four times their
+  posterior sd. Usual start place alone explains much of it (r = −0.66). With
+  the drivers' loss offsets added, exposure explains 94% (R²): loss-prone drivers'
+  time losses had been counted as slow pace, and the new terms moved them into
+  their loss offsets.
+- **Car-seasons:** smaller shifts, sd 0.27%, half explained by exposure, mostly
+  usual start place (r = +0.61). Late-starting Rally2 cars got slower as their
+  drivers got faster.
+
+A large shift that exposure explains is the model doing what the new term was
+for. A large shift that it doesn't explain is the one to look into.
+
