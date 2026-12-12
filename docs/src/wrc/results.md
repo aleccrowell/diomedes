@@ -17,14 +17,13 @@ from the average on race pace (among drivers with at least 300 stage times). Sta
 
 ## Drivers
 
-Drivers are ranked on **race pace**, as on the F1 pages: their pace on a clean
-run plus the time their proneness to losing time adds or saves, both in the same
-reference stage, one with the average chance and size of time losses
+Drivers are ranked on **race pace**, as on the F1 pages: their **incident-free
+pace** (how fast they are on a stage without losing time) plus the time their
+proneness to losing time adds or saves, both in the same reference stage, one
+with the average chance and size of time losses
 ([#188](https://github.com/aleccrowell/diomedes/issues/188)). Losing less time
-than others is part of being fast on a rally. **Open-track pace**, the pace alone,
-is one click away. The model gives each driver their own loss-proneness, so a
-driver who often loses time has a slow race pace even if their clean runs are
-quick.
+than others is part of being fast on a rally. Incident-free pace alone is one
+click away.
 
 ```@raw html
 <div id="fig-wrc-drivers" class="diomedes-figure"></div>
@@ -38,7 +37,7 @@ diomedesFigure("fig-wrc-drivers", {
     { name: "top", value: 25, bind: { input: "range", min: 10, max: 60, step: 5, name: "Drivers shown " } },
     { name: "minstages", value: 300, bind: { input: "range", min: 20, max: 1000, step: 20, name: "Minimum stages " } },
     { name: "measure", value: "race pace",
-      bind: { input: "radio", options: ["race pace", "open-track pace"], name: "Measure " } }
+      bind: { input: "radio", options: ["race pace", "incident-free pace"], name: "Measure " } }
   ],
   transform: [
     { filter: "datum.stages >= minstages" },
@@ -54,7 +53,7 @@ diomedesFigure("fig-wrc-drivers", {
     tooltip: [{ field: "name", title: "Driver" }, { field: "stages", title: "Stage times" },
               { field: "overall_mean", title: "Race pace (%)", format: ".2f" },
               { field: "overall_q05", title: "Race pace 5%", format: ".2f" }, { field: "overall_q95", title: "Race pace 95%", format: ".2f" },
-              { field: "mean", title: "Open-track pace (%)", format: ".2f" },
+              { field: "mean", title: "Incident-free pace (%)", format: ".2f" },
               { field: "incident_part_mean", title: "Time-loss part (%)", format: ".2f" }]
   },
   layer: [
@@ -67,9 +66,118 @@ diomedesFigure("fig-wrc-drivers", {
 </script>
 ```
 
-Race pace sits further from the average than pace alone: on a rally stage a
-crew loses some time more often than not, so a professional's low proneness to
-losing time saves a lot against the average driver, most of whom are amateurs.
+Race pace sits further from the average than incident-free pace: on a rally
+stage a crew loses some time more often than not, so a professional's low
+proneness to losing time saves a lot against the average driver, most of whom
+are amateurs.
+
+## Pace and time losses
+
+The model gives each driver an offset on the log-odds of losing time on a stage
+([#188](https://github.com/aleccrowell/diomedes/issues/188)). On rally stages
+the loss part takes up much of the routine spread of stage times (a small
+mistake, a cautious line), as well as real incidents (see
+[Time losses](@ref "Time losses")), so the offset measures how often a driver
+loses time, not only how often they crash. To compare it with pace, each
+driver gets:
+
+- **incident-free pace:** the driver effect, as in the ranking above;
+- **time-loss part:** the time their proneness would add or save in the same
+  reference stage, with the average chance and size of losses. This is the
+  change in that stage's loss probability from their offset, times the
+  expected cost of a loss.
+
+Both are % of stage time, so they add up to race pace. Negative is faster.
+
+```@raw html
+<div id="fig-wrc-losses" class="diomedes-figure"></div>
+<script>
+diomedesFigure("fig-wrc-losses", {
+  data: { url: "assets/data/wrc/drivers.csv",
+          format: { type: "csv", parse: { stages: "number", pace_part_mean: "number", incident_part_mean: "number",
+                                          overall_mean: "number", overall_q05: "number", overall_q95: "number",
+                                          incident_mean: "number" } } },
+  params: [
+    { name: "minstages", value: 300, bind: { input: "range", min: 20, max: 1000, step: 20, name: "Minimum stages " } },
+    { name: "search", value: "", bind: { input: "text", placeholder: "e.g. Ogier", name: "Highlight driver " } }
+  ],
+  transform: [
+    { filter: "datum.stages >= minstages" },
+    { calculate: "search != '' && indexof(lower(datum.name), lower(search)) >= 0", as: "match" }
+  ],
+  width: "container",
+  height: 420,
+  layer: [
+    { mark: { type: "rule", strokeDash: [4, 4], opacity: 0.4 }, encoding: { x: { datum: 0 } } },
+    { mark: { type: "rule", strokeDash: [4, 4], opacity: 0.4 }, encoding: { y: { datum: 0 } } },
+    { mark: { type: "circle" },
+      params: [{ name: "zoom", select: "interval", bind: "scales" }],
+      encoding: {
+        x: { field: "pace_part_mean", type: "quantitative", title: "Incident-free pace, % of stage time (negative = faster)" },
+        y: { field: "incident_part_mean", type: "quantitative",
+             title: "Time-loss part, % of stage time (negative = loses less time)" },
+        size: { field: "stages", type: "quantitative", title: "Stage times", scale: { range: [15, 300] } },
+        color: { condition: { test: "datum.match", value: "@car" }, value: "@driver" },
+        opacity: { condition: { test: "search == '' || datum.match", value: 0.8 }, value: 0.15 },
+        tooltip: [
+          { field: "name", title: "Driver" }, { field: "stages", title: "Stage times" },
+          { field: "pace_part_mean", title: "Incident-free pace (%)", format: ".2f" },
+          { field: "incident_part_mean", title: "Time-loss part (%)", format: ".2f" },
+          { field: "overall_mean", title: "Race pace (%)", format: ".2f" },
+          { field: "overall_q05", title: "Race pace 5%", format: ".2f" }, { field: "overall_q95", title: "Race pace 95%", format: ".2f" },
+          { field: "incident_mean", title: "Loss log-odds offset", format: ".2f" }
+        ] } }
+  ]
+});
+</script>
+```
+
+```@raw html
+<ul>
+<li><b>The two go together closely.</b> Among drivers with at least 300 stage times, incident-free pace and the
+  time-loss part correlate with r = <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="corr" data-x="pace_part_mean" data-y="incident_part_mean" data-filter="stages>=300">…</span>:
+  the fastest drivers also lose the least time, much more so than in F1.</li>
+<li><b>Rarely losing time is worth up to
+  <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="min" data-x="incident_part_mean" data-filter="stages>=300">…</span>%</b>
+  of stage time against the average driver; the most loss-prone drivers with at least 300 stage times lose up to
+  <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="max" data-x="incident_part_mean" data-filter="stages>=300">…</span>%.</li>
+</ul>
+```
+
+```@raw html
+<div id="fig-wrc-overall" class="diomedes-figure"></div>
+<script>
+diomedesFigure("fig-wrc-overall", {
+  data: { url: "assets/data/wrc/drivers.csv",
+          format: { type: "csv", parse: { stages: "number", pace_part_mean: "number", incident_part_mean: "number",
+                                          overall_mean: "number", overall_q05: "number", overall_q95: "number" } } },
+  params: [{ name: "minstages", value: 300, bind: { input: "range", min: 20, max: 1000, step: 20, name: "Minimum stages " } }],
+  transform: [
+    { filter: "datum.stages >= minstages" },
+    { window: [{ op: "row_number", as: "rank" }], sort: [{ field: "overall_mean", order: "ascending" }] },
+    { filter: "datum.rank <= 25" },
+    { fold: ["pace_part_mean", "incident_part_mean"], as: ["component", "value"] },
+    { calculate: "datum.component == 'pace_part_mean' ? 'incident-free pace' : 'time losses'", as: "component" }
+  ],
+  width: "container",
+  height: { step: 16 },
+  mark: { type: "bar" },
+  encoding: {
+    y: { field: "name", type: "nominal", title: null, sort: { field: "overall_mean", order: "ascending" } },
+    x: { field: "value", type: "quantitative", stack: "zero", title: "% of stage time (negative = faster)" },
+    color: { field: "component", type: "nominal", title: "Component", sort: ["incident-free pace", "time losses"],
+             scale: { domain: ["incident-free pace", "time losses"], range: ["@driver", "@total"] } },
+    tooltip: [{ field: "name", title: "Driver" }, { field: "component", title: "Component" },
+              { field: "value", title: "% of stage time", format: ".2f" },
+              { field: "overall_mean", title: "Race pace (%)", format: ".2f" },
+              { field: "overall_q05", title: "Race pace 5%", format: ".2f" }, { field: "overall_q95", title: "Race pace 95%", format: ".2f" }]
+  }
+});
+</script>
+```
+
+The 25 fastest on race pace, each bar split into incident-free pace and the
+time-loss part.
 
 ## Cars by season
 

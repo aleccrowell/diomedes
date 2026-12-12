@@ -799,7 +799,7 @@ function export_wrc(model; data = "wrc2018-2026")
     spec = model_spec(model)
     if get(spec, :dinc, false)
         cov, pn, nd = LossCovariates(g, spec), model_param_names(spec), length(g.competitors)
-        PA, IP = zeros(ni * nc, nd), zeros(ni * nc, nd)
+        PA, IP, OI = zeros(ni * nc, nd), zeros(ni * nc, nd), zeros(ni * nc, nd)
         k = 0
         for ch in 1:nc, i in 1:ni
             θ = draw(chain, pn, i, ch)
@@ -808,13 +808,16 @@ function export_wrc(model; data = "wrc2018-2026")
             πr, λr = Diomedes.race_loss(θ, cov, spec.loss_duration, spec.era)
             ρ, λ2 = spec.big_loss ? (logistic(θ.a_ρ), exp(θ.a_λ + θ.δ_λ2)) : (0.0, 0.0)
             Lbar, λbar = mean(logit.(πr)), exp(mean(log.(λr)))
-            IP[k, :] = (logistic.(Lbar .+ Diomedes.driver_incident_offsets(θ)) .- logistic(Lbar)) .* ((1 - ρ) * λbar + ρ * λ2)
+            OI[k, :] = Diomedes.driver_incident_offsets(θ)          # log-odds offset on the loss probability
+            IP[k, :] = (logistic.(Lbar .+ OI[k, :]) .- logistic(Lbar)) .* ((1 - ρ) * λbar + ρ * λ2)
         end
         OV = PA .+ IP
         qs(X, p) = [quantile(col, p) for col in eachcol(X)]
         pos = Dict(string(id) => j for (j, id) in enumerate(g.competitors))
         j = [pos[string(id)] for id in dr.id]
         @assert maximum(abs.(vec(mean(PA; dims = 1))[j] .- dr.mean)) < 1e-3     # the same driver effects
+        dr.pace_part_mean = dr.mean                                              # the F1 tables' name for it
+        dr.incident_mean = r4(vec(mean(OI; dims = 1))[j])
         dr.incident_part_mean, dr.incident_part_q05, dr.incident_part_q95 =
             r4(vec(mean(IP; dims = 1))[j]), r4(qs(IP, 0.05)[j]), r4(qs(IP, 0.95)[j])
         dr.overall_mean, dr.overall_q05, dr.overall_q95 = r4(vec(mean(OV; dims = 1))[j]), r4(qs(OV, 0.05)[j]), r4(qs(OV, 0.95)[j])

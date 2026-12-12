@@ -41,7 +41,7 @@ The convergence groups are described in [The WRC model](@ref).
 
 - **Drivers** are relative to the average driver in the data, most of whom are
   amateurs in Rally2 cars: the fastest professionals sit about 8% from the
-  average on open-track pace, and further on race pace, which adds the time
+  average on incident-free pace, and further on race pace, which adds the time
   their proneness to losing time saves. Drivers are in average-season units
   (the pace scale κ stretches or shrinks every gap in a season).
 - **Car-seasons** are relative to the other car-seasons of the same season, in
