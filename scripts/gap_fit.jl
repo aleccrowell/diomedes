@@ -69,7 +69,7 @@ fit(; kw...) = spec.family === :t4 ? fit_gaps(g; sampler, kw...) :
                  age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, dev = spec.dev,
                  centred_drivers = spec.centred_drivers, driver_ν = spec.driver_ν,
                  race_hier = spec.race_hier, race_mean = spec.race_mean, circ = spec.circ, track = spec.track, walk = spec.walk, walk1 = spec.walk1, works = spec.works, dinc = spec.dinc, ncres = spec.ncres, wlev = spec.wlev, kc = spec.kc, kst = spec.kst, wst = spec.wst, wstc = spec.wstc, wstl = spec.wstl, wlevn = spec.wlevn, durc = spec.durc,
-                 rgam = spec.rgam, surf = spec.surf, road = spec.road, km = spec.km, roadw = spec.roadw, sampler, kw...)
+                 rgam = spec.rgam, surf = spec.surf, road = spec.road, km = spec.km, roadw = spec.roadw, jdrv = spec.jdrv, sampler, kw...)
 
 include("gap_data.jl")
 res, g = gap_data(mode)
@@ -166,6 +166,9 @@ if spec.family === :pl
     spec.surf && vstat(:τ_dx, ("tarmac", "snow", "winter"))
     spec.road && vstat(:β_road, ("gravel", "tarmac", "snow"))
     spec.roadw && println("τ_road: $(round(mean(chain[:τ_road]); digits = 3)) ± $(round(std(chain[:τ_road]); digits = 3))")
+    spec.jdrv && for k in (:τ_o, :τ_b, :c_ao, :c_ab, :c_ob)          # drivers' joint prior (#190)
+        println("$k: $(round(mean(chain[k]); digits = 3)) ± $(round(std(chain[k]); digits = 3))")
+    end
 end
 println("divergences: ", count(identity, chain[:numerical_error]),
         ", mean tree depth: ", round(mean(chain[:tree_depth]); digits = 2))
