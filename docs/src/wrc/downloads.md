@@ -14,7 +14,7 @@ from which commit the tables were exported. Effects in % are on the log scale
 <thead><tr><th>File</th><th>One row per</th><th>Columns</th></tr></thead>
 <tbody>
 <tr><td><a class="diomedes-data" data-path="assets/data/wrc/drivers.csv">drivers.csv</a></td><td>driver</td>
-<td><code>id</code> (wrc.com id), <code>name</code>; <code>mean</code>, <code>sd</code>, <code>q05</code>, <code>q95</code>: relative to the average of all drivers in the file; <code>stages</code></td></tr>
+<td><code>id</code> (wrc.com id), <code>name</code>; <code>mean</code>, <code>sd</code>, <code>q05</code>, <code>q95</code>: open-track pace, relative to the average of all drivers in the file; <code>stages</code>; <code>incident_part_mean</code>, <code>incident_part_q05</code>, <code>incident_part_q95</code>: the time the driver's proneness to losing time adds (positive) or saves in a reference stage with the average chance and size of time losses; <code>overall_mean</code>, <code>overall_q05</code>, <code>overall_q95</code>: race pace, the sum (<a href="https://github.com/aleccrowell/diomedes/issues/188">#188</a>)</td></tr>
 <tr><td><a class="diomedes-data" data-path="assets/data/wrc/cars.csv">cars.csv</a></td><td>manufacturer × tier × season</td>
 <td><code>id</code>, <code>manufacturer</code>, <code>tier</code>, <code>season</code>; <code>mean</code>, <code>sd</code>, <code>q05</code>, <code>q95</code>: within season; <code>stage_times</code></td></tr>
 <tr><td><a class="diomedes-data" data-path="assets/data/wrc/surface.csv">surface.csv</a></td><td>driver or car-season × surface</td>

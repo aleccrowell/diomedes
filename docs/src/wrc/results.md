@@ -11,43 +11,65 @@ negative is faster. Points are posterior means and lines 90% intervals.
 <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="count" data-format="int">…</span>
 drivers in the data, most of them amateurs in Rally2 cars. That's why the fastest
 driver sits
-<span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="min" data-x="mean" data-format="1">…</span>%
-from the average. Stage results are much noisier than F1 races.</p></div></div>
+<span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="min" data-x="overall_mean" data-filter="stages>=300" data-format="1">…</span>%
+from the average on race pace (among drivers with at least 300 stage times). Stage results are much noisier than F1 races.</p></div></div>
 ```
 
 ## Drivers
+
+Drivers are ranked on **race pace**, as on the F1 pages: their pace on a clean
+run plus the time their proneness to losing time adds or saves, both in the same
+reference stage, one with the average chance and size of time losses
+([#188](https://github.com/aleccrowell/diomedes/issues/188)). Losing less time
+than others is part of being fast on a rally. **Open-track pace**, the pace alone,
+is one click away. The model gives each driver their own loss-proneness, so a
+driver who often loses time has a slow race pace even if their clean runs are
+quick.
 
 ```@raw html
 <div id="fig-wrc-drivers" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-wrc-drivers", {
   data: { url: "assets/data/wrc/drivers.csv",
-          format: { type: "csv", parse: { mean: "number", sd: "number", q05: "number", q95: "number", stages: "number" } } },
+          format: { type: "csv", parse: { mean: "number", sd: "number", q05: "number", q95: "number", stages: "number",
+                                          overall_mean: "number", overall_q05: "number", overall_q95: "number",
+                                          incident_part_mean: "number" } } },
   params: [
     { name: "top", value: 25, bind: { input: "range", min: 10, max: 60, step: 5, name: "Drivers shown " } },
-    { name: "minstages", value: 300, bind: { input: "range", min: 20, max: 1000, step: 20, name: "Minimum stages " } }
+    { name: "minstages", value: 300, bind: { input: "range", min: 20, max: 1000, step: 20, name: "Minimum stages " } },
+    { name: "measure", value: "race pace",
+      bind: { input: "radio", options: ["race pace", "open-track pace"], name: "Measure " } }
   ],
   transform: [
     { filter: "datum.stages >= minstages" },
-    { window: [{ op: "row_number", as: "rank" }], sort: [{ field: "mean", order: "ascending" }] },
+    { calculate: "measure == 'race pace' ? datum.overall_mean : datum.mean", as: "m" },
+    { calculate: "measure == 'race pace' ? datum.overall_q05 : datum.q05", as: "lo" },
+    { calculate: "measure == 'race pace' ? datum.overall_q95 : datum.q95", as: "hi" },
+    { window: [{ op: "row_number", as: "rank" }], sort: [{ field: "m", order: "ascending" }] },
     { filter: "datum.rank <= top" }
   ],
   width: "container", height: { step: 16 },
   encoding: {
-    y: { field: "name", type: "nominal", sort: { field: "mean", order: "ascending" }, title: null },
+    y: { field: "name", type: "nominal", sort: { field: "m", order: "ascending" }, title: null },
     tooltip: [{ field: "name", title: "Driver" }, { field: "stages", title: "Stage times" },
-              { field: "mean", title: "Effect (%)", format: ".2f" },
-              { field: "q05", title: "5%", format: ".2f" }, { field: "q95", title: "95%", format: ".2f" }]
+              { field: "overall_mean", title: "Race pace (%)", format: ".2f" },
+              { field: "overall_q05", title: "Race pace 5%", format: ".2f" }, { field: "overall_q95", title: "Race pace 95%", format: ".2f" },
+              { field: "mean", title: "Open-track pace (%)", format: ".2f" },
+              { field: "incident_part_mean", title: "Time-loss part (%)", format: ".2f" }]
   },
   layer: [
     { mark: { type: "rule", opacity: 0.6, color: "@driver" },
-      encoding: { x: { field: "q05", type: "quantitative", title: "Driver effect, % of stage time (negative = faster)", scale: { zero: false } },
-                  x2: { field: "q95" } } },
-    { mark: { type: "point", filled: true, size: 45, color: "@driver" }, encoding: { x: { field: "mean", type: "quantitative" } } }
+      encoding: { x: { field: "lo", type: "quantitative", title: "% of stage time (negative = faster)", scale: { zero: false } },
+                  x2: { field: "hi" } } },
+    { mark: { type: "point", filled: true, size: 45, color: "@driver" }, encoding: { x: { field: "m", type: "quantitative" } } }
   ]
 });
 </script>
 ```
+
+Race pace sits further from the average than pace alone: on a rally stage a
+crew loses some time more often than not, so a professional's low proneness to
+losing time saves a lot against the average driver, most of whom are amateurs.
 
 ## Cars by season
 
