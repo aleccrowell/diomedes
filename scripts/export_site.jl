@@ -787,8 +787,42 @@ function export_wrc(model; data = "wrc2018-2026")
     dir = joinpath(OUT, "wrc")
     mkpath(dir)
     tag = "gap_$(data)_$(model)"
+    _, g = gap_data(data)
+    chain = gap_chains(data, model)
+    ni, nc = size(chain[:σ_comp])
     d = round_floats!(CSV.read("output/$(tag)_competitor_effects.csv", DataFrame))
-    CSV.write(joinpath(dir, "drivers.csv"), select(d, :label => :id, :name, :mean, :sd, :q05, :q95, :n_obs => :stages))
+    dr = select(d, :label => :id, :name, :mean, :sd, :q05, :q95, :n_obs => :stages)
+    # race pace (#188), as the F1 pages': open-track pace (the driver effect) plus the time the driver's
+    # loss-proneness adds in a reference stage, one with the average log-odds of a loss and the average log
+    # loss size over all stages: (π_d − π̄)·((1 − ρ)·λ̄ + ρ·λ₂), per draw. Averaged over each driver's own
+    # stages instead, it would mostly measure their calendar.
+    spec = model_spec(model)
+    if get(spec, :dinc, false)
+        cov, pn, nd = LossCovariates(g, spec), model_param_names(spec), length(g.competitors)
+        PA, IP, OI = zeros(ni * nc, nd), zeros(ni * nc, nd), zeros(ni * nc, nd)
+        k = 0
+        for ch in 1:nc, i in 1:ni
+            θ = draw(chain, pn, i, ch)
+            k += 1
+            PA[k, :] = haskey(θ, :a_comp) ? sum_to_zero(θ.a_comp) : θ.σ_comp .* sum_to_zero(θ.z_comp)
+            πr, λr = Diomedes.race_loss(θ, cov, spec.loss_duration, spec.era)
+            ρ, λ2 = spec.big_loss ? (logistic(θ.a_ρ), exp(θ.a_λ + θ.δ_λ2)) : (0.0, 0.0)
+            Lbar, λbar = mean(logit.(πr)), exp(mean(log.(λr)))
+            OI[k, :] = Diomedes.driver_incident_offsets(θ)          # log-odds offset on the loss probability
+            IP[k, :] = (logistic.(Lbar .+ OI[k, :]) .- logistic(Lbar)) .* ((1 - ρ) * λbar + ρ * λ2)
+        end
+        OV = PA .+ IP
+        qs(X, p) = [quantile(col, p) for col in eachcol(X)]
+        pos = Dict(string(id) => j for (j, id) in enumerate(g.competitors))
+        j = [pos[string(id)] for id in dr.id]
+        @assert maximum(abs.(vec(mean(PA; dims = 1))[j] .- dr.mean)) < 1e-3     # the same driver effects
+        dr.pace_part_mean = dr.mean                                              # the F1 tables' name for it
+        dr.incident_mean = r4(vec(mean(OI; dims = 1))[j])
+        dr.incident_part_mean, dr.incident_part_q05, dr.incident_part_q95 =
+            r4(vec(mean(IP; dims = 1))[j]), r4(qs(IP, 0.05)[j]), r4(qs(IP, 0.95)[j])
+        dr.overall_mean, dr.overall_q05, dr.overall_q95 = r4(vec(mean(OV; dims = 1))[j]), r4(qs(OV, 0.05)[j]), r4(qs(OV, 0.95)[j])
+    end
+    CSV.write(joinpath(dir, "drivers.csv"), dr)
     c = round_floats!(CSV.read("output/$(tag)_machine_effects.csv", DataFrame))
     m = [match(r"^(.*) (\S+)_(\d{4})$", l) for l in c.label]          # "Toyota Rally1_2024"
     c.manufacturer, c.tier, c.season = [x[1] for x in m], [x[2] for x in m], [parse(Int, x[3]) for x in m]
@@ -814,11 +848,8 @@ function export_wrc(model; data = "wrc2018-2026")
         CSV.write(joinpath(dir, "road.csv"), round_floats!(CSV.read(rf, DataFrame)))
     end
     # convergence of the identified quantities, by group, from the saved chains (#181)
-    _, g = gap_data(data)
-    chain = gap_chains(data, model)
     ic = identified_convergence(chain, g, model)
     rconv(v) = (; max_rhat = round(v.max_rhat; digits = 3), min_ess = round(v.min_ess; digits = 1))
-    ni, nc = size(chain[:σ_comp])
     write_manifest(dir, (; model, fit = tag, chains = nc, draws_per_chain = ni,
                          data = "WRC 2018–2026 driven stage times (organiser-assigned times and super specials left out), " *
                                 "top two tiers (Rally1 incl. WRC, Rally2 incl. R5), wrc.com timing API; " *
