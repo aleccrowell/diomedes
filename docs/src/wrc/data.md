@@ -37,10 +37,11 @@ middle of the stage's order.
   most stage times, but the model doesn't use them.
 - **Drivers are relative to a mostly amateur field**
   ([#28](https://github.com/aleccrowell/diomedes/issues/28)).
-- **Time losses aren't incidents.** On rally stages the loss part covers most
-  stage times, so it models the general right skew of stage times (small
-  mistakes, a cautious line, a slow section) as well as real incidents
-  ([#82](https://github.com/aleccrowell/diomedes/issues/82)).
+- **Slips and incidents are told apart by size, not cause.** The model splits
+  time losses into ordinary ones (routine slips, part of typical pace) and big
+  ones (incidents) by their size alone. A long slow section counts as a slip,
+  and a small off as either. The timing data say nothing about what happened
+  ([#190](https://github.com/aleccrowell/diomedes/issues/190)).
 - **Road position is the same curve at every rally on a surface.** The model
   doesn't know how much loose gravel or fresh snow a stage had, or the weather
   between cars, so a rally whose road changed unusually is averaged with the
