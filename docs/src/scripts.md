@@ -26,6 +26,7 @@ them with `julia --project scripts/<name>.jl ...`.
 | `walk_report.jl` | Chassis and engine walk states of a fit |
 | `pareto_k_rows.jl`, `pareto_k_summary.jl` | Rows with high Pareto k in a PSIS-LOO comparison |
 | `compare_common_rows.jl` | PSIS-LOO on the rows two fits share |
+| `wrc_exposure_shift.jl` | How WRC effects moved between two fits, regressed on each driver's and car-season's exposure (surfaces, start place, dropped rows) and the new loss-proneness offsets ([#155](https://github.com/aleccrowell/diomedes/issues/155)) |
 | `wrc_loo_compare.jl` | PSIS-LOO of a WRC fit against the published one on the stage times both fitted, the old data rebuilt without the #82 filters ([#82](https://github.com/aleccrowell/diomedes/issues/82)) |
 | `wrc_warm_from_fit.jl` | Warm start for a WRC model from a fitted one: each chain's last draw, the adapted metric and step size, matched by name (`init=…_init_chain{k}.jls metric=…`, [#182](https://github.com/aleccrowell/diomedes/issues/182)) |
 | `wrc_warm_metric.jl` | A starting metric and starting values for a new WRC model's warm-up, from the published fit (`gap_fit.jl … metric=<file> init=<file>`, [#82](https://github.com/aleccrowell/diomedes/issues/82)) |
