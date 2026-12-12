@@ -1,0 +1,39 @@
+id,name,wet_laps,mean,sd
+max_verstappen,Max Verstappen,370,-0.4744,0.13
+hulkenberg,Nico Hülkenberg,169,-0.4194,0.1484
+de_vries,Nyck de Vries,23,-0.3129,0.2176
+norris,Lando Norris,374,-0.2953,0.1254
+hadjar,Isack Hadjar,24,-0.2694,0.2515
+bottas,Valtteri Bottas,288,-0.2632,0.1243
+piastri,Oscar Piastri,206,-0.254,0.1384
+kevin_magnussen,Kevin Magnussen,137,-0.2199,0.1491
+latifi,Nicholas Latifi,94,-0.2194,0.1404
+ricciardo,Daniel Ricciardo,196,-0.1365,0.1357
+hamilton,Lewis Hamilton,359,-0.1254,0.1014
+ocon,Esteban Ocon,341,-0.0957,0.1046
+vettel,Sebastian Vettel,142,-0.0908,0.1436
+stroll,Lance Stroll,272,-0.0212,0.1253
+antonelli,Andrea Kimi Antonelli,61,-0.0147,0.1685
+kubica,Robert Kubica,0,-0.0029,0.3051
+ryo_hirakawa,Ryo Hirakawa,0,0.0015,0.2978
+doohan,Jack Doohan,0,0.0028,0.3044
+raikkonen,Kimi Räikkönen,77,0.0103,0.1957
+giovinazzi,Antonio Giovinazzi,74,0.0254,0.2009
+rafael_camara,Rafael Camara,22,0.043,0.262
+leclerc,Charles Leclerc,354,0.0432,0.1161
+sargeant,Logan Sargeant,54,0.0486,0.1897
+sainz,Carlos Sainz,274,0.0642,0.1209
+gasly,Pierre Gasly,347,0.0724,0.1019
+bortoleto,Gabriel Bortoleto,23,0.0767,0.2512
+alonso,Fernando Alonso,331,0.0801,0.1142
+russell,George Russell,345,0.084,0.1053
+perez,Sergio Pérez,313,0.0941,0.134
+bearman,Oliver Bearman,105,0.1115,0.1478
+colapinto,Franco Colapinto,47,0.1155,0.2024
+mick_schumacher,Mick Schumacher,138,0.1224,0.164
+mazepin,Nikita Mazepin,70,0.2571,0.2017
+arvid_lindblad,Arvid Lindblad,22,0.2725,0.258
+albon,Alexander Albon,195,0.2995,0.1394
+zhou,Guanyu Zhou,187,0.3932,0.1418
+lawson,Liam Lawson,118,0.4717,0.1321
+tsunoda,Yuki Tsunoda,333,0.5254,0.1018

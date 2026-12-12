@@ -1,0 +1,69 @@
+{
+    "model": "pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_roadw",
+    "fit": "gap_wrc2018-2026_pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_roadw",
+    "chains": 4,
+    "draws_per_chain": 1000,
+    "data": "WRC 2018–2026 driven stage times (organiser-assigned times and super specials left out), top two tiers (Rally1 incl. WRC, Rally2 incl. R5), wrc.com timing API; surfaces from reference/wrc/",
+    "rows": {
+        "stage_times": 53800,
+        "drivers": 822,
+        "car_seasons": 87,
+        "stages": 1712,
+        "rallies": 108
+    },
+    "convergence": {
+        "max_rhat": 1.022,
+        "min_ess": 98.7,
+        "divergences": 0,
+        "groups": {
+            "cars": {
+                "max_rhat": 1.006,
+                "min_ess": 528.5,
+                "worst": "Toyota Rally2_2026"
+            },
+            "dinc": {
+                "max_rhat": 1.012,
+                "min_ess": 612.4,
+                "worst": "789"
+            },
+            "dsurf": {
+                "max_rhat": 1.022,
+                "min_ess": 271.8,
+                "worst": "17305 s1"
+            },
+            "road": {
+                "max_rhat": 1.004,
+                "min_ess": 1499.4,
+                "worst": "snow bin 10"
+            },
+            "races": {
+                "max_rhat": 1.009,
+                "min_ess": 391.7,
+                "worst": "κ wrc/635/SS1"
+            },
+            "rally": {
+                "max_rhat": 1.005,
+                "min_ess": 4118.5,
+                "worst": "rally 58"
+            },
+            "scalars": {
+                "max_rhat": 1.018,
+                "min_ess": 637.7,
+                "worst": "τ_dx[1]"
+            },
+            "circ": {
+                "max_rhat": 1.005,
+                "min_ess": 1120.9,
+                "worst": "Toyota Rally2_2026 x1"
+            },
+            "drivers": {
+                "max_rhat": 1.022,
+                "min_ess": 98.7,
+                "worst": "5295"
+            }
+        }
+    },
+    "exported_by": "scripts/export_site.jl wrc",
+    "export_commit": "3c43b40",
+    "date": "2026-12-11"
+}
