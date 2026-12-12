@@ -1,0 +1,74 @@
+{
+    "model": "pl_km_rw_kappa_big_cdrv_tdrv_rgam_surf_roadw_jdrv",
+    "fit": "gap_wrc2018-2026_pl_km_rw_kappa_big_cdrv_tdrv_rgam_surf_roadw_jdrv",
+    "chains": 4,
+    "draws_per_chain": 1000,
+    "data": "WRC 2018–2026 driven stage times (organiser-assigned times and super specials left out), top two tiers (Rally1 incl. WRC, Rally2 incl. R5), wrc.com timing API; surfaces from reference/wrc/",
+    "rows": {
+        "stage_times": 53800,
+        "drivers": 822,
+        "car_seasons": 87,
+        "stages": 1712,
+        "rallies": 108
+    },
+    "convergence": {
+        "max_rhat": 1.04,
+        "min_ess": 94.1,
+        "divergences": 0,
+        "groups": {
+            "drivers": {
+                "max_rhat": 1.017,
+                "min_ess": 147.4,
+                "worst": "17305"
+            },
+            "cars": {
+                "max_rhat": 1.004,
+                "min_ess": 578.8,
+                "worst": "Toyota Rally2_2026"
+            },
+            "dinc": {
+                "max_rhat": 1.017,
+                "min_ess": 252.7,
+                "worst": "2475"
+            },
+            "dsurf": {
+                "max_rhat": 1.011,
+                "min_ess": 471.5,
+                "worst": "17305 s1"
+            },
+            "road": {
+                "max_rhat": 1.004,
+                "min_ess": 1471.9,
+                "worst": "snow bin 10"
+            },
+            "races": {
+                "max_rhat": 1.04,
+                "min_ess": 105.7,
+                "worst": "π wrc/154/SS15"
+            },
+            "rally": {
+                "max_rhat": 1.008,
+                "min_ess": 541.8,
+                "worst": "rally 91"
+            },
+            "scalars": {
+                "max_rhat": 1.034,
+                "min_ess": 94.1,
+                "worst": "a_π"
+            },
+            "circ": {
+                "max_rhat": 1.009,
+                "min_ess": 1232.8,
+                "worst": "Skoda Rally2_2026 x1"
+            },
+            "binc": {
+                "max_rhat": 1.008,
+                "min_ess": 1463.4,
+                "worst": "3201"
+            }
+        }
+    },
+    "exported_by": "scripts/export_site.jl wrc",
+    "export_commit": "a01fb36",
+    "date": "2026-12-12"
+}
