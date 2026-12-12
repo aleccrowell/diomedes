@@ -90,8 +90,12 @@ function gap_rows(θ, g::GapData; noise::Noise = StudentTNoise(4), sc = season_c
     return vcat(timed, lapped)
 end
 
-"Per-driver logit offsets on the incident probability (#101), centred across drivers, or nothing."
-driver_incident_offsets(θ) = haskey(θ, :τ_dinc) ? θ.τ_dinc .* (θ.u_dinc .- mean(θ.u_dinc)) : nothing
+"Per-driver logit offsets on the incident probability (#101; with `jdrv`, #190, the routine offsets), centred across drivers, or nothing."
+driver_incident_offsets(θ) = haskey(θ, :τ_o) ? first(_joint_offsets(θ)) :
+                             haskey(θ, :τ_dinc) ? θ.τ_dinc .* (θ.u_dinc .- mean(θ.u_dinc)) : nothing
+"Per-driver logit offsets on the big-loss share ρ (`jdrv`, #190), centred across drivers, or nothing."
+driver_big_offsets(θ) = haskey(θ, :τ_b) ? last(_joint_offsets(θ)) : nothing
+_joint_offsets(θ) = driver_joint_offsets(θ.a_comp ./ θ.σ_comp, θ.τ_o, θ.τ_b, θ.c_ao, θ.c_ab, θ.c_ob, θ.u_o, θ.u_b)
 
 "Per-row log-likelihoods of `paceloss_effects` for parameter values `θ` (a NamedTuple)."
 function paceloss_rows(θ, g::GapData; loss_duration::Bool = false, era::Symbol = :none,
@@ -99,6 +103,18 @@ function paceloss_rows(θ, g::GapData; loss_duration::Bool = false, era::Symbol 
                        train = nothing, age_basis = nothing)             # held-out rows: see _row_means
     μt, μc = _row_means(θ, g, sc, cov; train, age_basis)
     πr, λr = race_loss(θ, cov, loss_duration, era)
+    if haskey(θ, :τ_b)                    # typical pace, routine and incident offsets (#190)
+        ρ, λ2 = logistic(θ.a_ρ), exp(θ.a_λ + θ.δ_λ2)
+        πd, ρd = _joint_offsets(θ)
+        function jrow(i, timed)
+            r, d = timed ? (g.t_race[i], g.t_comp[i]) : (g.c_race[i], g.c_comp[i])
+            q, ρq = row_π(πr, r, πd, d), row_ρ(ρ, ρd, d)
+            s = routine_shift(q, πr[r], ρq, ρ, λr[r])
+            return timed ? pacebig_logpdf(g.y[i] - (μt[i] + s), θ.σ, q, λr[r], ρq, λ2) :
+                           pacebig_loginterval(g.lo[i] - (μc[i] + s), g.hi[i] - (μc[i] + s), θ.σ, q, λr[r], ρq, λ2)
+        end
+        return vcat([jrow(i, true) for i in eachindex(μt)], [jrow(i, false) for i in eachindex(μc)])
+    end
     if haskey(θ, :a_ρ)                    # two-component incident loss (#16)
         ρ, λ2 = logistic(θ.a_ρ), exp(θ.a_λ + θ.δ_λ2)
         πd = driver_incident_offsets(θ)    # per-driver incident proneness (#101), or nothing
@@ -154,7 +170,7 @@ function model_spec(name::AbstractString)
                             driver_ν = nothing, race_hier = false, race_mean = false, circ = false, track = false, walk = false,
                             walk1 = false, works = false, dinc = false, ncres = false, wlev = false,
                             kc = false, kst = false, wst = false, wstc = false, wstl = false, wlevn = false, durc = false,
-                            rgam = false, surf = false, road = false, km = false, roadw = false)
+                            rgam = false, surf = false, road = false, km = false, roadw = false, jdrv = false)
     parts = split(name, "_")
     first(parts) == "pl" || throw(ArgumentError("unknown model $name"))
     durc = "durc" in parts          # duration centred within season (#154); implies dur
@@ -180,17 +196,18 @@ function model_spec(name::AbstractString)
     surf = "surf" in parts          # WRC: surface terms (car-season and driver slopes, π and λ) (#82)
     road = "road" in parts          # WRC: road position by surface (#82)
     roadw = "roadw" in parts        # WRC: road position as a walk over start-place bins by surface (#182)
+    jdrv = "jdrv" in parts          # WRC: drivers' typical pace, routine and incident offsets, joint prior (#190)
     fgam = "fgam" in parts          # fixed race-intercept prior; the learned common level is the default (#36)
     count(in(parts), ("hgam", "mgam", "fgam", "rgam")) <= 1 || throw(ArgumentError("_hgam, _mgam, _fgam and _rgam are alternatives: $name"))
     eras = [Symbol(p) for p in parts[2:end]
             if p ∉ ("dur", "durc", "kappa", "age", "big", "slope", "dev", "circ", "track", "walk", "walk1", "works", "dinc", "ncres", "wlev", "wlevn", "kc", "kst", "wst", "wstc", "wstl", "cdrv", "tdrv", "hgam", "mgam", "fgam",
-                     "rgam", "surf", "road", "roadw", "km")]
+                     "rgam", "surf", "road", "roadw", "km", "jdrv")]
     length(eras) <= 1 && all(in(ERA_TERMS), eras) || throw(ArgumentError("unknown model $name"))
     return (; family = :pl, loss_duration = dur, era = isempty(eras) ? :none : only(eras),
             pace_scale = kappa, age, big_loss = big, slopes, dev, centred_drivers = cdrv,
             driver_ν = tdrv ? 3.0 : nothing, race_hier = hgam, race_mean = !hgam && !fgam && !rgam,
             circ = circ || surf, track = track || surf, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn,
-            durc, rgam, surf, road, km, roadw)
+            durc, rgam, surf, road, km, roadw, jdrv)
 end
 
 """
@@ -227,7 +244,8 @@ function model_param_names(spec)
                              get(spec, :wstl, false), get(spec, :wlevn, false))..., works_param_names(get(spec, :works, false))...,
             dinc_param_names(get(spec, :dinc, false))...,
             (get(spec, :surf, false) ? (:τ_dx, :u_dx) : ())..., (get(spec, :road, false) ? (:β_road,) : ())...,
-            (get(spec, :roadw, false) ? (:τ_road, :e_road) : ())...)
+            (get(spec, :roadw, false) ? (:τ_road, :e_road) : ())...,
+            (get(spec, :jdrv, false) ? (:τ_o, :τ_b, :c_ao, :c_ab, :c_ob, :u_o, :u_b) : ())...)
 end
 
 """
@@ -267,7 +285,8 @@ function identified_draws(chain, g::GapData, model::AbstractString; cov = LossCo
             xc, xe = car_walk_states(θ, cov.cars)
             put!(:chassis, i, c, xc); put!(:engine, i, c, xe)
         end
-        haskey(θ, :τ_dinc) && put!(:dinc, i, c, driver_incident_offsets(θ))
+        (haskey(θ, :τ_dinc) || haskey(θ, :τ_o)) && put!(:dinc, i, c, driver_incident_offsets(θ))
+        haskey(θ, :τ_b) && put!(:binc, i, c, driver_big_offsets(θ))                              # (#190)
         haskey(θ, :τ_dx) && put!(:dsurf, i, c, driver_surface_slopes(θ.τ_dx, θ.u_dx, length(g.competitors)))   # WRC (#82)
         haskey(θ, :μ_r) && put!(:rally, i, c, θ.μ_r)                                                       # rally levels (#82)
         # road walk (#182): each surface's levels centred on their mean (the first bin's level is fixed at 0,
@@ -287,7 +306,7 @@ function identified_draws(chain, g::GapData, model::AbstractString; cov = LossCo
         group === :scalars ? (k <= length(scalar_names) ? string(scalar_names[k]) : small_labels[k - length(scalar_names)]) :
         group === :circ ? (nm = length(g.machines); "$(g.machines[mod1(k, nm)]) x$(cld(k, nm))") :
         group === :chassis ? cov.cars.chassis.names[k] : group === :engine ? cov.cars.engine.names[k] :
-        group === :dinc ? g.competitors[k] : group === :rally ? "rally $k" :
+        group in (:dinc, :binc) ? g.competitors[k] : group === :rally ? "rally $k" :
         group === :road ? "$(("gravel", "tarmac", "snow")[mod1(k, 3)]) bin $(cld(k, 3))" :
         group === :dsurf ? (nd = length(g.competitors); "$(g.competitors[mod1(k, nd)]) s$(cld(k, nd))") :
         (nr = length(g.races); k <= nr ? "π $(g.races[k])" : k <= 2nr ? "λ $(g.races[k - nr])" : "κ $(g.races[k - 2nr])")

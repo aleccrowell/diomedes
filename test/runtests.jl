@@ -1246,6 +1246,35 @@ end
         @test logjoint(mw, θw) - Turing.DynamicPPL.logprior(mw, θw) ≈ sum(Diomedes.paceloss_rows(θw, g; cov = mw.args.cov))
         sw = model_spec("pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_roadw")
         @test sw.roadw && !sw.road && Diomedes.model_param_names(sw)[(end - 1):end] == (:τ_road, :e_road)
+        # drivers' typical pace, routine and incident offsets with a joint prior (`jdrv`, #190)
+        kw = (; pace_scale = true, rgam = true, surf = true, roadw = true, circuits = rc, big_loss = true,
+              centred_drivers = true, driver_ν = 3)
+        mj = paceloss_effects(g; kw..., jdrv = true)
+        md = paceloss_effects(g; kw..., dinc = true)
+        θc = (; (k === :z_comp ? (:a_comp => θw.σ_comp .* v) : (k => v) for (k, v) in pairs(θw))..., a_ρ = -2.6, δ_λ2 = 2.0)
+        θd = (; θc..., τ_dinc = 0.3, u_dinc = zeros(nc))
+        θj = (; θc..., τ_o = 0.3, τ_b = 0.4, c_ao = 0.0, c_ab = 0.0, c_ob = 0.0, u_o = zeros(nc), u_b = zeros(nc))
+        llik(m, θ) = logjoint(m, θ) - Turing.DynamicPPL.logprior(m, θ)
+        @test llik(mj, θj) ≈ llik(md, θd)            # offsets at 0: no shift, the big-loss model's likelihood
+        θj = merge(θj, (; c_ao = -0.5, c_ab = 0.3, c_ob = 0.2, u_o = randn(rng, nc), u_b = randn(rng, nc)))
+        o, bo = Diomedes.driver_joint_offsets(θj.a_comp ./ θj.σ_comp, θj.τ_o, θj.τ_b, θj.c_ao, θj.c_ab, θj.c_ob, θj.u_o, θj.u_b)
+        @test abs(sum(o)) < 1e-10 && abs(sum(bo)) < 1e-10
+        @test llik(mj, θj) ≈ sum(Diomedes.paceloss_rows(θj, g; cov = mj.args.cov))
+        @test llik(mj, θj) != llik(mj, merge(θj, (; u_b = zeros(nc))))
+        # mean-neutral for the ordinary losses: a row's mean plus its expected ordinary loss doesn't move with o
+        ρ0, λ0, πr0 = 0.07, 3.9, 0.6
+        typical(od, bd) = let q = Diomedes.logistic(Diomedes.logit(πr0) + od), ρq = Diomedes.logistic(Diomedes.logit(ρ0) + bd)
+            Diomedes.routine_shift(q, πr0, ρq, ρ0, λ0) + q * (1 - ρq) * λ0
+        end
+        @test typical(1.5, 0.4) ≈ typical(-2.0, 0.4) ≈ πr0 * (1 - ρ0) * λ0
+        @test_throws ArgumentError paceloss_effects(g; kw..., jdrv = true, dinc = true)
+        @test_throws ArgumentError paceloss_effects(g; pace_scale = true, surf = true, circuits = rc, jdrv = true)
+        sj = model_spec("pl_km_rw_kappa_big_cdrv_tdrv_rgam_surf_roadw_jdrv")
+        @test sj.jdrv && !sj.dinc && Diomedes.model_param_names(sj)[(end - 6):end] == (:τ_o, :τ_b, :c_ao, :c_ab, :c_ob, :u_o, :u_b)
+        LDFj, LDPj = Turing.DynamicPPL.LogDensityFunction, Turing.DynamicPPL.LogDensityProblems
+        xj = last(Turing.DynamicPPL.init!!(mj, Turing.DynamicPPL.VarInfo(mj), Turing.InitFromParams(θj)))[:]
+        @test LDPj.logdensity_and_gradient(LDFj(mj; adtype = Diomedes.gap_sampler().adtype), xj)[2] ≈
+              LDPj.logdensity_and_gradient(LDFj(mj; adtype = AutoForwardDiff()), xj)[2]
         # the gradient through the fused rule matches ForwardDiff
         LDF, LDP = Turing.DynamicPPL.LogDensityFunction, Turing.DynamicPPL.LogDensityProblems
         x = last(Turing.DynamicPPL.init!!(mw, Turing.DynamicPPL.VarInfo(mw), Turing.InitFromParams(θw)))[:]   # constrained space, as the LDFs

@@ -17,13 +17,19 @@ from the average on race pace (among drivers with at least 300 stage times). Sta
 
 ## Drivers
 
-Drivers are ranked on **race pace**, as on the F1 pages: their **incident-free
-pace** (how fast they are on a stage without losing time) plus the time their
-proneness to losing time adds or saves, both in the same reference stage, one
-with the average chance and size of time losses
-([#188](https://github.com/aleccrowell/diomedes/issues/188)). Losing less time
-than others is part of being fast on a rally. Incident-free pace alone is one
-click away.
+Drivers are ranked on **race pace**, as on the F1 pages: their **typical
+pace** plus the **incident cost**, the time their proneness to big losses adds
+or saves, in a reference stage with the average chance and size of losses
+([#190](https://github.com/aleccrowell/diomedes/issues/190)).
+
+- **Typical pace** is how fast a driver is on a normal stage, small slips
+  included: on a rally stage a crew loses a little time more often than not,
+  and the model counts those routine slips as part of a driver's pace. It is
+  the driver effect.
+- **Incident cost** is the expected time from big losses (an off, a spin, a
+  puncture), which are rarer, cost several times more, and differ by driver.
+
+Typical pace alone is one click away.
 
 ```@raw html
 <div id="fig-wrc-drivers" class="diomedes-figure"></div>
@@ -32,12 +38,12 @@ diomedesFigure("fig-wrc-drivers", {
   data: { url: "assets/data/wrc/drivers.csv",
           format: { type: "csv", parse: { mean: "number", sd: "number", q05: "number", q95: "number", stages: "number",
                                           overall_mean: "number", overall_q05: "number", overall_q95: "number",
-                                          incident_part_mean: "number" } } },
+                                          incident_part_mean: "number", clean_mean: "number" } } },
   params: [
     { name: "top", value: 25, bind: { input: "range", min: 10, max: 60, step: 5, name: "Drivers shown " } },
     { name: "minstages", value: 300, bind: { input: "range", min: 20, max: 1000, step: 20, name: "Minimum stages " } },
     { name: "measure", value: "race pace",
-      bind: { input: "radio", options: ["race pace", "incident-free pace"], name: "Measure " } }
+      bind: { input: "radio", options: ["race pace", "typical pace"], name: "Measure " } }
   ],
   transform: [
     { filter: "datum.stages >= minstages" },
@@ -53,8 +59,9 @@ diomedesFigure("fig-wrc-drivers", {
     tooltip: [{ field: "name", title: "Driver" }, { field: "stages", title: "Stage times" },
               { field: "overall_mean", title: "Race pace (%)", format: ".2f" },
               { field: "overall_q05", title: "Race pace 5%", format: ".2f" }, { field: "overall_q95", title: "Race pace 95%", format: ".2f" },
-              { field: "mean", title: "Incident-free pace (%)", format: ".2f" },
-              { field: "incident_part_mean", title: "Time-loss part (%)", format: ".2f" }]
+              { field: "mean", title: "Typical pace (%)", format: ".2f" },
+              { field: "incident_part_mean", title: "Incident cost (%)", format: ".2f" },
+              { field: "clean_mean", title: "Clean-run pace (%)", format: ".2f" }]
   },
   layer: [
     { mark: { type: "rule", opacity: 0.6, color: "@driver" },
@@ -66,28 +73,30 @@ diomedesFigure("fig-wrc-drivers", {
 </script>
 ```
 
-Race pace sits further from the average than incident-free pace: on a rally
-stage a crew loses some time more often than not, so a professional's low
-proneness to losing time saves a lot against the average driver, most of whom
-are amateurs.
+The tooltip also gives **clean-run pace**, a driver's pace on a stage with no
+loss at all: typical pace minus the time their routine slips cost. It is the
+best case, not what a driver usually runs.
 
-## Pace and time losses
+## Pace, slips and incidents
 
-The model gives each driver an offset on the log-odds of losing time on a stage
-([#188](https://github.com/aleccrowell/diomedes/issues/188)). On rally stages
-the loss part takes up much of the routine spread of stage times (a small
-mistake, a cautious line), as well as real incidents (see
-[Time losses](@ref "Time losses")), so the offset measures how often a driver
-loses time, not only how often they crash. To compare it with pace, each
-driver gets:
+The model gives each driver three linked values: typical pace, how often they
+lose a little time on a stage (routine slips), and how often a loss is a big
+one (incidents), with a joint prior that learns how the three go together
+([#190](https://github.com/aleccrowell/diomedes/issues/190)). Routine slips
+shape a driver's stage times without moving their typical pace; incidents
+add to their expected time.
 
-- **incident-free pace:** the driver effect, as in the ranking above;
-- **time-loss part:** the time their proneness would add or save in the same
-  reference stage, with the average chance and size of losses. This is the
-  change in that stage's loss probability from their offset, times the
-  expected cost of a loss.
-
-Both are % of stage time, so they add up to race pace. Negative is faster.
+```@raw html
+<ul>
+<li><b>Faster drivers slip less.</b> Among drivers with at least 300 stage times, typical pace and the
+  routine-slip offset correlate with r = <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="corr" data-x="pace_part_mean" data-y="incident_mean" data-filter="stages>=300" data-format="2">…</span>.</li>
+<li><b>Faster drivers' losses are more often big.</b> Typical pace and the incident offset correlate with
+  r = <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="corr" data-x="pace_part_mean" data-y="big_offset_mean" data-filter="stages>=300" data-format="2">…</span>: when the professionals do lose time, it is
+  more likely to be a big loss, plausibly because they push harder.</li>
+<li><b>Incident cost ranges from <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="min" data-x="incident_part_mean" data-filter="stages>=300" data-format="2">…</span>% to <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="max" data-x="incident_part_mean" data-filter="stages>=300" data-format="2">…</span>%</b>
+  of stage time against the average driver, among drivers with at least 300 stage times.</li>
+</ul>
+```
 
 ```@raw html
 <div id="fig-wrc-losses" class="diomedes-figure"></div>
@@ -96,7 +105,7 @@ diomedesFigure("fig-wrc-losses", {
   data: { url: "assets/data/wrc/drivers.csv",
           format: { type: "csv", parse: { stages: "number", pace_part_mean: "number", incident_part_mean: "number",
                                           overall_mean: "number", overall_q05: "number", overall_q95: "number",
-                                          incident_mean: "number" } } },
+                                          incident_mean: "number", big_offset_mean: "number", clean_mean: "number" } } },
   params: [
     { name: "minstages", value: 300, bind: { input: "range", min: 20, max: 1000, step: 20, name: "Minimum stages " } },
     { name: "search", value: "", bind: { input: "text", placeholder: "e.g. Ogier", name: "Highlight driver " } }
@@ -113,36 +122,29 @@ diomedesFigure("fig-wrc-losses", {
     { mark: { type: "circle" },
       params: [{ name: "zoom", select: "interval", bind: "scales" }],
       encoding: {
-        x: { field: "pace_part_mean", type: "quantitative", title: "Incident-free pace, % of stage time (negative = faster)" },
+        x: { field: "pace_part_mean", type: "quantitative", title: "Typical pace, % of stage time (negative = faster)" },
         y: { field: "incident_part_mean", type: "quantitative",
-             title: "Time-loss part, % of stage time (negative = loses less time)" },
+             title: "Incident cost, % of stage time (negative = fewer big losses)" },
         size: { field: "stages", type: "quantitative", title: "Stage times", scale: { range: [15, 300] } },
         color: { condition: { test: "datum.match", value: "@car" }, value: "@driver" },
         opacity: { condition: { test: "search == '' || datum.match", value: 0.8 }, value: 0.15 },
         tooltip: [
           { field: "name", title: "Driver" }, { field: "stages", title: "Stage times" },
-          { field: "pace_part_mean", title: "Incident-free pace (%)", format: ".2f" },
-          { field: "incident_part_mean", title: "Time-loss part (%)", format: ".2f" },
+          { field: "pace_part_mean", title: "Typical pace (%)", format: ".2f" },
+          { field: "incident_part_mean", title: "Incident cost (%)", format: ".2f" },
           { field: "overall_mean", title: "Race pace (%)", format: ".2f" },
           { field: "overall_q05", title: "Race pace 5%", format: ".2f" }, { field: "overall_q95", title: "Race pace 95%", format: ".2f" },
-          { field: "incident_mean", title: "Loss log-odds offset", format: ".2f" }
+          { field: "clean_mean", title: "Clean-run pace (%)", format: ".2f" },
+          { field: "incident_mean", title: "Routine-slip offset (log-odds)", format: ".2f" },
+          { field: "big_offset_mean", title: "Incident offset (log-odds)", format: ".2f" }
         ] } }
   ]
 });
 </script>
 ```
 
-```@raw html
-<ul>
-<li><b>The two go together closely.</b> Among drivers with at least 300 stage times, incident-free pace and the
-  time-loss part correlate with r = <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="corr" data-x="pace_part_mean" data-y="incident_part_mean" data-filter="stages>=300">…</span>:
-  the fastest drivers also lose the least time, much more so than in F1.</li>
-<li><b>Rarely losing time is worth up to
-  <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="min" data-x="incident_part_mean" data-filter="stages>=300">…</span>%</b>
-  of stage time against the average driver; the most loss-prone drivers with at least 300 stage times lose up to
-  <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="max" data-x="incident_part_mean" data-filter="stages>=300">…</span>%.</li>
-</ul>
-```
+Each driver's typical pace against their incident cost. Drivers in the lower
+left are fast and rarely have big losses.
 
 ```@raw html
 <div id="fig-wrc-overall" class="diomedes-figure"></div>
@@ -157,7 +159,7 @@ diomedesFigure("fig-wrc-overall", {
     { window: [{ op: "row_number", as: "rank" }], sort: [{ field: "overall_mean", order: "ascending" }] },
     { filter: "datum.rank <= 25" },
     { fold: ["pace_part_mean", "incident_part_mean"], as: ["component", "value"] },
-    { calculate: "datum.component == 'pace_part_mean' ? 'incident-free pace' : 'time losses'", as: "component" }
+    { calculate: "datum.component == 'pace_part_mean' ? 'typical pace' : 'incident cost'", as: "component" }
   ],
   width: "container",
   height: { step: 16 },
@@ -165,8 +167,8 @@ diomedesFigure("fig-wrc-overall", {
   encoding: {
     y: { field: "name", type: "nominal", title: null, sort: { field: "overall_mean", order: "ascending" } },
     x: { field: "value", type: "quantitative", stack: "zero", title: "% of stage time (negative = faster)" },
-    color: { field: "component", type: "nominal", title: "Component", sort: ["incident-free pace", "time losses"],
-             scale: { domain: ["incident-free pace", "time losses"], range: ["@driver", "@total"] } },
+    color: { field: "component", type: "nominal", title: "Component", sort: ["typical pace", "incident cost"],
+             scale: { domain: ["typical pace", "incident cost"], range: ["@driver", "@total"] } },
     tooltip: [{ field: "name", title: "Driver" }, { field: "component", title: "Component" },
               { field: "value", title: "% of stage time", format: ".2f" },
               { field: "overall_mean", title: "Race pace (%)", format: ".2f" },
@@ -176,8 +178,8 @@ diomedesFigure("fig-wrc-overall", {
 </script>
 ```
 
-The 25 fastest on race pace, each bar split into incident-free pace and the
-time-loss part.
+The 25 fastest on race pace, each bar split into typical pace and incident
+cost.
 
 ## Cars by season
 
@@ -321,7 +323,18 @@ previous model had, averaged the two and found almost no effect on snow.</li>
 ## Time losses
 
 The loss part of the model was written for incidents in F1: a small chance of a
-large loss. On rally stages it takes up most stage times, with a typical loss
-of a few percent. It captures the general right skew of stage
-times (small mistakes, a cautious line, a slow section) as well as real
-incidents, so it shouldn't be read as an incident rate.
+large loss. On rally stages a crew loses some time on most stages: the model's
+baseline chance of a loss on a stage is about 0.7, with a typical loss of a few
+percent. A small share of losses are big ones, several times larger. So the
+model treats the two differently
+([#190](https://github.com/aleccrowell/diomedes/issues/190)):
+
+- **routine slips** (the ordinary losses) are part of a driver's typical pace:
+  a driver's routine-slip offset changes how spread out their stage times are,
+  not their average;
+- **incidents** (the big losses) add to a driver's expected time, through their
+  own incident offset.
+
+Compared with one loss offset per driver that moved the average with every
+loss, this fits the stage times better by PSIS-LOO (see
+[The WRC model](@ref)).

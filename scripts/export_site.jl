@@ -4,7 +4,7 @@
 #   julia --project scripts/export_site.jl retire [prefix=retire]
 #   julia --project scripts/export_site.jl laps [tag=laps_2011-2026_recorded_slopes_lead_tyremgmt_starts_age_circ_track_dinc_big_rwalk_nostartdrv_traffic_fpace_short_keepslow] [source=jolpica]
 #   julia --project scripts/export_site.jl laps_conditions [tag=laps_2021-2026_recorded_…_short_cond_wetallg_wetrace_racedegc_tyreage_pitfix_agemin3_keepslow_keepwet]
-#   julia --project scripts/export_site.jl wrc [model=pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_roadw]
+#   julia --project scripts/export_site.jl wrc [model=pl_km_rw_kappa_big_cdrv_tdrv_rgam_surf_roadw_jdrv]
 #
 # Run from the repository root with the fits in output/. Each mode writes compact
 # tables and a manifest.json (what they came from: model or fit tag, data, draws,
@@ -792,14 +792,19 @@ function export_wrc(model; data = "wrc2018-2026")
     ni, nc = size(chain[:σ_comp])
     d = round_floats!(CSV.read("output/$(tag)_competitor_effects.csv", DataFrame))
     dr = select(d, :label => :id, :name, :mean, :sd, :q05, :q95, :n_obs => :stages)
-    # race pace (#188), as the F1 pages': open-track pace (the driver effect) plus the time the driver's
-    # loss-proneness adds in a reference stage, one with the average log-odds of a loss and the average log
-    # loss size over all stages: (π_d − π̄)·((1 − ρ)·λ̄ + ρ·λ₂), per draw. Averaged over each driver's own
-    # stages instead, it would mostly measure their calendar.
+    # race pace (#188), as the F1 pages': the driver effect plus the time the driver's loss terms add in a reference
+    # stage, one with the average log-odds of a loss and the average log loss size over all stages, per draw.
+    # (Averaged over each driver's own stages instead, it would mostly measure their calendar.)
+    # - dinc: the effect is open-track pace and the loss part is (π_d − π̄)·((1 − ρ)·λ̄ + ρ·λ₂);
+    # - jdrv (#190): the effect is typical pace (routine skew included, mean-neutral), and only the incident cost
+    #   adds: (π_d·ρ_d − π̄·ρ̄)·λ₂, with π_d from the routine offset and ρ_d from the incident offset. Also the
+    #   routine part (π_d·(1 − ρ_d) − π̄·(1 − ρ̄))·λ̄, already inside typical pace, and clean-run pace (typical pace
+    #   minus the routine part: pace on a stage without a loss).
     spec = model_spec(model)
-    if get(spec, :dinc, false)
+    jd = get(spec, :jdrv, false)
+    if get(spec, :dinc, false) || jd
         cov, pn, nd = LossCovariates(g, spec), model_param_names(spec), length(g.competitors)
-        PA, IP, OI = zeros(ni * nc, nd), zeros(ni * nc, nd), zeros(ni * nc, nd)
+        PA, IP, OI, BI, RP = (zeros(ni * nc, nd) for _ in 1:5)
         k = 0
         for ch in 1:nc, i in 1:ni
             θ = draw(chain, pn, i, ch)
@@ -809,18 +814,32 @@ function export_wrc(model; data = "wrc2018-2026")
             ρ, λ2 = spec.big_loss ? (logistic(θ.a_ρ), exp(θ.a_λ + θ.δ_λ2)) : (0.0, 0.0)
             Lbar, λbar = mean(logit.(πr)), exp(mean(log.(λr)))
             OI[k, :] = Diomedes.driver_incident_offsets(θ)          # log-odds offset on the loss probability
-            IP[k, :] = (logistic.(Lbar .+ OI[k, :]) .- logistic(Lbar)) .* ((1 - ρ) * λbar + ρ * λ2)
+            πd, π0 = logistic.(Lbar .+ OI[k, :]), logistic(Lbar)
+            if jd
+                BI[k, :] = Diomedes.driver_big_offsets(θ)           # log-odds offset on the big-loss share
+                ρd = logistic.(logit(ρ) .+ BI[k, :])
+                IP[k, :] = (πd .* ρd .- π0 * ρ) .* λ2
+                RP[k, :] = (πd .* (1 .- ρd) .- π0 * (1 - ρ)) .* λbar
+            else
+                IP[k, :] = (πd .- π0) .* ((1 - ρ) * λbar + ρ * λ2)
+            end
         end
         OV = PA .+ IP
         qs(X, p) = [quantile(col, p) for col in eachcol(X)]
         pos = Dict(string(id) => j for (j, id) in enumerate(g.competitors))
         j = [pos[string(id)] for id in dr.id]
+        mn(X) = r4(vec(mean(X; dims = 1))[j])
         @assert maximum(abs.(vec(mean(PA; dims = 1))[j] .- dr.mean)) < 1e-3     # the same driver effects
         dr.pace_part_mean = dr.mean                                              # the F1 tables' name for it
-        dr.incident_mean = r4(vec(mean(OI; dims = 1))[j])
-        dr.incident_part_mean, dr.incident_part_q05, dr.incident_part_q95 =
-            r4(vec(mean(IP; dims = 1))[j]), r4(qs(IP, 0.05)[j]), r4(qs(IP, 0.95)[j])
-        dr.overall_mean, dr.overall_q05, dr.overall_q95 = r4(vec(mean(OV; dims = 1))[j]), r4(qs(OV, 0.05)[j]), r4(qs(OV, 0.95)[j])
+        dr.incident_mean = mn(OI)
+        dr.incident_part_mean, dr.incident_part_q05, dr.incident_part_q95 = mn(IP), r4(qs(IP, 0.05)[j]), r4(qs(IP, 0.95)[j])
+        dr.overall_mean, dr.overall_q05, dr.overall_q95 = mn(OV), r4(qs(OV, 0.05)[j]), r4(qs(OV, 0.95)[j])
+        if jd
+            CR = PA .- RP
+            dr.big_offset_mean = mn(BI)
+            dr.routine_part_mean = mn(RP)
+            dr.clean_mean, dr.clean_q05, dr.clean_q95 = mn(CR), r4(qs(CR, 0.05)[j]), r4(qs(CR, 0.95)[j])
+        end
     end
     CSV.write(joinpath(dir, "drivers.csv"), dr)
     c = round_floats!(CSV.read("output/$(tag)_machine_effects.csv", DataFrame))
@@ -877,7 +896,7 @@ elseif mode == "laps"
 elseif mode == "laps_conditions"
     export_laps_conditions(get(ARGS, 2, "laps_2021-2026_recorded_slopes_lead_tyremgmt_starts_age_circ_track_dinc_big_rwalk_nostartdrv_rwrel_traffic_fpace_short_cond_wetallg_wetrace_racedegc_tyreage_pitfix_agemin3_keepslow_keepwet"))
 elseif mode == "wrc"
-    export_wrc(get(ARGS, 2, "pl_km_rw_kappa_big_cdrv_tdrv_dinc_rgam_surf_roadw"))
+    export_wrc(get(ARGS, 2, "pl_km_rw_kappa_big_cdrv_tdrv_rgam_surf_roadw_jdrv"))
 else
     error("unknown mode $mode: race, retire, laps, laps_conditions or wrc")
 end
