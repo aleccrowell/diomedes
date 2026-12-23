@@ -28,16 +28,22 @@ Its reverse rule does the whole backward pass by hand (scatter row gradients
 into races, competitors and machines, then undo the centrings), so the AD tape
 only holds this single call.
 """
-function gap_loglik(γ, z_comp, σ_comp, z_mach, σ_mach, σ_y, g, season_counts,
-                    noise::Noise = NormalNoise())
+function gap_loglik(
+        γ, z_comp, σ_comp, z_mach, σ_mach, σ_y, g, season_counts,
+        noise::Noise = NormalNoise()
+    )
     a = σ_comp .* sum_to_zero(z_comp)
     b = σ_mach .* sum_to_zero_by(z_mach, g.mach_season, season_counts)
     ct = a[g.t_comp] .+ b[g.t_mach]
     cc = a[g.c_comp] .+ b[g.c_mach]
     T = promote_type(eltype(ct), eltype(γ), typeof(σ_y))
     csum, n = zeros(T, length(γ)), zeros(Int, length(γ))
-    for (c, r) in zip(ct, g.t_race); csum[r] += c; n[r] += 1; end
-    for (c, r) in zip(cc, g.c_race); csum[r] += c; n[r] += 1; end
+    for (c, r) in zip(ct, g.t_race)
+        csum[r] += c; n[r] += 1
+    end
+    for (c, r) in zip(cc, g.c_race)
+        csum[r] += c; n[r] += 1
+    end
     cbar = csum ./ max.(n, 1)
     ll = zero(T)
     for i in eachindex(g.y)
@@ -86,8 +92,12 @@ function row_means_ab(γ, a, b, g; κ = nothing, κ_cars::Bool = true, hdrv = no
     ct = [ka(g.t_race[i]) * at[i] + kb(g.t_race[i]) * bt[i] for i in eachindex(at)]
     cc = [ka(g.c_race[i]) * ac[i] + kb(g.c_race[i]) * bc[i] for i in eachindex(ac)]
     csum, n = zeros(nr), zeros(Int, nr)
-    for i in eachindex(ct); r = g.t_race[i]; csum[r] += ct[i]; n[r] += 1; end
-    for i in eachindex(cc); r = g.c_race[i]; csum[r] += cc[i]; n[r] += 1; end
+    for i in eachindex(ct)
+        r = g.t_race[i]; csum[r] += ct[i]; n[r] += 1
+    end
+    for i in eachindex(cc)
+        r = g.c_race[i]; csum[r] += cc[i]; n[r] += 1
+    end
     cbar = csum ./ max.(n, 1)
     μt = [γ[g.t_race[i]] + ct[i] - cbar[g.t_race[i]] for i in eachindex(ct)]
     μc = [γ[g.c_race[i]] + cc[i] - cbar[g.c_race[i]] for i in eachindex(cc)]
@@ -102,13 +112,19 @@ function row_pullback_ab(dμt, dμc, st, g; κ = nothing, κ_cars::Bool = true, 
     ka(r) = κ === nothing ? 1.0 : κ[r]
     kb(r) = (κ === nothing || !κ_cars) ? 1.0 : κ[r]
     dγ = zeros(nr)
-    for i in eachindex(dμt); dγ[g.t_race[i]] += dμt[i]; end
-    for i in eachindex(dμc); dγ[g.c_race[i]] += dμc[i]; end
+    for i in eachindex(dμt)
+        dγ[g.t_race[i]] += dμt[i]
+    end
+    for i in eachindex(dμc)
+        dγ[g.c_race[i]] += dμc[i]
+    end
     da, db = zeros(st.na), zeros(st.nb)
     dh = hdrv ? zeros(length(dμt) + length(dμc)) : nothing
     dκ = κ === nothing ? nothing : zeros(nr)
-    for (dμ, off, race, comp, mach, av, bv) in ((dμt, 0, g.t_race, g.t_comp, g.t_mach, st.at, st.bt),
-                                                (dμc, length(dμt), g.c_race, g.c_comp, g.c_mach, st.ac, st.bc))
+    for (dμ, off, race, comp, mach, av, bv) in (
+            (dμt, 0, g.t_race, g.t_comp, g.t_mach, st.at, st.bt),
+            (dμc, length(dμt), g.c_race, g.c_comp, g.c_mach, st.ac, st.bc),
+        )
         for i in eachindex(dμ)
             r = race[i]; dc = dμ[i] - dγ[r] / st.n[r]
             da[comp[i]] += ka(r) * dc
@@ -138,8 +154,10 @@ function gap_effects_pullback(dμt, dμc, st, σ_comp, σ_mach, g, season_counts
     return (; dγ = d.dγ, dz_comp, dσ_comp, dz_mach, dσ_mach, dκ = d.dκ)
 end
 
-function ChainRulesCore.rrule(::typeof(gap_loglik), γ, z_comp, σ_comp, z_mach, σ_mach, σ_y, g,
-                              season_counts, noise::Noise = NormalNoise())
+function ChainRulesCore.rrule(
+        ::typeof(gap_loglik), γ, z_comp, σ_comp, z_mach, σ_mach, σ_y, g,
+        season_counts, noise::Noise = NormalNoise()
+    )
     st = gap_row_means(γ, z_comp, σ_comp, z_mach, σ_mach, g, season_counts)
     dμt, dμc = zeros(length(st.μt)), zeros(length(st.μc))
     val, dσy = 0.0, 0.0
@@ -161,14 +179,18 @@ function ChainRulesCore.rrule(::typeof(gap_loglik), γ, z_comp, σ_comp, z_mach,
         dσy += (lo * pa - hi * pb) / σ_y
     end
     d = gap_effects_pullback(dμt, dμc, st, σ_comp, σ_mach, g, season_counts)
-    pullback(Δ) = (NoTangent(), Δ .* d.dγ, Δ .* d.dz_comp, Δ * d.dσ_comp, Δ .* d.dz_mach,
-                   Δ * d.dσ_mach, Δ * dσy, NoTangent(), NoTangent(), NoTangent())
+    pullback(Δ) = (
+        NoTangent(), Δ .* d.dγ, Δ .* d.dz_comp, Δ * d.dσ_comp, Δ .* d.dz_mach,
+        Δ * d.dσ_mach, Δ * dσy, NoTangent(), NoTangent(), NoTangent(),
+    )
     return val, pullback
 end
 
 # Uncompiled tapes only: a compiled tape replays the pullback recorded at compile
 # time instead of re-running the rule (verified: stale gradients at new points).
-ReverseDiff.@grad_from_chainrules gap_loglik(γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
-                                             σ_comp::ReverseDiff.TrackedReal, z_mach::ReverseDiff.TrackedArray,
-                                             σ_mach::ReverseDiff.TrackedReal, σ_y::ReverseDiff.TrackedReal,
-                                             g::GapData, season_counts::Vector{Int}, noise::Noise)
+ReverseDiff.@grad_from_chainrules gap_loglik(
+    γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
+    σ_comp::ReverseDiff.TrackedReal, z_mach::ReverseDiff.TrackedArray,
+    σ_mach::ReverseDiff.TrackedReal, σ_y::ReverseDiff.TrackedReal,
+    g::GapData, season_counts::Vector{Int}, noise::Noise
+)

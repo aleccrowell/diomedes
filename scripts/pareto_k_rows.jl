@@ -23,14 +23,18 @@ function row_meta(g::GapData)
     rc = RaceCircuits(g, circuit_table())
     t, c = g.rows[g.rows.kind .== :timed, :], g.rows[g.rows.kind .== :lapped, :]
     partial = hasproperty(g.rows, :partial) ? coalesce.(t.partial, false) : falses(nrow(t))
-    kind = vcat([p ? "partial" : "timed" for p in partial],
-                [e ? "lapped_exact" : "lapped" for e in c.lapped_exact])
+    kind = vcat(
+        [p ? "partial" : "timed" for p in partial],
+        [e ? "lapped_exact" : "lapped" for e in c.lapped_exact]
+    )
     race = vcat(g.t_race, g.c_race)
     cond = [rc.track[r, 3] == 1 ? "wet" : rc.track[r, 2] == 1 ? "mixed" : "dry" for r in race]
-    return DataFrame(row = eachindex(race), kind = kind, season = g.race_season[race], race = g.races[race],
-                     driver = g.competitors[vcat(g.t_comp, g.c_comp)], car = g.machines[vcat(g.t_mach, g.c_mach)],
-                     condition = cond, walls = 2 .* rc.track[race, 1], speed = rc.x_raw[race, 1],
-                     y = vcat(g.y, (g.lo .+ min.(g.hi, g.lo .+ 5)) ./ 2))   # open-ended intervals: lo + 2.5
+    return DataFrame(
+        row = eachindex(race), kind = kind, season = g.race_season[race], race = g.races[race],
+        driver = g.competitors[vcat(g.t_comp, g.c_comp)], car = g.machines[vcat(g.t_mach, g.c_mach)],
+        condition = cond, walls = 2 .* rc.track[race, 1], speed = rc.x_raw[race, 1],
+        y = vcat(g.y, (g.lo .+ min.(g.hi, g.lo .+ 5)) ./ 2)
+    )   # open-ended intervals: lo + 2.5
 end
 
 meta = row_meta(g)

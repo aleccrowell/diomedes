@@ -29,14 +29,20 @@ function circuit_table(dir::AbstractString = CIRCUIT_DIR)
         nrow(rows) == 1 || throw(ArgumentError("$(nrow(rows)) rows for $cid $y in the circuit tables"))
         return rows[1, :]
     end
-    out = DataFrame(event_id = String[], season = Int[], circuit_id = String[], length_km = Float64[],
-                    street = Float64[], W = Int[], S = Int[], temp_c = Float64[], condition = String[])
+    out = DataFrame(
+        event_id = String[], season = Int[], circuit_id = String[], length_km = Float64[],
+        street = Float64[], W = Int[], S = Int[], temp_c = Float64[], condition = String[]
+    )
     for r in eachrow(races)
         haskey(wet, (r.season, r.round)) || throw(ArgumentError("no condition for $(r.season)-$(r.round) in wet_races.csv"))
         sc = lookup(street, r.circuit_id, r.season)
-        push!(out, (string(r.season, "-", lpad(r.round, 2, '0')), r.season, r.circuit_id,
-                    lookup(lengths, r.circuit_id, r.season; race = r.race).length_km,
-                    sc.street_score, sc.W, sc.S, r.temp_c, wet[(r.season, r.round)]))
+        push!(
+            out, (
+                string(r.season, "-", lpad(r.round, 2, '0')), r.season, r.circuit_id,
+                lookup(lengths, r.circuit_id, r.season; race = r.race).length_km,
+                sc.street_score, sc.W, sc.S, r.temp_c, wet[(r.season, r.round)],
+            )
+        )
     end
     return out
 end
@@ -71,12 +77,14 @@ function RaceCircuits(g::GapData, circuits::AbstractDataFrame)
     missing_races = filter(e -> !haskey(ct, e), evs)
     isempty(missing_races) || throw(ArgumentError("races missing from the circuit table: $(join(missing_races, ", "))"))
     # the winner's laps: the most laps completed in the race (partial-gap and lapped rows have fewer)
-    laps = Dict{String,Int}()
+    laps = Dict{String, Int}()
     for r in eachrow(g.rows)
         ismissing(r.laps) || (laps[r.race_key] = max(get(laps, r.race_key, 0), r.laps))
     end
-    raw = [haskey(laps, k) ? ct[e].length_km * laps[k] / (m / 60) : NaN
-           for (k, e, m) in zip(g.races, evs, g.race_minutes)]
+    raw = [
+        haskey(laps, k) ? ct[e].length_km * laps[k] / (m / 60) : NaN
+            for (k, e, m) in zip(g.races, evs, g.race_minutes)
+    ]
     lay = [(ct[e].circuit_id, ct[e].length_km) for e in evs]
     dry = [ct[e].condition == "dry" for e in evs]
     function layout_speed(l)
@@ -89,8 +97,10 @@ function RaceCircuits(g::GapData, circuits::AbstractDataFrame)
     x_raw = hcat([lm[l] for l in lay], [Float64(ct[e].S) for e in evs], [Float64(ct[e].temp_c) for e in evs])
     sd = std(x_raw; dims = 1)
     x = (x_raw .- mean(x_raw; dims = 1)) ./ ifelse.(sd .> 0, sd, 1.0)     # a constant covariate is 0
-    track = hcat([ct[e].W / 2 for e in evs], [Float64(ct[e].condition == "mixed") for e in evs],
-                 [Float64(ct[e].condition == "wet") for e in evs])
+    track = hcat(
+        [ct[e].W / 2 for e in evs], [Float64(ct[e].condition == "mixed") for e in evs],
+        [Float64(ct[e].condition == "wet") for e in evs]
+    )
     return RaceCircuits(x, x_raw, [:speed, :rough, :temp], track, [:tight, :mixed, :wet])
 end
 

@@ -12,7 +12,7 @@ Surfaces are "gravel", "tarmac" or "snow"; `winter` marks Monte Carlo's snow and
 """
 function wrc_surface_table(dir::AbstractString = WRC_REF_DIR)
     rd(f) = CSV.read(joinpath(dir, f), DataFrame; stringtype = String, types = Dict(:event_id => String))
-    out = Dict{Tuple{String,String},Tuple{String,Bool}}()
+    out = Dict{Tuple{String, String}, Tuple{String, Bool}}()
     for r in eachrow(rd("surfaces.csv"))
         out[(r.event_id, "")] = (r.surface, r.winter)
     end
@@ -24,7 +24,7 @@ end
 
 # each race (stage) of `g`: its first row in g.rows (event id, stage code, length, …)
 function race_first_rows(g::GapData)
-    first_row = Dict{String,Int}()
+    first_row = Dict{String, Int}()
     for (i, k) in enumerate(g.rows.race_key)
         haskey(first_row, k) || (first_row[k] = i)
     end
@@ -169,11 +169,15 @@ function wrc_surface_effects(chain, g::GapData, rc::RaceCircuits)
             for i in idx[on]
                 cnt[i] += 1
             end
-            append!(out, DataFrame(kind = kind, label = labels,
-                                   name = kind == "driver" ? [names[c] for c in labels] : labels,
-                                   surface = String(rc.x_names[k]), mean = vec(mean(v; dims = 1)), sd = vec(std(v; dims = 1)),
-                                   q05 = [quantile(c, 0.05) for c in eachcol(v)], q95 = [quantile(c, 0.95) for c in eachcol(v)],
-                                   n_obs = cnt))
+            append!(
+                out, DataFrame(
+                    kind = kind, label = labels,
+                    name = kind == "driver" ? [names[c] for c in labels] : labels,
+                    surface = String(rc.x_names[k]), mean = vec(mean(v; dims = 1)), sd = vec(std(v; dims = 1)),
+                    q05 = [quantile(c, 0.05) for c in eachcol(v)], q95 = [quantile(c, 0.95) for c in eachcol(v)],
+                    n_obs = cnt
+                )
+            )
         end
     end
     return out
@@ -188,9 +192,11 @@ faster, as on gravel the first cars sweep the loose surface).
 """
 function wrc_road_effects(chain)
     B = stack(vec(chain[:β_road]); dims = 1)
-    return DataFrame(surface = ["gravel", "tarmac", "snow"], mean = vec(mean(B; dims = 1)), sd = vec(std(B; dims = 1)),
-                     q05 = [quantile(c, 0.05) for c in eachcol(B)], q95 = [quantile(c, 0.95) for c in eachcol(B)],
-                     per_10x = vec(mean(B; dims = 1)) .* log(10))
+    return DataFrame(
+        surface = ["gravel", "tarmac", "snow"], mean = vec(mean(B; dims = 1)), sd = vec(std(B; dims = 1)),
+        q05 = [quantile(c, 0.05) for c in eachcol(B)], q95 = [quantile(c, 0.95) for c in eachcol(B)],
+        per_10x = vec(mean(B; dims = 1)) .* log(10)
+    )
 end
 
 "Start-place bins of the road-position walk (`roadw`, #182): places 1, 2, 3, 4–5, 6–8, 9–12, 13–20, 21–30, 31–50, 51+."
@@ -218,7 +224,7 @@ function RoadBinRows(g::GapData, rc::RaceCircuits)
     place = df.road_order[order]
     nb, n = length(ROAD_BINS), length(races)
     X = zeros(n, nb)
-    rows_of = Dict{Int,Vector{Int}}()
+    rows_of = Dict{Int, Vector{Int}}()
     for i in 1:n
         ismissing(place[i]) && continue
         X[i, road_bin(place[i])] = 1.0
@@ -260,9 +266,13 @@ function wrc_road_walk_effects(chain, g::GapData, rc::RaceCircuits)
         w = cnt[s, :] ./ sum(cnt[s, :])
         V = F[:, cols] .- F[:, cols] * w
         lbl = [a == b ? string(a) : b == typemax(Int) ? "$(a)+" : "$(a)–$(b)" for (a, b) in ROAD_BINS]
-        append!(out, DataFrame(surface = nm, bin = 1:nb, places = lbl, rows = cnt[s, :], mean = vec(mean(V; dims = 1)),
-                               sd = vec(std(V; dims = 1)), q05 = [quantile(c, 0.05) for c in eachcol(V)],
-                               q95 = [quantile(c, 0.95) for c in eachcol(V)]))
+        append!(
+            out, DataFrame(
+                surface = nm, bin = 1:nb, places = lbl, rows = cnt[s, :], mean = vec(mean(V; dims = 1)),
+                sd = vec(std(V; dims = 1)), q05 = [quantile(c, 0.05) for c in eachcol(V)],
+                q95 = [quantile(c, 0.95) for c in eachcol(V)]
+            )
+        )
     end
     return out
 end

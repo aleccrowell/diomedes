@@ -24,7 +24,7 @@
 
 using Diomedes, DataFrames, CSV, Statistics, Random, LinearAlgebra
 
-const QS = [0.05, 0.10, 0.25, 0.50, 0.75]
+const QS = [0.05, 0.1, 0.25, 0.5, 0.75]
 const FREE_AIR = 2.0          # s
 const MIN_LAPS = 15           # clean laps per driver per race for the race to count
 
@@ -40,9 +40,9 @@ println(d); flush(stdout)
 
 # gaps on track at the line: each car's crossing times, every car in the race
 function track_gaps(laps)
-    out = Dict{Tuple{String,String,Int},Tuple{Float64,Float64}}()   # (event, car, lap) => (ahead, behind) at its start
+    out = Dict{Tuple{String, String, Int}, Tuple{Float64, Float64}}()   # (event, car, lap) => (ahead, behind) at its start
     for ev in groupby(laps, :event_id)
-        cross = Tuple{Float64,String,Int}[]                          # (time, car, lap ending there)
+        cross = Tuple{Float64, String, Int}[]                          # (time, car, lap ending there)
         for car in groupby(ev, :competitor_id)
             car = sort(car, :lap)
             car.lap == 1:nrow(car) || continue
@@ -52,9 +52,13 @@ function track_gaps(laps)
         sort!(cross)
         for (i, (t, c, l)) in enumerate(cross)
             j = i - 1
-            while j >= 1 && cross[j][2] == c; j -= 1; end
+            while j >= 1 && cross[j][2] == c
+                j -= 1
+            end
             k = i + 1
-            while k <= length(cross) && cross[k][2] == c; k += 1; end
+            while k <= length(cross) && cross[k][2] == c
+                k += 1
+            end
             ahead = j >= 1 ? t - cross[j][1] : Inf
             behind = k <= length(cross) ? cross[k][1] - t : Inf
             out[(first(ev.event_id), c, l + 1)] = (ahead, behind)     # the gaps at the start of lap l + 1
@@ -82,8 +86,12 @@ println("free-air share of laps: ", round(mean(rows.ahead .> FREE_AIR); digits =
 
 # teammate pairs per car-season, over the races where both have MIN_LAPS clean laps
 function pair_table(rows, keep)
-    out = DataFrame([:machine => String[], :season => Int[], :drv => String[], :mate => String[], :half => Int[],
-                     :n => Int[], :nm => Int[], (Symbol("dq", round(Int, 100p)) => Float64[] for p in QS)...])
+    out = DataFrame(
+        [
+            :machine => String[], :season => Int[], :drv => String[], :mate => String[], :half => Int[],
+            :n => Int[], :nm => Int[], (Symbol("dq", round(Int, 100p)) => Float64[] for p in QS)...,
+        ]
+    )
     sub = rows[keep, :]
     for car in groupby(sub, :machine_key)
         drivers = unique(car.competitor_id)
@@ -101,8 +109,12 @@ function pair_table(rows, keep)
                 rs = Set(races[(1 + h):2:end])
                 ra = car.res[(car.competitor_id .== a) .& in.(car.event_id, Ref(rs))]
                 rb = car.res[(car.competitor_id .== b) .& in.(car.event_id, Ref(rs))]
-                push!(out, (first(car.machine_key), first(car.season), a, b, h, length(ra), length(rb),
-                            (quantile(ra, p) - quantile(rb, p) for p in QS)...))
+                push!(
+                    out, (
+                        first(car.machine_key), first(car.season), a, b, h, length(ra), length(rb),
+                        (quantile(ra, p) - quantile(rb, p) for p in QS)...,
+                    )
+                )
             end
         end
     end
@@ -111,8 +123,10 @@ end
 
 # R(p): slope of Δq_p (even races) on Δq50 (odd races) over the slope of Δq50 (even) on it
 function share_curve(pt)
-    w = unstack(select(pt, :machine, :drv, :mate, :half, r"^dq"), [:machine, :drv, :mate], :half, :dq50;
-                renamecols = h -> "m$h")
+    w = unstack(
+        select(pt, :machine, :drv, :mate, :half, r"^dq"), [:machine, :drv, :mate], :half, :dq50;
+        renamecols = h -> "m$h"
+    )
     w = dropmissing(w)
     x = Float64.(w.m0)
     x .-= mean(x)
@@ -157,17 +171,23 @@ end
 # halves of their races? Split-half correlation of Δ(q75 - q10), its upper (q75 - q50) and
 # lower (q50 - q10) parts, against the same for the median and the edge (q10).
 function spread_reliability(pt)
-    stats = ["spread q75-q10" => (r -> r.dq75 - r.dq10), "upper q75-q50" => (r -> r.dq75 - r.dq50),
-             "lower q50-q10" => (r -> r.dq50 - r.dq10), "median" => (r -> r.dq50), "edge q10" => (r -> r.dq10)]
+    stats = [
+        "spread q75-q10" => (r -> r.dq75 - r.dq10), "upper q75-q50" => (r -> r.dq75 - r.dq50),
+        "lower q50-q10" => (r -> r.dq50 - r.dq10), "median" => (r -> r.dq50), "edge q10" => (r -> r.dq10),
+    ]
     h0 = pt[pt.half .== 0, :]
     h1 = leftjoin(h0[:, [:machine, :drv, :mate]], pt[pt.half .== 1, :]; on = [:machine, :drv, :mate], order = :left)
     for (name, f) in stats
         a, b = f.(eachrow(h0)), f.(eachrow(h1))
-        println("  ", rpad(name, 16), " split-half r = ", round(cor(a, b); digits = 2),
-                ", sd ", round(std(vcat(a, b)); digits = 3), " %")
+        println(
+            "  ", rpad(name, 16), " split-half r = ", round(cor(a, b); digits = 2),
+            ", sd ", round(std(vcat(a, b)); digits = 3), " %"
+        )
     end
-    println("  cor(spread, median), across halves: ",
-            round(cor((r -> r.dq75 - r.dq10).(eachrow(h0)), h1.dq50); digits = 2))
+    return println(
+        "  cor(spread, median), across halves: ",
+        round(cor((r -> r.dq75 - r.dq10).(eachrow(h0)), h1.dq50); digits = 2)
+    )
 end
 
 fmt(v) = join((lpad(string(round(x; digits = 2)), 6) for x in v), " ")

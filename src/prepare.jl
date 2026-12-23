@@ -39,8 +39,10 @@ end
 
 Base.length(d::ModelData) = length(d.y)
 function Base.show(io::IO, d::ModelData)
-    print(io, "ModelData($(length(d)) obs, $(length(d.competitors)) competitors, ",
-          "$(length(d.machines)) machine-seasons)")
+    return print(
+        io, "ModelData($(length(d)) obs, $(length(d.competitors)) competitors, ",
+        "$(length(d.machines)) machine-seasons)"
+    )
 end
 
 """
@@ -54,8 +56,10 @@ car per season.
 This reproduces the legacy pipeline: only rows with a recorded time are used,
 which in F1 means lead-lap finishers only.
 """
-function prepare(results::AbstractDataFrame;
-                 machine_key = r -> string(r.machine_id, "_", r.season))
+function prepare(
+        results::AbstractDataFrame;
+        machine_key = r -> string(r.machine_id, "_", r.season)
+    )
     df = standardise_times!(DataFrame(results))
     dropmissing!(df, :z)
     df.machine_key = [machine_key(r) for r in eachrow(df)]

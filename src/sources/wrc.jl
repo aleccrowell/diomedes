@@ -35,8 +35,10 @@ Base.@kwdef struct WRCTiming <: DataSource
 end
 
 wrc_json(src::WRCTiming, path; refresh = src.refresh) =
-    cached_json(src.base_url * path; cache_dir = src.cache_dir, limiter = src.limiter,
-                refresh)
+    cached_json(
+    src.base_url * path; cache_dir = src.cache_dir, limiter = src.limiter,
+    refresh
+)
 
 function fetch_results(src::WRCTiming, seasons::AbstractVector{<:Integer})
     # The season list and calendar change, so always re-fetch them; events that
@@ -46,8 +48,10 @@ function fetch_results(src::WRCTiming, seasons::AbstractVector{<:Integer})
     for year in seasons
         idx = findfirst(s -> s.name == src.championship && s.year == year, all_seasons)
         idx === nothing && (@warn "no $(src.championship) season $year in WRC timing API"; continue)
-        detail = wrc_json(src, "/season-detail.json?seasonId=$(all_seasons[idx].seasonId)";
-                          refresh = true)
+        detail = wrc_json(
+            src, "/season-detail.json?seasonId=$(all_seasons[idx].seasonId)";
+            refresh = true
+        )
         for rnd in sort(collect(detail.seasonRounds); by = r -> r.order)
             finish = Date(rnd.event.finishDate[1:10])
             finish > today() && continue  # not started or still running: no final times
@@ -67,12 +71,12 @@ function wrc_event(src::WRCTiming, season, round, event_id; refresh = src.refres
     by_entry = Dict(e.entryId => e for e in entries)
 
     rows = empty_results()
-    rows.time_source = Union{Missing,String}[]
-    rows.stage_km = Union{Missing,Float64}[]
-    rows.stage_type = Union{Missing,String}[]
+    rows.time_source = Union{Missing, String}[]
+    rows.stage_km = Union{Missing, Float64}[]
+    rows.stage_type = Union{Missing, String}[]
     rows.leg = Int[]
-    rows.road_order = Union{Missing,Int}[]
-    starts = Dict{Int,Dict{Int,Int}}()      # leg order => entryId => place in that day's start list
+    rows.road_order = Union{Missing, Int}[]
+    starts = Dict{Int, Dict{Int, Int}}()      # leg order => entryId => place in that day's start list
     for leg in itin.itineraryLegs
         sl = get(leg, :startListId, nothing)
         sl === nothing && continue
@@ -82,41 +86,45 @@ function wrc_event(src::WRCTiming, season, round, event_id; refresh = src.refres
     end
     for leg in itin.itineraryLegs, section in leg.itinerarySections, stage in section.stages
         stage.status == "Completed" || continue
-        times = api("/events/$event_id/stages/$(stage.stageId)/stagetimes.json" *
-                           "?rallyId=$(rally.rallyId)")
+        times = api(
+            "/events/$event_id/stages/$(stage.stageId)/stagetimes.json" *
+                "?rallyId=$(rally.rallyId)"
+        )
         for t in times
             e = get(by_entry, t.entryId, nothing)
             e === nothing && continue
-            push!(rows, (
-                series = src.series,
-                season,
-                round,
-                event_id = string(event_id),
-                event_name = String(ev.name),
-                event_date = maybedate(get(ev, :startDate, nothing)),
-                stage_id = String(stage.code),
-                competitor_id = string(e.driverId),
-                competitor_name = String(e.driver.fullName),
-                competitor_birth = missing,
-                codriver_id = maybestring(get(e, :codriverId, nothing)),
-                machine_id = normalise_model(something(maybestring(get(e, :vehicleModel, nothing)), "unknown")),
-                class = e.group === nothing ? missing : String(e.group.name),
-                manufacturer = named(get(e, :manufacturer, nothing)),
-                entrant = named(get(e, :entrant, nothing)),
-                time_ms = t.status == "Completed" ? maybefloat(t.elapsedDurationMs) : missing,
-                suspended_ms = missing,
-                own_time_ms = missing,
-                grid = missing,
-                position = t.status == "Completed" ? maybeint(t.position) : missing,
-                laps = missing,
-                status = String(t.status),
-                classified = t.status == "Completed",
-                time_source = maybestring(get(t, :source, nothing)),
-                stage_km = maybefloat(get(stage, :distance, nothing)),
-                stage_type = maybestring(get(stage, :stageType, nothing)),
-                leg = leg.order,
-                road_order = get(get(starts, leg.order, Dict{Int,Int}()), t.entryId, missing),
-            ))
+            push!(
+                rows, (
+                    series = src.series,
+                    season,
+                    round,
+                    event_id = string(event_id),
+                    event_name = String(ev.name),
+                    event_date = maybedate(get(ev, :startDate, nothing)),
+                    stage_id = String(stage.code),
+                    competitor_id = string(e.driverId),
+                    competitor_name = String(e.driver.fullName),
+                    competitor_birth = missing,
+                    codriver_id = maybestring(get(e, :codriverId, nothing)),
+                    machine_id = normalise_model(something(maybestring(get(e, :vehicleModel, nothing)), "unknown")),
+                    class = e.group === nothing ? missing : String(e.group.name),
+                    manufacturer = named(get(e, :manufacturer, nothing)),
+                    entrant = named(get(e, :entrant, nothing)),
+                    time_ms = t.status == "Completed" ? maybefloat(t.elapsedDurationMs) : missing,
+                    suspended_ms = missing,
+                    own_time_ms = missing,
+                    grid = missing,
+                    position = t.status == "Completed" ? maybeint(t.position) : missing,
+                    laps = missing,
+                    status = String(t.status),
+                    classified = t.status == "Completed",
+                    time_source = maybestring(get(t, :source, nothing)),
+                    stage_km = maybefloat(get(stage, :distance, nothing)),
+                    stage_type = maybestring(get(stage, :stageType, nothing)),
+                    leg = leg.order,
+                    road_order = get(get(starts, leg.order, Dict{Int, Int}()), t.entryId, missing),
+                )
+            )
         end
     end
     return rows
@@ -140,8 +148,10 @@ named(x) = x === nothing || get(x, :name, nothing) === nothing ? missing : Strin
 # WRC cars (to 2021) -> Rally1, R5 (to 2019) -> Rally2. Three events (Japan 2022,
 # México and Estonia 2023) give the FIA group RC1/RC2 instead; every such entry's
 # event class there is Rally1/Rally2 (#195).
-const WRC_TIERS = Dict("Rally1" => "Rally1", "WRC" => "Rally1", "RC1" => "Rally1",
-                       "Rally2" => "Rally2", "R5" => "Rally2", "RC2" => "Rally2")
+const WRC_TIERS = Dict(
+    "Rally1" => "Rally1", "WRC" => "Rally1", "RC1" => "Rally1",
+    "Rally2" => "Rally2", "R5" => "Rally2", "RC2" => "Rally2"
+)
 
 "Tier of a WRC entry class (`missing` outside the top two tiers; see `wrc_top_tiers`)."
 wrc_tier(class) = ismissing(class) ? missing : get(WRC_TIERS, class, missing)

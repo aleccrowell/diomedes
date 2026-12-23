@@ -20,7 +20,7 @@
 
 using Diomedes, CSV, DataFrames, Random, Serialization, Statistics
 using Diomedes: _row_means, season_counts, LossCovariates, draw, logdiffΦ, race_loss,
-                loss_param_names, paceloss_logpdf, paceloss_loginterval
+    loss_param_names, paceloss_logpdf, paceloss_loginterval
 using StatsFuns: normlogpdf, normlogcdf
 
 include("gap_data.jl")
@@ -80,15 +80,19 @@ println("draws used: $n in $(round(t; digits = 1)) s")
 season = vcat(g.race_season[g.t_race], g.race_season[g.c_race])
 lapped = vcat(falses(nt), trues(nc))
 df = DataFrame(season = season, r = r_sum ./ n, rl = rl_sum ./ n, lapped = lapped)
-by = combine(groupby(df, :season), nrow => :results, :lapped => mean => :lapped_share,
-             :r => mean => :incident_rate,
-             [:r, :rl] => ((r, rl) -> sum(rl) / sum(r)) => :loss_if_incident)
+by = combine(
+    groupby(df, :season), nrow => :results, :lapped => mean => :lapped_share,
+    :r => mean => :incident_rate,
+    [:r, :rl] => ((r, rl) -> sum(rl) / sum(r)) => :loss_if_incident
+)
 sort!(by, :season)
 mkpath("output")
 CSV.write("output/incidents_by_season_$(mode)_$(model).csv", by)
 for row in eachrow(by)
     bar = repeat("█", round(Int, 40 * row.incident_rate))
-    println(row.season, "  n=", lpad(row.results, 3), "  lapped ", lpad(round(Int, 100 * row.lapped_share), 3),
-            "%  incident rate ", rpad(round(row.incident_rate; digits = 2), 4), "  loss|incident ",
-            lpad(round(row.loss_if_incident; digits = 1), 5), "%  ", bar)
+    println(
+        row.season, "  n=", lpad(row.results, 3), "  lapped ", lpad(round(Int, 100 * row.lapped_share), 3),
+        "%  incident rate ", rpad(round(row.incident_rate; digits = 2), 4), "  loss|incident ",
+        lpad(round(row.loss_if_incident; digits = 1), 5), "%  ", bar
+    )
 end

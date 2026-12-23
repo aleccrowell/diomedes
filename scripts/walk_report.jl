@@ -44,7 +44,9 @@ function car_totals(chain, mdl, g; thin = 5)
             xc, xe = car_walk_states(θ, cov.cars)
             hw = Diomedes.walk_offsets(xc, cov.cars.row_ch, xe, cov.cars.row_en)
             haskey(θ, :β_works) && (hw = hw .+ θ.β_works .* cov.cars.row_works)
-            w = zeros(nm); for (r, m) in enumerate(mach); w[m] += κ[race[r]] * hw[r]; end
+            w = zeros(nm); for (r, m) in enumerate(mach)
+                w[m] += κ[race[r]] * hw[r]
+            end
             b = b .+ w ./ nrows
         end
         T[d, :] = Diomedes.sum_to_zero_by(b, g.mach_season, sc)
@@ -61,10 +63,14 @@ chain = gap_chains(mode, model)
 ni, nc = size(chain[:σ_comp])
 println("$model on $mode: $(nc) chains × $(ni) draws\n")
 println("Walk scales (% of race time, average-season units):")
-for k in (:τ_ch, :σ0_ch, :τ_en, :σ0_en, :σ_mach); has(chain, k) && show_q(string(k), vec(chain[k])); end
+for k in (:τ_ch, :σ0_ch, :τ_en, :σ0_en, :σ_mach)
+    has(chain, k) && show_q(string(k), vec(chain[k]))
+end
 δs = [k for k in (:δ_own, :δ_reg, :δ_reg_ch, :δ_reg_en) if has(chain, k)]
 println("\nStep multipliers exp(δ) at flagged steps:")
-for k in δs; show_q("exp($k)", exp.(vec(chain[k]))); end
+for k in δs
+    show_q("exp($k)", exp.(vec(chain[k])))
+end
 println("\nDifferences of the δs:")
 for i in eachindex(δs), j in (i + 1):length(δs)
     d = vec(chain[δs[i]]) .- vec(chain[δs[j]])
@@ -100,9 +106,11 @@ println("\nTotal car-season effects against the baseline's ($(nrow(j)) shared ca
 @printf("  Pearson %.3f, sd of shifts %.3f%%\n", cor(j.mean, j.bmean), std(j.mean .- j.bmean))
 for (lo, hi) in ((1, 5), (6, 10), (11, 20), (21, 40), (41, 10_000))
     s = (j.rows .>= lo) .& (j.rows .<= hi)
-    any(s) && @printf("  car-seasons with %d-%d rows (%3d): posterior sd %.3f against %.3f (ratio %.2f); mean |shift| %.3f\n",
-                      lo, min(hi, maximum(j.rows)), count(s), mean(j.sd[s]), mean(j.bsd[s]), mean(j.sd[s] ./ j.bsd[s]),
-                      mean(abs.(j.mean[s] .- j.bmean[s])))
+    any(s) && @printf(
+        "  car-seasons with %d-%d rows (%3d): posterior sd %.3f against %.3f (ratio %.2f); mean |shift| %.3f\n",
+        lo, min(hi, maximum(j.rows)), count(s), mean(j.sd[s]), mean(j.bsd[s]), mean(j.sd[s] ./ j.bsd[s]),
+        mean(abs.(j.mean[s] .- j.bmean[s]))
+    )
 end
 println("  largest shifts:")
 for r in eachrow(first(sort(transform(j, [:mean, :bmean] => ByRow((x, y) -> abs(x - y)) => :shift), :shift; rev = true), 12))
@@ -115,8 +123,10 @@ function walk_means(which)
     return vec(mean(S; dims = 1))
 end
 mc, me = walk_means(1), walk_means(2)
-for (lbl, ws, mv, keys) in (("Chassis", cw.chassis, mc, ("enstone", "brackley", "milton-keynes", "ferrari", "mclaren", "hinwil", "cadillac")),
-                            ("Engine", cw.engine, me, ("renault", "honda", "ferrari", "mercedes", "red-bull-powertrains", "audi")))
+for (lbl, ws, mv, keys) in (
+        ("Chassis", cw.chassis, mc, ("enstone", "brackley", "milton-keynes", "ferrari", "mclaren", "hinwil", "cadillac")),
+        ("Engine", cw.engine, me, ("renault", "honda", "ferrari", "mercedes", "red-bull-powertrains", "audi")),
+    )
     println("\n$lbl walks (posterior mean, % in average-season units, centred within season):")
     for k in keys
         idx = findall(n -> startswith(n, k * " "), ws.names)

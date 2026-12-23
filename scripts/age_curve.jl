@@ -20,13 +20,17 @@ chain = gap_chains(mode, model)
 B = AgeCurveBasis(g)
 ni, nc = size(chain[:τ_age])
 F = reduce(vcat, [age_curve(chain[:τ_age][i, c], chain[:e_age][i, c], B)' for c in 1:nc for i in 1:ni])
-df = DataFrame(age = g.age_years, rows = Int.(g.age_rows), mean = vec(mean(F; dims = 1)),
-               q05 = [quantile(c, 0.05) for c in eachcol(F)], q95 = [quantile(c, 0.95) for c in eachcol(F)])
+df = DataFrame(
+    age = g.age_years, rows = Int.(g.age_rows), mean = vec(mean(F; dims = 1)),
+    q05 = [quantile(c, 0.05) for c in eachcol(F)], q95 = [quantile(c, 0.95) for c in eachcol(F)]
+)
 mkpath("output")
 CSV.write("output/age_curve_$(mode)_$(model).csv", df)
 println("τ_age = $(round(mean(chain[:τ_age]); digits = 3)) ± $(round(std(chain[:τ_age]); digits = 3))")
 println("age  rows   curve (% of race time) [90%]")
 for r in eachrow(df)
-    println(lpad(r.age, 3), lpad(r.rows, 6), "   ", rpad(round(r.mean; digits = 3), 7), "[",
-            round(r.q05; digits = 3), ", ", round(r.q95; digits = 3), "]")
+    println(
+        lpad(r.age, 3), lpad(r.rows, 6), "   ", rpad(round(r.mean; digits = 3), 7), "[",
+        round(r.q05; digits = 3), ", ", round(r.q95; digits = 3), "]"
+    )
 end

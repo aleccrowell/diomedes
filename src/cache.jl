@@ -58,9 +58,11 @@ On HTTP 5xx it backs off exponentially, up to `max_retries` attempts. On HTTP 42
 waited `max_wait` seconds in all (an hourly limit can take most of an hour to
 clear, #166), then gives up.
 """
-function cached_get(url::AbstractString; cache_dir::AbstractString = default_cache_dir(),
-                    limiter::RateLimiter, refresh::Bool = false, max_retries::Int = 5, max_wait::Real = 3700,
-                    get = (u; kw...) -> HTTP.get(u; kw...), nap = sleep)
+function cached_get(
+        url::AbstractString; cache_dir::AbstractString = default_cache_dir(),
+        limiter::RateLimiter, refresh::Bool = false, max_retries::Int = 5, max_wait::Real = 3700,
+        get = (u; kw...) -> HTTP.get(u; kw...), nap = sleep
+    )
     path = cache_path(cache_dir, url)
     if !refresh && isfile(path)
         return read(path, String)
@@ -88,6 +90,7 @@ function cached_get(url::AbstractString; cache_dir::AbstractString = default_cac
             error("HTTP $(resp.status) fetching $url")
         end
     end
+    return
 end
 
 cached_json(url; kw...) = JSON3.read(cached_get(url; kw...))

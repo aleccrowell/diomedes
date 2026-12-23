@@ -29,7 +29,7 @@ function ergast_cumulative_laps(dir::AbstractString)
     ev = Dict(r.raceId => string(r.year, "-", lpad(r.round, 2, '0')) for r in eachrow(races))
     dref = Dict(r.driverId => String(r.driverRef) for r in eachrow(drivers))
     sort!(lt, [:raceId, :driverId, :lap])
-    out = Dict{Tuple{String,String},Vector{Float64}}()
+    out = Dict{Tuple{String, String}, Vector{Float64}}()
     for g in groupby(lt, [:raceId, :driverId])
         # a car's laps are 1..n without gaps; anything else is unusable
         g.lap == 1:nrow(g) || continue
@@ -47,7 +47,7 @@ of lap n. Cars whose laps aren't 1..n without gaps are left out, as in
 `ergast_cumulative_laps`.
 """
 function cumulative_laps(laps::AbstractDataFrame)
-    out = Dict{Tuple{String,String},Vector{Float64}}()
+    out = Dict{Tuple{String, String}, Vector{Float64}}()
     for g in groupby(sort(laps, [:event_id, :competitor_id, :lap]), [:event_id, :competitor_id])
         g.lap == 1:nrow(g) || continue
         out[(first(g.event_id), first(g.competitor_id))] = cumsum(Float64.(g.time_ms))
@@ -70,8 +70,10 @@ Columns: `event_id`,
 `n_ref` (finishers the shift is the median over).
 """
 function partial_gaps(results::AbstractDataFrame, cum; min_frac::Real = 0.25, trim::Int = 0)
-    out = DataFrame(event_id = String[], competitor_id = String[], n = Int[], L = Int[], y_n = Float64[],
-                    shift = Float64[], y_hat = Float64[], cause = Symbol[], n_ref = Int[])
+    out = DataFrame(
+        event_id = String[], competitor_id = String[], n = Int[], L = Int[], y_n = Float64[],
+        shift = Float64[], y_hat = Float64[], cause = Symbol[], n_ref = Int[]
+    )
     for g in groupby(results, :event_id)
         timed = most_laps(g, findall(!ismissing, g.time_ms))   # lead-lap finishers (see prepare_gaps)
         isempty(timed) && continue
@@ -80,8 +82,10 @@ function partial_gaps(results::AbstractDataFrame, cum; min_frac::Real = 0.25, tr
         L = g.laps[w]
         (Cw === nothing || ismissing(L) || length(Cw) < L) && continue
         # timed finishers with full lap data: gap at the flag and per lap
-        refs = [cum[(g.event_id[j], g.competitor_id[j])] for j in timed
-                if j != w && length(get(cum, (g.event_id[j], g.competitor_id[j]), Float64[])) >= L]
+        refs = [
+            cum[(g.event_id[j], g.competitor_id[j])] for j in timed
+                if j != w && length(get(cum, (g.event_id[j], g.competitor_id[j]), Float64[])) >= L
+        ]
         isempty(refs) && continue
         for i in eachindex(g.status)
             cause = retirement_cause(g.status[i], g.laps[i])

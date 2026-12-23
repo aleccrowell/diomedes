@@ -31,25 +31,32 @@
 "Retirement causes with their own hazard in `retirement_effects`: mechanical, solo incident, collision."
 const RETIRE_CAUSES = (:mech, :incident, :collision)
 
-const MECH_STATUS = Set([
-    "Engine", "Gearbox", "Suspension", "Transmission", "Electrical", "Brakes", "Clutch", "Fuel system",
-    "Turbo", "Hydraulics", "Overheating", "Ignition", "Oil leak", "Throttle", "Halfshaft", "Wheel",
-    "Oil pressure", "Fuel pump", "Differential", "Fuel leak", "Steering", "Radiator", "Wheel bearing",
-    "Injection", "Fuel pressure", "Alternator", "Water leak", "Exhaust", "Chassis", "Power Unit",
-    "Mechanical", "Magneto", "Driveshaft", "Axle", "Heat shield fire", "Battery", "Oil pump", "Distributor",
-    "Power loss", "Oil pipe", "Vibrations", "Electronics", "Wheel nut", "Rear wing", "Front wing",
-    "Water pump", "Water pressure", "Supercharger", "ERS", "Technical", "Pneumatics", "Fuel", "Wheel rim",
-    "Fire", "Spark plugs", "Fuel pipe", "Water pipe", "Track rod", "Oil line", "Drivetrain", "Engine fire",
-    "Crankshaft", "Launch control", "CV joint", "Engine misfire", "Brake duct", "Handling", "Driver Seat",
-    "Seat", "Safety belt"])
+const MECH_STATUS = Set(
+    [
+        "Engine", "Gearbox", "Suspension", "Transmission", "Electrical", "Brakes", "Clutch", "Fuel system",
+        "Turbo", "Hydraulics", "Overheating", "Ignition", "Oil leak", "Throttle", "Halfshaft", "Wheel",
+        "Oil pressure", "Fuel pump", "Differential", "Fuel leak", "Steering", "Radiator", "Wheel bearing",
+        "Injection", "Fuel pressure", "Alternator", "Water leak", "Exhaust", "Chassis", "Power Unit",
+        "Mechanical", "Magneto", "Driveshaft", "Axle", "Heat shield fire", "Battery", "Oil pump", "Distributor",
+        "Power loss", "Oil pipe", "Vibrations", "Electronics", "Wheel nut", "Rear wing", "Front wing",
+        "Water pump", "Water pressure", "Supercharger", "ERS", "Technical", "Pneumatics", "Fuel", "Wheel rim",
+        "Fire", "Spark plugs", "Fuel pipe", "Water pipe", "Track rod", "Oil line", "Drivetrain", "Engine fire",
+        "Crankshaft", "Launch control", "CV joint", "Engine misfire", "Brake duct", "Handling", "Driver Seat",
+        "Seat", "Safety belt",
+    ]
+)
 const INCIDENT_STATUS = Set(["Accident", "Spun off", "Fatal accident"])
 const COLLISION_STATUS = Set(["Collision", "Collision damage", "Broken wing", "Damage"])
 # A disqualification hides how the race ended: Tyrrell's whole 1984 season is
 # "Disqualified" (excluded after the fact) with the laps actually completed, so
 # censoring would turn its retirements into survival. Such starts are dropped.
 const EXCLUDED_STATUS = Set(["Disqualified", "Excluded", "Underweight"])
-const NONSTART_STATUS = Set(["Did not qualify", "Did not prequalify", "107% Rule", "Did not start",
-                             "Not restarted"])
+const NONSTART_STATUS = Set(
+    [
+        "Did not qualify", "Did not prequalify", "107% Rule", "Did not start",
+        "Not restarted",
+    ]
+)
 
 """
     retirement_cause(status, laps) -> Symbol
@@ -98,9 +105,11 @@ end
 
 function Base.show(io::IO, d::RetireData)
     k = [count(==(c), d.cause) for c in 1:length(RETIRE_CAUSES)]
-    print(io, "RetireData($(length(d.n)) starts: ", join(("$(n) $(c)" for (c, n) in zip(RETIRE_CAUSES, k)), ", "),
-          ", $(count(==(-1), d.cause)) unknown cause, $(count(==(0), d.cause)) censored; $(length(d.competitors)) drivers, ",
-          "$(length(d.machines)) machine-seasons, $(length(d.races)) races, $(length(d.seasons)) seasons)")
+    return print(
+        io, "RetireData($(length(d.n)) starts: ", join(("$(n) $(c)" for (c, n) in zip(RETIRE_CAUSES, k)), ", "),
+        ", $(count(==(-1), d.cause)) unknown cause, $(count(==(0), d.cause)) censored; $(length(d.competitors)) drivers, ",
+        "$(length(d.machines)) machine-seasons, $(length(d.races)) races, $(length(d.seasons)) seasons)"
+    )
 end
 
 """
@@ -138,9 +147,11 @@ function prepare_retirements(results::AbstractDataFrame; machine_key = r -> stri
         race_season[ri[r.race_key]] = si[r.season]
     end
     cause = [c === :unknown ? -1 : something(findfirst(==(c), RETIRE_CAUSES), 0) for c in df.cause]
-    return RetireData([ci[k] for k in df.competitor_id], [mi[k] for k in df.machine_key],
-                      [ri[k] for k in df.race_key], df.n, df.L, cause, [si[s] for s in df.season],
-                      mach_season, race_season, seasons, comps, machs, races, df)
+    return RetireData(
+        [ci[k] for k in df.competitor_id], [mi[k] for k in df.machine_key],
+        [ri[k] for k in df.race_key], df.n, df.L, cause, [si[s] for s in df.season],
+        mach_season, race_season, seasons, comps, machs, races, df
+    )
 end
 
 # Log-likelihood of one start given its three linear predictors and first-lap
@@ -179,8 +190,10 @@ function retire_loglik(αm, αi, αc, car, drv, β_col, rm, ri, rc, b1, d::Retir
     s = 0.0
     for j in eachindex(d.n)
         t, dv, r = d.season[j], drv[d.comp[j]], d.race[j]
-        s += retire_row(αm[t] + car[d.mach[j]] + rm[r], αi[t] + dv + ri[r], αc[t] + β_col * dv + rc[r],
-                        b1[1], b1[2], b1[3], d.n[j], d.L[j], d.cause[j])
+        s += retire_row(
+            αm[t] + car[d.mach[j]] + rm[r], αi[t] + dv + ri[r], αc[t] + β_col * dv + rc[r],
+            b1[1], b1[2], b1[3], d.n[j], d.L[j], d.cause[j]
+        )
     end
     return s
 end
@@ -193,9 +206,11 @@ function ChainRulesCore.rrule(::typeof(retire_loglik), αm, αi, αc, car, drv, 
     for j in eachindex(d.n)
         t, c, m, r = d.season[j], d.comp[j], d.mach[j], d.race[j]
         n, L, k = d.n[j], d.L[j], d.cause[j]
-        v, p = value_gradN((a, b, e, x, y, z) -> retire_row(a, b, e, x, y, z, n, L, k),
-                           αm[t] + car[m] + rm[r], αi[t] + drv[c] + ri[r], αc[t] + β_col * drv[c] + rc[r],
-                           b1[1], b1[2], b1[3])
+        v, p = value_gradN(
+            (a, b, e, x, y, z) -> retire_row(a, b, e, x, y, z, n, L, k),
+            αm[t] + car[m] + rm[r], αi[t] + drv[c] + ri[r], αc[t] + β_col * drv[c] + rc[r],
+            b1[1], b1[2], b1[3]
+        )
         val += v
         gαm[t] += p[1]; gcar[m] += p[1]; grm[r] += p[1]
         gαi[t] += p[2]; gdrv[c] += p[2] + β_col * p[3]; gri[r] += p[2]
@@ -203,16 +218,20 @@ function ChainRulesCore.rrule(::typeof(retire_loglik), αm, αi, αc, car, drv, 
         gb[1] += p[4]; gb[2] += p[5]; gb[3] += p[6]
     end
     gβs = gβ                   # bound once, so the closure does not box the loop's sum (#102, see lap_loglik)
-    pullback(Δ) = (NoTangent(), Δ .* gαm, Δ .* gαi, Δ .* gαc, Δ .* gcar, Δ .* gdrv, Δ * gβs,
-                   Δ .* grm, Δ .* gri, Δ .* grc, Δ .* gb, NoTangent())
+    pullback(Δ) = (
+        NoTangent(), Δ .* gαm, Δ .* gαi, Δ .* gαc, Δ .* gcar, Δ .* gdrv, Δ * gβs,
+        Δ .* grm, Δ .* gri, Δ .* grc, Δ .* gb, NoTangent(),
+    )
     return val, pullback
 end
-ReverseDiff.@grad_from_chainrules retire_loglik(αm::ReverseDiff.TrackedArray, αi::ReverseDiff.TrackedArray,
-                                                αc::ReverseDiff.TrackedArray, car::ReverseDiff.TrackedArray,
-                                                drv::ReverseDiff.TrackedArray, β_col::ReverseDiff.TrackedReal,
-                                                rm::ReverseDiff.TrackedArray, ri::ReverseDiff.TrackedArray,
-                                                rc::ReverseDiff.TrackedArray, b1::ReverseDiff.TrackedArray,
-                                                d::RetireData)
+ReverseDiff.@grad_from_chainrules retire_loglik(
+    αm::ReverseDiff.TrackedArray, αi::ReverseDiff.TrackedArray,
+    αc::ReverseDiff.TrackedArray, car::ReverseDiff.TrackedArray,
+    drv::ReverseDiff.TrackedArray, β_col::ReverseDiff.TrackedReal,
+    rm::ReverseDiff.TrackedArray, ri::ReverseDiff.TrackedArray,
+    rc::ReverseDiff.TrackedArray, b1::ReverseDiff.TrackedArray,
+    d::RetireData
+)
 
 """
     retirement_effects(d::RetireData)
@@ -263,8 +282,10 @@ failure rate 1.65× its season's average.
     @addlogprob! retire_loglik(αm, αi, αc, car, drv, β_col, rm, ri, rc, b1, d)
 end
 
-retire_counts(d::RetireData) = ([count(==(k), d.mach_season) for k in eachindex(d.seasons)],
-                                [count(==(k), d.race_season) for k in eachindex(d.seasons)])
+retire_counts(d::RetireData) = (
+    [count(==(k), d.mach_season) for k in eachindex(d.seasons)],
+    [count(==(k), d.race_season) for k in eachindex(d.seasons)],
+)
 
 function retirement_effects(d::RetireData)
     length(d.seasons) >= 2 || throw(ArgumentError("random walks over seasons need at least 2 seasons"))
@@ -281,32 +302,44 @@ With `checkpoint` (a path prefix), one chain is sampled in saved blocks and
 resumed from them if rerun (see `run_nuts_checkpointed`; `seed` sets its RNGs,
 and `rng` is used only for the initial values).
 """
-function fit_retirement(d::RetireData; n_samples::Int = 1000, n_chains::Int = 1, ensemble = MCMCSerial(),
-                        sampler = gap_sampler(), rng = Random.default_rng(), progress::Bool = true,
-                        progress_log::Union{Nothing,IO} = nothing, log_every::Int = 100,
-                        checkpoint::Union{Nothing,AbstractString} = nothing, seed::Int = 1, kwargs...)
+function fit_retirement(
+        d::RetireData; n_samples::Int = 1000, n_chains::Int = 1, ensemble = MCMCSerial(),
+        sampler = gap_sampler(), rng = Random.default_rng(), progress::Bool = true,
+        progress_log::Union{Nothing, IO} = nothing, log_every::Int = 100,
+        checkpoint::Union{Nothing, AbstractString} = nothing, seed::Int = 1, kwargs...
+    )
     adtype = hasproperty(sampler, :adtype) ? sampler.adtype : nothing
     adtype isa AutoReverseDiff && adtype.compile &&
-        throw(ArgumentError("retirement_effects needs uncompiled ReverseDiff (see gap_sampler); " *
-                            "a compiled tape gives stale gradients for its custom rule"))
+        throw(
+        ArgumentError(
+            "retirement_effects needs uncompiled ReverseDiff (see gap_sampler); " *
+                "a compiled tape gives stale gradients for its custom rule"
+        )
+    )
     model = retirement_effects(d)
     S = length(d.seasons)
     # observed events per race distance of exposure, per cause
     expo = sum(d.n ./ d.L)
     rate = [log(max(count(==(k), d.cause), 1) / expo) for k in 1:3]
-    init() = InitFromParams((; a = rate .+ 0.1 .* randn(rng, 3), τ_rw = 0.05 .+ 0.05 .* rand(rng, 3),
-                             e_m = 0.1 .* randn(rng, S - 1), e_i = 0.1 .* randn(rng, S - 1),
-                             e_c = 0.1 .* randn(rng, S - 1), b1 = -2 .+ 0.2 .* randn(rng, 3),
-                             σ_car = 0.3 + 0.2 * rand(rng), σ_drv = 0.3 + 0.2 * rand(rng), β_col = 0.1 * randn(rng),
-                             σ_race = 0.2 .+ 0.2 .* rand(rng, 3),
-                             z_car = 0.1 .* randn(rng, length(d.machines)),
-                             z_drv = 0.1 .* randn(rng, length(d.competitors)),
-                             u_m = 0.1 .* randn(rng, length(d.races)), u_i = 0.1 .* randn(rng, length(d.races)),
-                             u_c = 0.1 .* randn(rng, length(d.races))))
+    init() = InitFromParams(
+        (;
+            a = rate .+ 0.1 .* randn(rng, 3), τ_rw = 0.05 .+ 0.05 .* rand(rng, 3),
+            e_m = 0.1 .* randn(rng, S - 1), e_i = 0.1 .* randn(rng, S - 1),
+            e_c = 0.1 .* randn(rng, S - 1), b1 = -2 .+ 0.2 .* randn(rng, 3),
+            σ_car = 0.3 + 0.2 * rand(rng), σ_drv = 0.3 + 0.2 * rand(rng), β_col = 0.1 * randn(rng),
+            σ_race = 0.2 .+ 0.2 .* rand(rng, 3),
+            z_car = 0.1 .* randn(rng, length(d.machines)),
+            z_drv = 0.1 .* randn(rng, length(d.competitors)),
+            u_m = 0.1 .* randn(rng, length(d.races)), u_i = 0.1 .* randn(rng, length(d.races)),
+            u_c = 0.1 .* randn(rng, length(d.races)),
+        )
+    )
     if checkpoint !== nothing         # one chain, saved in blocks (see run_nuts_checkpointed)
         n_chains == 1 || throw(ArgumentError("checkpointed fits run one chain per call"))
         return run_nuts_checkpointed(model, init(), checkpoint; n_samples, seed, progress_log, log_every, kwargs...)
     end
-    return run_nuts(model, [init() for _ in 1:n_chains]; n_samples, n_chains, ensemble, sampler, rng,
-                    progress, progress_log, log_every, kwargs...)
+    return run_nuts(
+        model, [init() for _ in 1:n_chains]; n_samples, n_chains, ensemble, sampler, rng,
+        progress, progress_log, log_every, kwargs...
+    )
 end

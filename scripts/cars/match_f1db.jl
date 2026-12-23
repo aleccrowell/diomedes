@@ -32,8 +32,10 @@ function surname_in(id, name)
     parts = filter(p -> length(p) >= 4, fold.(split(lastname[id], r"[ -]")))
     return any(p -> occursin(p, name), parts)
 end
-byrace = Dict{Tuple{Int,Int},Vector{Int}}()
-for (i, r) in enumerate(eachrow(f1)); push!(get!(byrace, (r.year, r.round), Int[]), i); end
+byrace = Dict{Tuple{Int, Int}, Vector{Int}}()
+for (i, r) in enumerate(eachrow(f1))
+    push!(get!(byrace, (r.year, r.round), Int[]), i)
+end
 
 rows = NamedTuple[]
 bad = String[]
@@ -56,9 +58,13 @@ for r in eachrow(jol)
     end
     i = only(cand); push!(used, i)
     e = f1[i, :]
-    push!(rows, (season = r.season, round = r.round, driver_id = r.competitor_id, machine_id = r.machine_id,
-                 laps = r.laps, f1db_driver = e.driverId, f1db_constructor = e.constructorId,
-                 f1db_engine = e.engineManufacturerId))
+    push!(
+        rows, (
+            season = r.season, round = r.round, driver_id = r.competitor_id, machine_id = r.machine_id,
+            laps = r.laps, f1db_driver = e.driverId, f1db_constructor = e.constructorId,
+            f1db_engine = e.engineManufacturerId,
+        )
+    )
 end
 df = DataFrame(rows)
 println("Jolpica rows $(nrow(jol)), matched $(nrow(df)), unmatched $(length(bad))")

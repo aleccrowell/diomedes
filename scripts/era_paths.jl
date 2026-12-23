@@ -42,21 +42,27 @@ end
 lp, ll, lk = paths(chain, names, cov, spec.pace_scale)
 seasons = minimum(g.race_season) .+ (0:(cov.n_seasons - 1))
 q(x, p) = [quantile(c, p) for c in eachcol(x)]
-df = DataFrame(season = seasons,
-               π_mean = vec(mean(logistic.(lp); dims = 1)), π_q05 = logistic.(q(lp, 0.05)), π_q95 = logistic.(q(lp, 0.95)),
-               λ_mean = vec(mean(exp.(ll); dims = 1)), λ_q05 = exp.(q(ll, 0.05)), λ_q95 = exp.(q(ll, 0.95)),
-               κ_mean = vec(mean(exp.(lk); dims = 1)), κ_q05 = exp.(q(lk, 0.05)), κ_q95 = exp.(q(lk, 0.95)))
+df = DataFrame(
+    season = seasons,
+    π_mean = vec(mean(logistic.(lp); dims = 1)), π_q05 = logistic.(q(lp, 0.05)), π_q95 = logistic.(q(lp, 0.95)),
+    λ_mean = vec(mean(exp.(ll); dims = 1)), λ_q05 = exp.(q(ll, 0.05)), λ_q95 = exp.(q(ll, 0.95)),
+    κ_mean = vec(mean(exp.(lk); dims = 1)), κ_q05 = exp.(q(lk, 0.05)), κ_q95 = exp.(q(lk, 0.95))
+)
 mkpath("output")
 CSV.write("output/era_paths_$(mode)_$(model).csv", df)
 
 println("season   incident prob π [90%]        mean loss λ % [90%]", spec.pace_scale ? "       pace scale κ [90%]" : "")
 for r in eachrow(df)
     mark = r.season in REGIME_STARTS ? "  ◀ regime start" : ""
-    kap = spec.pace_scale ? string("      ", rpad(round(r.κ_mean; digits = 2), 5), "[", round(r.κ_q05; digits = 2), ", ",
-                                   round(r.κ_q95; digits = 2), "]") : ""
-    println(r.season, "   ", rpad(round(r.π_mean; digits = 3), 6), "[", round(r.π_q05; digits = 3), ", ",
-            round(r.π_q95; digits = 3), "]      ", rpad(round(r.λ_mean; digits = 2), 5), "[",
-            round(r.λ_q05; digits = 2), ", ", round(r.λ_q95; digits = 2), "]", kap, mark)
+    kap = spec.pace_scale ? string(
+            "      ", rpad(round(r.κ_mean; digits = 2), 5), "[", round(r.κ_q05; digits = 2), ", ",
+            round(r.κ_q95; digits = 2), "]"
+        ) : ""
+    println(
+        r.season, "   ", rpad(round(r.π_mean; digits = 3), 6), "[", round(r.π_q05; digits = 3), ", ",
+        round(r.π_q95; digits = 3), "]      ", rpad(round(r.λ_mean; digits = 2), 5), "[",
+        round(r.λ_q05; digits = 2), ", ", round(r.λ_q95; digits = 2), "]", kap, mark
+    )
 end
 
 # Year-to-year steps: posterior mean step and P(step has a consistent sign)
@@ -68,7 +74,9 @@ for (label, x) in (("logit π", lp), ("log λ", ll), (spec.pace_scale ? (("log �
     println("\nLargest steps in $label (into season):")
     for j in order[1:8]
         s = seasons[j + 1]
-        println("  $s  mean step $(rpad(round(m[j]; digits = 3), 7))  P(sign) $(round(psign[j]; digits = 2))",
-                s in REGIME_STARTS ? "  ◀ regime start" : "")
+        println(
+            "  $s  mean step $(rpad(round(m[j]; digits = 3), 7))  P(sign) $(round(psign[j]; digits = 2))",
+            s in REGIME_STARTS ? "  ◀ regime start" : ""
+        )
     end
 end

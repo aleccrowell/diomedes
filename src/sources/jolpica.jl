@@ -41,12 +41,14 @@ end
 
 function jolpica_season(src::JolpicaF1, season::Integer)
     rows = empty_results()
-    fastest = Dict{String,Float64}()          # event_id => fastest lap (ms) in the race
+    fastest = Dict{String, Float64}()          # event_id => fastest lap (ms) in the race
     offset, total = 0, 1
     while offset < total
         url = "$(src.base_url)/$season/results.json?limit=$JOLPICA_PAGE&offset=$offset"
-        mr = cached_json(url; cache_dir = src.cache_dir, limiter = src.limiter,
-                         refresh = src.refresh).MRData
+        mr = cached_json(
+            url; cache_dir = src.cache_dir, limiter = src.limiter,
+            refresh = src.refresh
+        ).MRData
         total = parse(Int, mr.total)
         # A race's results can be split across pages; each page repeats the race header.
         for race in mr.RaceTable.Races, r in race.Results
@@ -105,16 +107,20 @@ lap_hours_lost(official_ms, laps_ms) = 3_600_000 * max(round((official_ms - sum(
 
 # Lap times of one race, per car (driver id => vector ordered by lap).
 function jolpica_laps(src::JolpicaF1, season, round)
-    laps = Dict{String,Vector{Tuple{Int,Float64}}}()
+    laps = Dict{String, Vector{Tuple{Int, Float64}}}()
     offset, total = 0, 1
     while offset < total
         url = "$(src.base_url)/$season/$round/laps.json?limit=$JOLPICA_PAGE&offset=$offset"
-        mr = cached_json(url; cache_dir = src.cache_dir, limiter = src.limiter,
-                         refresh = src.refresh).MRData
+        mr = cached_json(
+            url; cache_dir = src.cache_dir, limiter = src.limiter,
+            refresh = src.refresh
+        ).MRData
         total = parse(Int, mr.total)
         for race in mr.RaceTable.Races, lap in race.Laps, t in lap.Timings
-            push!(get!(laps, String(t.driverId), Tuple{Int,Float64}[]),
-                  (parse(Int, lap.number), laptime_ms(String(t.time))))
+            push!(
+                get!(laps, String(t.driverId), Tuple{Int, Float64}[]),
+                (parse(Int, lap.number), laptime_ms(String(t.time)))
+            )
         end
         offset += JOLPICA_PAGE
     end
@@ -153,9 +159,9 @@ function jolpica_row(race, r)
         # retirements it equals the cumulative lap time at the last lap (checked on
         # 2023-25), which partial_gaps already uses.
         time_ms = time === nothing || String(r.status) != "Finished" ? missing :
-                  maybefloat(get(time, :millis, nothing)),
+            maybefloat(get(time, :millis, nothing)),
         own_time_ms = time === nothing || String(r.status) == "Finished" ? missing :
-                      maybefloat(get(time, :millis, nothing)),
+            maybefloat(get(time, :millis, nothing)),
         suspended_ms = missing,                # filled per race in jolpica_season
         position = classified ? maybeint(r.position) : missing,
         grid = maybeint(get(r, :grid, nothing)),
@@ -173,7 +179,7 @@ cached responses as `fetch_results`), to join sources keyed by car number, such 
 the lap conditions (#116).
 """
 function jolpica_driver_numbers(src::JolpicaF1, seasons::AbstractVector{<:Integer})
-    out = Dict{Tuple{String,Int},String}()
+    out = Dict{Tuple{String, Int}, String}()
     for season in seasons
         offset, total = 0, 1
         while offset < total
@@ -208,6 +214,7 @@ function jolpica_race_pages(f, src::JolpicaF1, season, round, endpoint)
         foreach(f, mr.RaceTable.Races)
         offset += JOLPICA_PAGE
     end
+    return
 end
 
 """
@@ -227,8 +234,12 @@ function fetch_laps(src::JolpicaF1, seasons::AbstractVector{<:Integer})
         eid = string(season, "-", lpad(round, 2, '0'))
         jolpica_race_pages(src, season, round, "laps") do race
             for lap in race.Laps, t in lap.Timings
-                push!(out, ("f1", season, eid, String(t.driverId), parse(Int, lap.number),
-                            laptime_ms(String(t.time)), maybeint(get(t, :position, nothing))))
+                push!(
+                    out, (
+                        "f1", season, eid, String(t.driverId), parse(Int, lap.number),
+                        laptime_ms(String(t.time)), maybeint(get(t, :position, nothing)),
+                    )
+                )
             end
         end
     end
@@ -271,8 +282,12 @@ function fetch_pit_stops(src::JolpicaF1, seasons::AbstractVector{<:Integer})
         jolpica_race_pages(src, season, round, "pitstops") do race
             for p in get(race, :PitStops, [])
                 d = tryparse(Float64, String(get(p, :duration, "")))
-                push!(out, ("f1", season, eid, String(p.driverId), parse(Int, p.lap),
-                            d === nothing ? missing : 1000d))
+                push!(
+                    out, (
+                        "f1", season, eid, String(p.driverId), parse(Int, p.lap),
+                        d === nothing ? missing : 1000d,
+                    )
+                )
             end
         end
     end

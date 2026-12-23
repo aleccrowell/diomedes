@@ -20,10 +20,12 @@ old = get(ARGS, 3, "gap_wrc2018-2025_pl_dur_rw_kappa_cdrv_tdrv_fgam")
 olddir = get(ARGS, 4, "output")
 res, g = gap_data(data)
 s = model_spec(model)
-m = paceloss_effects(g; loss_duration = s.loss_duration, era = s.era, pace_scale = s.pace_scale, age = s.age,
-                     big_loss = s.big_loss, slopes = s.slopes, dev = s.dev, centred_drivers = s.centred_drivers,
-                     driver_ν = s.driver_ν, race_hier = s.race_hier, race_mean = s.race_mean, circ = s.circ,
-                     track = s.track, dinc = s.dinc, durc = s.durc, rgam = s.rgam, surf = s.surf, road = s.road, km = s.km)
+m = paceloss_effects(
+    g; loss_duration = s.loss_duration, era = s.era, pace_scale = s.pace_scale, age = s.age,
+    big_loss = s.big_loss, slopes = s.slopes, dev = s.dev, centred_drivers = s.centred_drivers,
+    driver_ν = s.driver_ν, race_hier = s.race_hier, race_mean = s.race_mean, circ = s.circ,
+    track = s.track, dinc = s.dinc, durc = s.durc, rgam = s.rgam, surf = s.surf, road = s.road, km = s.km
+)
 vr, n = Diomedes.varranges(m)
 
 chs = [rehash_chain!(deserialize(joinpath(olddir, "$(old)_chain$k.jls"))) for k in 1:4]
@@ -40,9 +42,11 @@ bylabel(file, labels) = let t = CSV.read(joinpath(olddir, "$(old)_$file"), DataF
     med = median(values(d))
     [get(d, string(l), med) for l in labels]
 end
-guess = Dict("μ_γ" => 0.1, "τ_r" => 0.01, "τ_γ" => 1e-3, "μ_r" => 0.1, "τ_dx" => 0.1, "u_dx" => 1.0,
-             "β_road" => 1e-3, "τ_cx" => 0.1, "u_cx" => 0.5, "β_track_π" => 0.01, "β_track_λ" => 0.01,
-             "a_ρ" => 0.01, "δ_λ2" => 0.005, "τ_dinc" => 0.02, "u_dinc" => 1.0)
+guess = Dict(
+    "μ_γ" => 0.1, "τ_r" => 0.01, "τ_γ" => 1.0e-3, "μ_r" => 0.1, "τ_dx" => 0.1, "u_dx" => 1.0,
+    "β_road" => 1.0e-3, "τ_cx" => 0.1, "u_cx" => 0.5, "β_track_π" => 0.01, "β_track_λ" => 0.01,
+    "a_ρ" => 0.01, "δ_λ2" => 0.005, "τ_dinc" => 0.02, "u_dinc" => 1.0
+)
 
 M = fill(NaN, n)
 for (name, r) in vr
@@ -68,8 +72,10 @@ oldmean(file, labels) = let t = CSV.read(joinpath(olddir, "$(old)_$file"), DataF
     [get(d, string(l), 0.0) for l in labels]
 end
 scal(name) = mean(reduce(vcat, [vec(c[Symbol(name)]) for c in chs]))
-iv = (; σ_comp = scal("σ_comp"), σ_mach = scal("σ_mach"), a_comp = oldmean("competitor_effects.csv", g.competitors),
-      b_mach = oldmean("machine_effects.csv", g.machines))
+iv = (;
+    σ_comp = scal("σ_comp"), σ_mach = scal("σ_mach"), a_comp = oldmean("competitor_effects.csv", g.competitors),
+    b_mach = oldmean("machine_effects.csv", g.machines),
+)
 serialize("output/gap_$(data)_$(model)_init.jls", iv)
 println("wrote output/gap_$(data)_$(model)_init.jls: σ_comp $(round(iv.σ_comp; digits = 2)), σ_mach $(round(iv.σ_mach; digits = 2))")
 out = "output/gap_$(data)_$(model)_warm_metric.jls"

@@ -34,8 +34,10 @@ hasplace = .!ismissing.(g.rows.road_order[order])
 # the old fit's rows: every completed time in the top two tiers, 2018–2025, flagged if the new data drops them
 g_old = prepare_gaps(wrc_top_tiers(fetch_results(WRCTiming(), 2018:2025)); machine_key = wrc_machine_key)
 ot = g_old.rows[g_old.rows.kind .== :timed, :]
-dropped_row = [coalesce(r.time_source, "Default") != "Default" ||
-               coalesce(r.stage_type, "") in ("SuperSpecialStage", "HeadToHeadSuperSpecialStage") for r in eachrow(ot)]
+dropped_row = [
+    coalesce(r.time_source, "Default") != "Default" ||
+        coalesce(r.stage_type, "") in ("SuperSpecialStage", "HeadToHeadSuperSpecialStage") for r in eachrow(ot)
+]
 
 function exposure(ids, idx, old_ids)
     X = zeros(length(ids), 6)
@@ -69,15 +71,19 @@ isempty(new_model) || (dinc = mean_incident_offsets(new_model, length(g.competit
 
 function report(kind, old, new, X, ids)
     o = Dict(string(r.label) => r for r in eachrow(old))
-    keep = [i for (i, id) in enumerate(ids) if haskey(o, id) && o[id].n_obs >= minn &&
-            new.n_obs[findfirst(==(id), string.(new.label))] >= minn]
+    keep = [
+        i for (i, id) in enumerate(ids) if haskey(o, id) && o[id].n_obs >= minn &&
+            new.n_obs[findfirst(==(id), string.(new.label))] >= minn
+    ]
     nl = Dict(string(r.label) => r for r in eachrow(new))
     shift = [nl[ids[i]].mean - o[ids[i]].mean for i in keep]
     sd_new = [nl[ids[i]].sd for i in keep]
     Z = X[keep, :]
     @printf("\n== %s: %d in both fits with ≥ %d stage times\n", kind, length(keep), minn)
-    @printf("shift (new − old): sd %.3f, mean |shift| %.3f; mean |shift| / new posterior sd %.2f\n",
-            std(shift), mean(abs.(shift .- mean(shift))), mean(abs.(shift .- mean(shift)) ./ sd_new))
+    @printf(
+        "shift (new − old): sd %.3f, mean |shift| %.3f; mean |shift| / new posterior sd %.2f\n",
+        std(shift), mean(abs.(shift .- mean(shift))), mean(abs.(shift .- mean(shift)) ./ sd_new)
+    )
     for (k, n) in enumerate(NAMES)
         std(Z[:, k]) > 0 || continue
         @printf("  r(shift, %-8s) %+.2f   (exposure mean %.3f, sd %.3f)\n", n, cor(shift, Z[:, k]), mean(Z[:, k]), std(Z[:, k]))
@@ -95,8 +101,10 @@ function report(kind, old, new, X, ids)
     names = Dict(string(r.label) => (hasproperty(old, :name) ? r.name : string(r.label)) for r in eachrow(old))
     println("  largest movers (shift relative to the mean shift; exposure; fitted):")
     for i in sortperm(abs.(shift .- mean(shift)); rev = true)[1:min(12, end)]
-        @printf("    %-28s %+.2f  [%s]  fitted %+.2f\n", names[ids[keep[i]]], shift[i] - mean(shift),
-                join([@sprintf("%s %.2f", NAMES[k], Z[i, k]) for k in use], ", "), fitted[i] - mean(shift))
+        @printf(
+            "    %-28s %+.2f  [%s]  fitted %+.2f\n", names[ids[keep[i]]], shift[i] - mean(shift),
+            join([@sprintf("%s %.2f", NAMES[k], Z[i, k]) for k in use], ", "), fitted[i] - mean(shift)
+        )
     end
     return (; shift, Z, r2)
 end

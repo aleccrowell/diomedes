@@ -16,7 +16,9 @@ a, b = CSV.read(ARGS[1], DataFrame), CSV.read(ARGS[2], DataFrame)
 base = [:season, :race, :driver, :car, :kind]
 for d in (a, b)
     d.occ = zeros(Int, nrow(d))
-    for grp in groupby(d, base); grp.occ .= 1:nrow(grp); end
+    for grp in groupby(d, base)
+        grp.occ .= 1:nrow(grp)
+    end
 end
 key = [base; :occ]
 j = innerjoin(select(a, key..., :k => :k_a, :elpd => :elpd_a), select(b, key..., :k => :k_b, :elpd => :elpd_b); on = key)

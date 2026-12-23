@@ -16,9 +16,11 @@ chassis works it supplied: its works team, #100). Pass it to `CarWalks` or the r
 """
 function car_table(dir::AbstractString = CAR_DIR)
     rd(f) = CSV.read(joinpath(dir, f), DataFrame; stringtype = String)
-    return (; entries = rd("entries.csv"), works = rd("works.csv"), engines = rd("engine_builders.csv"),
-            ownership = rd("ownership_changes.csv"), regulations = rd("pace_regulations.csv"),
-            works_engines = rd("works_engines.csv"))
+    return (;
+        entries = rd("entries.csv"), works = rd("works.csv"), engines = rd("engine_builders.csv"),
+        ownership = rd("ownership_changes.csv"), regulations = rd("pace_regulations.csv"),
+        works_engines = rd("works_engines.csv"),
+    )
 end
 
 """
@@ -73,8 +75,10 @@ function _lookup_range(tab, key::Symbol, val, y, out::Symbol)
     return tab[only(i), out]
 end
 
-function _walk_states(keys::Vector{Tuple{String,Int}}, s0::Int, n_seasons::Int, own::Set{Tuple{String,Int}},
-                      reg_years::Vector{Int})
+function _walk_states(
+        keys::Vector{Tuple{String, Int}}, s0::Int, n_seasons::Int, own::Set{Tuple{String, Int}},
+        reg_years::Vector{Int}
+    )
     states = sort(unique(keys))
     prev, first, rootgap, ow, rg = Int[], Bool[], Float64[], Float64[], Float64[]
     for (k, (w, y)) in enumerate(states)
@@ -87,7 +91,7 @@ function _walk_states(keys::Vector{Tuple{String,Int}}, s0::Int, n_seasons::Int, 
     season = [y - s0 + 1 for (_, y) in states]
     counts = [count(==(s), season) for s in 1:n_seasons]
     return WalkStates(prev, first, rootgap, ow, rg, season, counts, ["$w $y" for (w, y) in states]),
-           Dict(s => k for (k, s) in enumerate(states))
+        Dict(s => k for (k, s) in enumerate(states))
 end
 
 function CarWalks(g::GapData, cars = car_table())
@@ -99,12 +103,12 @@ end
 # for its (season, round, driver, machine) takes its car-season's most common
 function CarWalks(rows::AbstractDataFrame, first_season::Int, last_season::Int, cars)
     # each row's F1DB constructor and engine maker; unmatched rows: their car-season's most common
-    ent = Dict{Tuple{Int,Int,String,String},Tuple{String,String}}()
-    bycar = Dict{Tuple{String,Int},Dict{Tuple{String,String},Int}}()
+    ent = Dict{Tuple{Int, Int, String, String}, Tuple{String, String}}()
+    bycar = Dict{Tuple{String, Int}, Dict{Tuple{String, String}, Int}}()
     for e in eachrow(cars.entries)
         ce = (e.f1db_constructor, e.f1db_engine)
         get!(ent, (e.season, e.round, e.driver_id, e.machine_id), ce)
-        d = get!(bycar, (e.machine_id, e.season), Dict{Tuple{String,String},Int}())
+        d = get!(bycar, (e.machine_id, e.season), Dict{Tuple{String, String}, Int}())
         d[ce] = get(d, ce, 0) + 1
     end
     ce = map(eachrow(rows)) do r
@@ -118,16 +122,20 @@ function CarWalks(rows::AbstractDataFrame, first_season::Int, last_season::Int, 
     bd = [_lookup_range(cars.engines, :f1db_engine, en, r.season, :builder_id) for ((_, en), r) in zip(ce, eachrow(rows))]
     s0 = first_season
     ns = last_season - s0 + 1
-    own = Set{Tuple{String,Int}}((String(r.works_id), Int(r.season)) for r in eachrow(cars.ownership))
+    own = Set{Tuple{String, Int}}((String(r.works_id), Int(r.season)) for r in eachrow(cars.ownership))
     regs = cars.regulations
     ch, ich = _walk_states(collect(zip(wk, rows.season)), s0, ns, own, regs.season[regs.chassis .== 1])
-    en, ien = _walk_states(collect(zip(bd, rows.season)), s0, ns, Set{Tuple{String,Int}}(), regs.season[regs.engine .== 1])
-    we = hasproperty(cars, :works_engines) ? cars.works_engines : DataFrame(builder_id = String[], works_id = String[],
-                                                                            first_year = Int[], last_year = Int[])
+    en, ien = _walk_states(collect(zip(bd, rows.season)), s0, ns, Set{Tuple{String, Int}}(), regs.season[regs.engine .== 1])
+    we = hasproperty(cars, :works_engines) ? cars.works_engines : DataFrame(
+            builder_id = String[], works_id = String[],
+            first_year = Int[], last_year = Int[]
+        )
     isworks(b, w, y) = any(r -> r.builder_id == b && r.works_id == w && r.first_year <= y <= r.last_year, eachrow(we))
-    return CarWalks(ch, en, [ich[(w, y)] for (w, y) in zip(wk, rows.season)],
-                    [ien[(b, y)] for (b, y) in zip(bd, rows.season)],
-                    [Float64(isworks(b, w, y)) for (b, w, y) in zip(bd, wk, rows.season)])
+    return CarWalks(
+        ch, en, [ich[(w, y)] for (w, y) in zip(wk, rows.season)],
+        [ien[(b, y)] for (b, y) in zip(bd, rows.season)],
+        [Float64(isworks(b, w, y)) for (b, w, y) in zip(bd, wk, rows.season)]
+    )
 end
 
 """
@@ -201,9 +209,13 @@ function ChainRulesCore.rrule(::typeof(walk_level_path), v, prev::Vector{Int})
         ȳ = collect(Float64, ChainRulesCore.unthunk(ȳ))
         n = length(prev)
         wid = zeros(Int, n); nw = 0
-        for k in 1:n; wid[k] = prev[k] == 0 ? (nw += 1) : wid[prev[k]]; end
+        for k in 1:n
+            wid[k] = prev[k] == 0 ? (nw += 1) : wid[prev[k]]
+        end
         tot, cnt = zeros(nw), zeros(Int, nw)
-        for k in 1:n; tot[wid[k]] += ȳ[k]; cnt[wid[k]] += 1; end
+        for k in 1:n
+            tot[wid[k]] += ȳ[k]; cnt[wid[k]] += 1
+        end
         # ∂/∂c_k = ȳ_k − mean of ȳ over the walk; then accumulate down each walk (c_k feeds all later c)
         dc = [ȳ[k] - tot[wid[k]] / cnt[wid[k]] for k in 1:n]
         acc = copy(dc)
@@ -228,7 +240,9 @@ walk_offsets(xc, row_ch::Vector{Int}, xe, row_en::Vector{Int}) = _walk_offsets(x
 function _walk_offsets(xc, xe, rows::NamedTuple)
     (; row_ch, row_en) = rows
     out = zeros(promote_type(eltype(xc), eltype(xe)), length(row_ch))
-    for i in eachindex(out); out[i] = xc[row_ch[i]] + xe[row_en[i]]; end
+    for i in eachindex(out)
+        out[i] = xc[row_ch[i]] + xe[row_en[i]]
+    end
     return out
 end
 function ChainRulesCore.rrule(::typeof(_walk_offsets), xc, xe, rows::NamedTuple)
@@ -236,7 +250,9 @@ function ChainRulesCore.rrule(::typeof(_walk_offsets), xc, xe, rows::NamedTuple)
     function pullback(ȳ)
         ȳ = ChainRulesCore.unthunk(ȳ)
         ∂c, ∂e = zeros(length(xc)), zeros(length(xe))
-        for i in eachindex(row_ch); ∂c[row_ch[i]] += ȳ[i]; ∂e[row_en[i]] += ȳ[i]; end
+        for i in eachindex(row_ch)
+            ∂c[row_ch[i]] += ȳ[i]; ∂e[row_en[i]] += ȳ[i]
+        end
         return NoTangent(), ∂c, ∂e, NoTangent()
     end
     return _walk_offsets(xc, xe, rows), pullback
@@ -273,14 +289,14 @@ function car_walk_raw(θ, cw::CarWalks)
     end
     if haskey(θ, :zn_en)        # levels, the engine's non-centred (`_wlevn`)
         return walk_level_path(walk_level_inputs(θ.τ_ch, θ.δ_own, δc, θ.zl_ch, cw.chassis), cw.chassis.prev),
-               walk_level_path(walk_level_inputs(θ.τ_en, zero(θ.δ_own), δe, θ.zn_en, cw.engine, θ.σ0_en), cw.engine.prev)
+            walk_level_path(walk_level_inputs(θ.τ_en, zero(θ.δ_own), δe, θ.zn_en, cw.engine, θ.σ0_en), cw.engine.prev)
     end
     if haskey(θ, :zl_ch)
         return walk_level_path(walk_level_inputs(θ.τ_ch, θ.δ_own, δc, θ.zl_ch, cw.chassis), cw.chassis.prev),
-               walk_level_path(walk_level_inputs(θ.τ_en, zero(θ.δ_own), δe, θ.zl_en, cw.engine), cw.engine.prev)
+            walk_level_path(walk_level_inputs(θ.τ_en, zero(θ.δ_own), δe, θ.zl_en, cw.engine), cw.engine.prev)
     end
     return walk_path(walk_steps(θ.τ_ch, θ.σ0_ch, θ.δ_own, δc, θ.z_ch, cw.chassis), cw.chassis.prev),
-           walk_path(walk_steps(θ.τ_en, θ.σ0_en, zero(θ.δ_own), δe, θ.z_en, cw.engine), cw.engine.prev)
+        walk_path(walk_steps(θ.τ_en, θ.σ0_en, zero(θ.δ_own), δe, θ.z_en, cw.engine), cw.engine.prev)
 end
 
 # Inputs of `walk_level_path` from standardised coordinates: a first slot is the
@@ -303,8 +319,8 @@ variables is linear with unit Jacobian). Non-centred engine levels (zn_en,
 function walk_level_prior(θ, xc, xe, cw::CarWalks)
     lp = zero(θ.σ0_ch)
     fams = haskey(θ, :zn_en) ? ((xc, θ.zl_ch, θ.σ0_ch, cw.chassis, true), (xe, θ.zn_en, θ.σ0_en, cw.engine, false)) :
-           haskey(θ, :zl_ch) ? ((xc, θ.zl_ch, θ.σ0_ch, cw.chassis, true), (xe, θ.zl_en, θ.σ0_en, cw.engine, true)) :
-                               ((xe, θ.zl_en, θ.σ0_en, cw.engine, true),)     # engine levels only (`_wstl`)
+        haskey(θ, :zl_ch) ? ((xc, θ.zl_ch, θ.σ0_ch, cw.chassis, true), (xe, θ.zl_en, θ.σ0_en, cw.engine, true)) :
+        ((xe, θ.zl_en, θ.σ0_en, cw.engine, true),)     # engine levels only (`_wstl`)
     for (x, z, σ0, ws, centred) in fams
         fi = findall(ws.first)
         lp += sum(normlogpdf.(x[fi] ./ σ0)) - centred * length(fi) * log(σ0) - sum(normlogpdf.(z[fi]))
@@ -328,7 +344,9 @@ function walk_to_levels(θ, cw::CarWalks; nc_en::Bool = false)
         for k in eachindex(ws.prev)
             ws.prev[k] == 0 || continue
             idx = [k]
-            for j in (k + 1):length(ws.prev); ws.prev[j] == idx[end] ? push!(idx, j) : break; end
+            for j in (k + 1):length(ws.prev)
+                ws.prev[j] == idx[end] ? push!(idx, j) : break
+            end
             zl[k] = mean(x[idx])
         end
         return zl
@@ -338,9 +356,11 @@ function walk_to_levels(θ, cw::CarWalks; nc_en::Bool = false)
         zl[ws.first] ./= θ.σ0_en
         return zl
     end
-    return NamedTuple(k === :z_ch ? (:zl_ch => lev(v, xc, cw.chassis)) :
-                      k === :z_en ? (nc_en ? (:zn_en => levn(v, xe, cw.engine)) : (:zl_en => lev(v, xe, cw.engine))) :
-                      (k => v) for (k, v) in pairs(θ))
+    return NamedTuple(
+        k === :z_ch ? (:zl_ch => lev(v, xc, cw.chassis)) :
+            k === :z_en ? (nc_en ? (:zn_en => levn(v, xe, cw.engine)) : (:zl_en => lev(v, xe, cw.engine))) :
+            (k => v) for (k, v) in pairs(θ)
+    )
 end
 
 """
@@ -356,7 +376,9 @@ function ChainRulesCore.rrule(::typeof(walk_diffs), x, prev::Vector{Int})
     function pullback(ȳ)
         ȳ = ChainRulesCore.unthunk(ȳ)
         dx = collect(Float64, ȳ)
-        for k in eachindex(prev); prev[k] == 0 || (dx[prev[k]] -= ȳ[k]); end
+        for k in eachindex(prev)
+            prev[k] == 0 || (dx[prev[k]] -= ȳ[k])
+        end
         return NoTangent(), dx, NoTangent()
     end
     return walk_diffs(x, prev), pullback

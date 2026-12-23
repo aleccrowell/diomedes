@@ -15,10 +15,12 @@ joint_tag(; dev::Symbol = :lap, alllaps::Bool = true, x170::Bool = true, probe::
 function joint_race_model()
     res, g = gap_data(JOINT_RACE_MODE; io = devnull)
     s = model_spec(JOINT_RACE_MODEL)
-    rm = paceloss_effects(g; loss_duration = s.loss_duration, era = s.era, pace_scale = s.pace_scale, age = s.age,
-                          big_loss = s.big_loss, slopes = s.slopes, dev = s.dev, centred_drivers = s.centred_drivers,
-                          driver_ν = s.driver_ν, race_hier = s.race_hier, race_mean = s.race_mean, circ = s.circ,
-                          track = s.track, walk = s.walk, walk1 = s.walk1, works = s.works, dinc = s.dinc, durc = s.durc)
+    rm = paceloss_effects(
+        g; loss_duration = s.loss_duration, era = s.era, pace_scale = s.pace_scale, age = s.age,
+        big_loss = s.big_loss, slopes = s.slopes, dev = s.dev, centred_drivers = s.centred_drivers,
+        driver_ν = s.driver_ν, race_hier = s.race_hier, race_mean = s.race_mean, circ = s.circ,
+        track = s.track, walk = s.walk, walk1 = s.walk1, works = s.works, dinc = s.dinc, durc = s.durc
+    )
     return (; res, g, rm, s)
 end
 
@@ -35,18 +37,26 @@ function joint_lap_model(; alllaps::Bool = true, x170::Bool = true)
     lc = read_lap_conditions()
     nums = jolpica_driver_numbers(jol, ss)
     rec = reconcile_pit_stops(pits, lc, nums)
-    d = prepare_laps(laps, res; pits = :recorded, pit_stops = rec.stops, circuits = circuit_table(), stoppage = false,
-                     keep_laps = Diomedes.wet_green_laps(lc), alllaps, suspension = x170 ? Diomedes.SUSPENSION : Inf,
-                     pit_switch = x170 ? Diomedes.pit_tyre_switches(lc, nums) : nothing)
+    d = prepare_laps(
+        laps, res; pits = :recorded, pit_stops = rec.stops, circuits = circuit_table(), stoppage = false,
+        keep_laps = Diomedes.wet_green_laps(lc), alllaps, suspension = x170 ? Diomedes.SUSPENSION : Inf,
+        pit_switch = x170 ? Diomedes.pit_tyre_switches(lc, nums) : nothing
+    )
     ctx = LapContext(d, laps; traffic = true, fpace = true, short = true)
-    cnd = LapConditions(d, lc, nums; wetdev = true, wetcar = true, wetmin = 1, wetglobal = true, wetrace = true,
-                        racedeg = true, racedegc = true, tyreage = true, noage = rec.noage)
-    kw = (; slopes = true, lead = true, tyre_mgmt = true, starts = true, age = false, circuits = true, track = true,
-          dinc = true, big = true, rwalk = true, sdrv = false, ctx, cond = cnd, rwrel = true)
+    cnd = LapConditions(
+        d, lc, nums; wetdev = true, wetcar = true, wetmin = 1, wetglobal = true, wetrace = true,
+        racedeg = true, racedegc = true, tyreage = true, noage = rec.noage
+    )
+    kw = (;
+        slopes = true, lead = true, tyre_mgmt = true, starts = true, age = false, circuits = true, track = true,
+        dinc = true, big = true, rwalk = true, sdrv = false, ctx, cond = cnd, rwrel = true,
+    )
     # its age curve, slopes and incident offsets come from the joint model's shared ones; the race model's
     # incident process (`incident`) replaces the lap model's big losses and incident proneness
-    lm = lap_effects(d; kw..., age = true, alllaps, big = false, dinc = false, incident = true,
-                     xcentred = x170, xτ_sd = x170 ? 20.0 : 5.0)
+    lm = lap_effects(
+        d; kw..., age = true, alllaps, big = false, dinc = false, incident = true,
+        xcentred = x170, xτ_sd = x170 ? 20.0 : 5.0
+    )
     # the lap model as the lap fit had it (clean laps only): its layout maps that fit's adapted metric
     lm_std = lap_effects(d; kw...)
     return (; res, d, lm, lm_std, cnd, ctx)

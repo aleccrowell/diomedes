@@ -19,20 +19,30 @@ const SEASONS = let m = match(r"^(\d{4})-(\d{4})$", get(ENV, "LAP_SEASONS", ""))
     m === nothing ? nothing : parse(Int, m[1]):parse(Int, m[2])
 end
 in_seasons(label) = SEASONS === nothing || parse(Int, last(split(label, "_"))) in SEASONS
-read2(tag) = (CSV.read("output/$(tag)_drivers.csv", DataFrame),
-              filter(:machine => in_seasons, CSV.read("output/$(tag)_cars.csv", DataFrame)))
+read2(tag) = (
+    CSV.read("output/$(tag)_drivers.csv", DataFrame),
+    filter(:machine => in_seasons, CSV.read("output/$(tag)_cars.csv", DataFrame)),
+)
 
 function report(name, x, sx, y, sy, labels; n_show = 8)
-    println("\n$name: n = $(length(x)), correlation ", round(cor(x, y); digits = 3),
-            ", Spearman ", round(cor(sortperm(sortperm(x)), sortperm(sortperm(y))); digits = 3),
-            "; slope of B on A ", round(cov(x, y) / var(x); digits = 3))
-    if sx !== nothing
+    println(
+        "\n$name: n = $(length(x)), correlation ", round(cor(x, y); digits = 3),
+        ", Spearman ", round(cor(sortperm(sortperm(x)), sortperm(sortperm(y))); digits = 3),
+        "; slope of B on A ", round(cov(x, y) / var(x); digits = 3)
+    )
+    return if sx !== nothing
         z = (y .- x) ./ sqrt.(sx .^ 2 .+ sy .^ 2)
-        println("  |difference| / combined sd: mean ", round(mean(abs.(z)); digits = 2), ", max ",
-                round(maximum(abs.(z)); digits = 2), ", share > 2: ", round(mean(abs.(z) .> 2); digits = 3))
+        println(
+            "  |difference| / combined sd: mean ", round(mean(abs.(z)); digits = 2), ", max ",
+            round(maximum(abs.(z)); digits = 2), ", share > 2: ", round(mean(abs.(z) .> 2); digits = 3)
+        )
         o = sortperm(abs.(z); rev = true)[1:min(n_show, length(z))]
-        show(stdout, MIME"text/plain"(), DataFrame(level = labels[o], A = round.(x[o]; digits = 3),
-                                                     B = round.(y[o]; digits = 3), z = round.(z[o]; digits = 2)))
+        show(
+            stdout, MIME"text/plain"(), DataFrame(
+                level = labels[o], A = round.(x[o]; digits = 3),
+                B = round.(y[o]; digits = 3), z = round.(z[o]; digits = 2)
+            )
+        )
         println()
     end
 end
@@ -55,13 +65,17 @@ else
     # holds the residual part, and the total is in the site's cars.csv (export_site.jl race, #141)
     rc = CSV.read("output/$(race_tag)_machine_effects.csv", DataFrame)
     println("A = $race_tag (race-time model, career effects), B = $tagA (lap model)")
-    dj = innerjoin(rename(rd[:, [:label, :mean, :sd]], :label => :driver, :mean => :race, :sd => :race_sd),
-                   da; on = :driver)
+    dj = innerjoin(
+        rename(rd[:, [:label, :mean, :sd]], :label => :driver, :mean => :race, :sd => :race_sd),
+        da; on = :driver
+    )
     dj = dj[dj.laps .>= 500, :]
     # race-model driver effects span whole careers; only the ranking and scale are comparable
     report("drivers (≥ 500 laps)", dj.race, nothing, dj.mean, nothing, dj.driver)
-    cj = innerjoin(rename(rc[:, [:label, :mean, :sd]], :label => :machine, :mean => :race, :sd => :race_sd),
-                   ca; on = :machine)
+    cj = innerjoin(
+        rename(rc[:, [:label, :mean, :sd]], :label => :machine, :mean => :race, :sd => :race_sd),
+        ca; on = :machine
+    )
     cj = cj[cj.laps .>= 500, :]
     report("car-seasons (≥ 500 laps)", cj.race, cj.race_sd, cj.mean, cj.sd, cj.machine)
 end

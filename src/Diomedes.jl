@@ -70,13 +70,13 @@ export RESULT_SCHEMA, empty_results, validate_results, LAP_SCHEMA, PIT_SCHEMA, f
 export DataSource, fetch_results, ErgastCSV, JolpicaF1, WRCTiming, wrc_top_tiers, wrc_tier, wrc_machine_key
 export ModelData, prepare, standardise_times!
 export crossed_effects, fit_effects, effects_table, progress_logger,
-       convergence_summary
+    convergence_summary
 export GapData, prepare_gaps, gap_effects, fit_gaps, gap_effects_table, NormalNoise, StudentTNoise, PriorScale
 export BlockInvMetric, block_nuts, scalar_indices, paceloss_effects, fit_paceloss, LossCovariates, pointwise_loglik, identified_convergence, identified_draws, slow_directions, slow_trends, chain_modes, model_spec, REGIME_STARTS, race_pace_scale, AgeCurveBasis, age_curve,
-       CareerRows, driver_offsets, career_slopes, DevRows, dev_trends, rehash_chain!
+    CareerRows, driver_offsets, career_slopes, DevRows, dev_trends, rehash_chain!
 export kfold_folds, subset_gaps, heldout_loglik, elpd_rows
 export JointDrivers, joint_effects, joint_init, LapData, prepare_laps, infer_pit_stops, lap_effects, fit_laps, lap_warm_start, lap_warm_sampler, circuit_table,
-       RaceCircuits, CircuitRows, circuit_slopes, circuit_offsets, car_table, CarWalks, WalkStates, car_walk_states, RaceWalk
+    RaceCircuits, CircuitRows, circuit_slopes, circuit_offsets, car_table, CarWalks, WalkStates, car_walk_states, RaceWalk
 export LapTraffic, field_pace, LapContext, LapConditions, read_lap_conditions, jolpica_driver_numbers, COMPOUNDS, reconcile_pit_stops
 export ergast_cumulative_laps, cumulative_laps, partial_gaps, with_partial_rows, partial_mask
 export RETIRE_CAUSES, retirement_cause, RetireData, prepare_retirements, retirement_effects, fit_retirement

@@ -116,11 +116,17 @@ function paceloss_loglik(γ, z_comp, σ_comp, z_mach, σ_mach, σ, πr, λr, κr
     b = σ_mach .* sum_to_zero_by(z_mach, g.mach_season, season_counts)
     ct = a[g.t_comp] .+ b[g.t_mach]
     cc = a[g.c_comp] .+ b[g.c_mach]
-    T = promote_type(eltype(ct), eltype(γ), typeof(σ), eltype(πr), eltype(λr),
-                     κr === nothing ? Float64 : eltype(κr))
+    T = promote_type(
+        eltype(ct), eltype(γ), typeof(σ), eltype(πr), eltype(λr),
+        κr === nothing ? Float64 : eltype(κr)
+    )
     csum, n = zeros(T, length(γ)), zeros(Int, length(γ))
-    for (c, r) in zip(ct, g.t_race); csum[r] += c; n[r] += 1; end
-    for (c, r) in zip(cc, g.c_race); csum[r] += c; n[r] += 1; end
+    for (c, r) in zip(ct, g.t_race)
+        csum[r] += c; n[r] += 1
+    end
+    for (c, r) in zip(cc, g.c_race)
+        csum[r] += c; n[r] += 1
+    end
     cbar = csum ./ max.(n, 1)
     k(r) = κr === nothing ? one(T) : κr[r]
     ll = zero(T)
@@ -140,13 +146,15 @@ end
 const FD = ReverseDiff.ForwardDiff
 @inline function value_grad4(f, a, b, c, d)
     D = FD.Dual{Nothing}
-    r = f(D(a, 1.0, 0.0, 0.0, 0.0), D(b, 0.0, 1.0, 0.0, 0.0), D(c, 0.0, 0.0, 1.0, 0.0),
-          D(d, 0.0, 0.0, 0.0, 1.0))
+    r = f(
+        D(a, 1.0, 0.0, 0.0, 0.0), D(b, 0.0, 1.0, 0.0, 0.0), D(c, 0.0, 0.0, 1.0, 0.0),
+        D(d, 0.0, 0.0, 0.0, 1.0)
+    )
     return FD.value(r), FD.partials(r)
 end
 
 # Value and gradient of a scalar function of N arguments via ForwardDiff duals.
-@inline function value_gradN(f, xs::Vararg{Real,N}) where {N}
+@inline function value_gradN(f, xs::Vararg{Real, N}) where {N}
     D = FD.Dual{Nothing}
     duals = ntuple(i -> D(xs[i], ntuple(j -> Float64(i == j), N)...), N)
     r = f(duals...)
@@ -161,7 +169,7 @@ row_π(πr, r, πd, d) = πd === nothing ? πr[r] : logistic(logit(πr[r]) + πd
 # π_row = logistic(logit(π_r) + o_d), ∂π_row/∂o_d = π_row(1 - π_row) and
 # ∂π_row/∂π_r = π_row(1 - π_row) / (π_r(1 - π_r)).
 @inline function scatter_π!(dπ, dπd, p, πr, r, πd, d)
-    if πd === nothing
+    return if πd === nothing
         dπ[r] += p
     else
         q = row_π(πr, r, πd, d)
@@ -272,7 +280,7 @@ end
     g2 = _inc_one(Es, emg_logpdf_grad(x, σ, λI2), q, λs, λI2)
     l, v1, v2 = mix2(log1p(-ρ) + g1[1], log(ρ) + g2[1])
     return l, -(v1 * g1[2] + v2 * g2[2]), v1 * g1[3] + v2 * g2[3], v1 * g1[4] + v2 * g2[4], v1 * g1[5] + v2 * g2[5],
-           v1 * g1[6], v2 * g2[6], v2 / ρ - v1 / (1 - ρ)
+        v1 * g1[6], v2 * g2[6], v2 / ρ - v1 / (1 - ρ)
 end
 
 """
@@ -316,8 +324,10 @@ end
     return max(l1, l2) + log1p(t), (l1 >= l2 ? (1 - w, w) : (w, 1 - w))...
 end
 
-@inline function pacebig_row_vg(y, lo, hi, interval::Bool, μ, σ, π, λ, ρ, λ2,
-                                lq = (log1p(-π), log(π)), lρ = (log1p(-ρ), log(ρ)))
+@inline function pacebig_row_vg(
+        y, lo, hi, interval::Bool, μ, σ, π, λ, ρ, λ2,
+        lq = (log1p(-π), log(π)), lρ = (log1p(-ρ), log(ρ))
+    )
     if interval
         D = FD.Dual{Nothing}
         μd, σd, λd, λ2d = D(μ, 1.0, 0.0, 0.0), D(σ, 0.0, 1.0, 0.0), D(λ, 0.0, 0.0, 1.0), D(λ2, 0.0, 0.0, 1.0)
@@ -362,15 +372,19 @@ function pacebig_row_grads(st, σ, πr, λr, ρ, λ2, g; πd = nothing)
     val, dσ, dρ, dλ2 = 0.0, 0.0, 0.0, 0.0
     for i in eachindex(st.μt)
         r = g.t_race[i]
-        v, pμ, pσ, pπ, pλ, pρ, pλ2 = pacebig_row_vg(g.y[i], 0.0, 0.0, false, st.μt[i], σ,
-                                                    row_π(πr, r, πd, g.t_comp[i]), λr[r], ρ, λ2)
+        v, pμ, pσ, pπ, pλ, pρ, pλ2 = pacebig_row_vg(
+            g.y[i], 0.0, 0.0, false, st.μt[i], σ,
+            row_π(πr, r, πd, g.t_comp[i]), λr[r], ρ, λ2
+        )
         val += v; dμt[i] = pμ; dσ += pσ; dλ[r] += pλ; dρ += pρ; dλ2 += pλ2
         scatter_π!(dπ, dπd, pπ, πr, r, πd, g.t_comp[i])
     end
     for i in eachindex(st.μc)
         r = g.c_race[i]
-        v, pμ, pσ, pπ, pλ, pρ, pλ2 = pacebig_row_vg(0.0, g.lo[i], g.hi[i], true, st.μc[i], σ,
-                                                    row_π(πr, r, πd, g.c_comp[i]), λr[r], ρ, λ2)
+        v, pμ, pσ, pπ, pλ, pρ, pλ2 = pacebig_row_vg(
+            0.0, g.lo[i], g.hi[i], true, st.μc[i], σ,
+            row_π(πr, r, πd, g.c_comp[i]), λr[r], ρ, λ2
+        )
         val += v; dμc[i] = pμ; dσ += pσ; dλ[r] += pλ; dρ += pρ; dλ2 += pλ2
         scatter_π!(dπ, dπd, pπ, πr, r, πd, g.c_comp[i])
     end
@@ -390,8 +404,10 @@ function paceloss_row_grads(st, σ, πr, λr, g)
     end
     for i in eachindex(st.μc)
         r, lo, hi = g.c_race[i], g.lo[i], g.hi[i]
-        v, p = value_grad4((μ, s, q, l) -> paceloss_loginterval(lo - μ, hi - μ, s, q, l),
-                           st.μc[i], σ, πr[r], λr[r])
+        v, p = value_grad4(
+            (μ, s, q, l) -> paceloss_loginterval(lo - μ, hi - μ, s, q, l),
+            st.μc[i], σ, πr[r], λr[r]
+        )
         val += v; dμc[i] = p[1]; dσ += p[2]; dπ[r] += p[3]; dλ[r] += p[4]
     end
     return val, dμt, dμc, dσ, dπ, dλ
@@ -399,15 +415,19 @@ end
 
 # Fused reverse rule: per-row derivatives scattered into races and effects (and
 # κ) by the shared gap-model pullback.
-function ChainRulesCore.rrule(::typeof(paceloss_loglik), γ, z_comp, σ_comp, z_mach, σ_mach, σ, πr, λr,
-                              κr, g, season_counts)
+function ChainRulesCore.rrule(
+        ::typeof(paceloss_loglik), γ, z_comp, σ_comp, z_mach, σ_mach, σ, πr, λr,
+        κr, g, season_counts
+    )
     st = gap_row_means(γ, z_comp, σ_comp, z_mach, σ_mach, g, season_counts; κ = κr)
     val, dμt, dμc, dσ, dπ, dλ = paceloss_row_grads(st, σ, πr, λr, g)
     d = gap_effects_pullback(dμt, dμc, st, σ_comp, σ_mach, g, season_counts; κ = κr)
     dκ = κr === nothing ? NoTangent() : d.dκ
-    pullback(Δ) = (NoTangent(), Δ .* d.dγ, Δ .* d.dz_comp, Δ * d.dσ_comp, Δ .* d.dz_mach,
-                   Δ * d.dσ_mach, Δ * dσ, Δ .* dπ, Δ .* dλ, dκ isa NoTangent ? dκ : Δ .* dκ,
-                   NoTangent(), NoTangent())
+    pullback(Δ) = (
+        NoTangent(), Δ .* d.dγ, Δ .* d.dz_comp, Δ * d.dσ_comp, Δ .* d.dz_mach,
+        Δ * d.dσ_mach, Δ * dσ, Δ .* dπ, Δ .* dλ, dκ isa NoTangent ? dκ : Δ .* dκ,
+        NoTangent(), NoTangent(),
+    )
     return val, pullback
 end
 
@@ -437,16 +457,20 @@ paceloss_loglik_cc(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv, big, g,
 
 # With per-driver incident offsets (#101): `πd` shifts each row's π on the logit
 # scale by its driver's offset (see `row_π`). Big-loss models only.
-paceloss_loglik_cc(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv, ρ::Real, λ2::Real, πd::AbstractVector, g,
-                   season_counts) =
+paceloss_loglik_cc(
+    γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv, ρ::Real, λ2::Real, πd::AbstractVector, g,
+    season_counts
+) =
     _loglik_cc(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv, [ρ, λ2], πd, g, season_counts)
 
 function _loglik_cc(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv, big, πd, g, season_counts)
     a = σ_comp .* sum_to_zero(z_comp)
     b = sum_to_zero_by(b_mach, g.mach_season, season_counts)
-    T = promote_type(eltype(a), eltype(b), eltype(γ), typeof(σ), eltype(πr), eltype(λr), eltype(κr),
-                     hdrv === nothing ? Float64 : eltype(hdrv), big === nothing ? Float64 : eltype(big),
-                     πd === nothing ? Float64 : eltype(πd))
+    T = promote_type(
+        eltype(a), eltype(b), eltype(γ), typeof(σ), eltype(πr), eltype(λr), eltype(κr),
+        hdrv === nothing ? Float64 : eltype(hdrv), big === nothing ? Float64 : eltype(big),
+        πd === nothing ? Float64 : eltype(πd)
+    )
     lpdf(x, r, d) = big === nothing ? paceloss_logpdf(x, σ, row_π(πr, r, πd, d), λr[r]) :
         pacebig_logpdf(x, σ, row_π(πr, r, πd, d), λr[r], big[1], big[2])
     lint(lo, hi, r, d) = big === nothing ? paceloss_loginterval(lo, hi, σ, row_π(πr, r, πd, d), λr[r]) :
@@ -456,8 +480,12 @@ function _loglik_cc(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv, big, �
     ct = [κr[g.t_race[i]] * (a[g.t_comp[i]] + h(i)) + b[g.t_mach[i]] for i in eachindex(g.t_race)]
     cc = [κr[g.c_race[i]] * (a[g.c_comp[i]] + h(nt + i)) + b[g.c_mach[i]] for i in eachindex(g.c_race)]
     csum, n = zeros(T, length(γ)), zeros(Int, length(γ))
-    for (c, r) in zip(ct, g.t_race); csum[r] += c; n[r] += 1; end
-    for (c, r) in zip(cc, g.c_race); csum[r] += c; n[r] += 1; end
+    for (c, r) in zip(ct, g.t_race)
+        csum[r] += c; n[r] += 1
+    end
+    for (c, r) in zip(cc, g.c_race)
+        csum[r] += c; n[r] += 1
+    end
     cbar = csum ./ max.(n, 1)
     ll = zero(T)
     for i in eachindex(g.y)
@@ -474,8 +502,10 @@ end
 
 # Reverse rule with per-driver incident offsets (#101): as the big-loss rule,
 # plus the offsets' gradient.
-function ChainRulesCore.rrule(::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr,
-                              hdrv, ρ::Real, λ2::Real, πd::AbstractVector, g::GapData, season_counts)
+function ChainRulesCore.rrule(
+        ::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr,
+        hdrv, ρ::Real, λ2::Real, πd::AbstractVector, g::GapData, season_counts
+    )
     zc = z_comp .- mean(z_comp)
     b = b_mach .- group_means(b_mach, g.mach_season, season_counts)[g.mach_season]
     st = row_means_ab(γ, σ_comp .* zc, b, g; κ = κr, κ_cars = false, hdrv)
@@ -485,29 +515,39 @@ function ChainRulesCore.rrule(::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp,
     dz_comp = σ_comp .* (d.da .- mean(d.da))
     db_mach = d.db .- group_means(d.db, g.mach_season, season_counts)[g.mach_season]
     dh = hdrv === nothing ? NoTangent() : d.dh
-    pullback(Δ) = (NoTangent(), Δ .* d.dγ, Δ .* dz_comp, Δ * dσ_comp, Δ .* db_mach, Δ * dσ,
-                   Δ .* dπ, Δ .* dλ, Δ .* d.dκ, dh isa NoTangent ? dh : Δ .* dh, Δ * dρ, Δ * dλ2,
-                   Δ .* dπd, NoTangent(), NoTangent())
+    pullback(Δ) = (
+        NoTangent(), Δ .* d.dγ, Δ .* dz_comp, Δ * dσ_comp, Δ .* db_mach, Δ * dσ,
+        Δ .* dπ, Δ .* dλ, Δ .* d.dκ, dh isa NoTangent ? dh : Δ .* dh, Δ * dρ, Δ * dλ2,
+        Δ .* dπd, NoTangent(), NoTangent(),
+    )
     return val, pullback
 end
-ReverseDiff.@grad_from_chainrules paceloss_loglik_cc(γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
-                                                     σ_comp::ReverseDiff.TrackedReal, b_mach::ReverseDiff.TrackedArray,
-                                                     σ::ReverseDiff.TrackedReal, πr::ReverseDiff.TrackedArray,
-                                                     λr::ReverseDiff.TrackedArray, κr::ReverseDiff.TrackedArray,
-                                                     hdrv::ReverseDiff.TrackedArray, ρ::ReverseDiff.TrackedReal,
-                                                     λ2::ReverseDiff.TrackedReal, πd::ReverseDiff.TrackedArray,
-                                                     g::GapData, season_counts::Vector{Int})
+ReverseDiff.@grad_from_chainrules paceloss_loglik_cc(
+    γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
+    σ_comp::ReverseDiff.TrackedReal, b_mach::ReverseDiff.TrackedArray,
+    σ::ReverseDiff.TrackedReal, πr::ReverseDiff.TrackedArray,
+    λr::ReverseDiff.TrackedArray, κr::ReverseDiff.TrackedArray,
+    hdrv::ReverseDiff.TrackedArray, ρ::ReverseDiff.TrackedReal,
+    λ2::ReverseDiff.TrackedReal, πd::ReverseDiff.TrackedArray,
+    g::GapData, season_counts::Vector{Int}
+)
 
-function ChainRulesCore.rrule(::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr,
-                              hdrv, g::GapData, season_counts)
-    val, pb = ChainRulesCore.rrule(paceloss_loglik_cc, γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv,
-                                   nothing, g, season_counts)
+function ChainRulesCore.rrule(
+        ::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr,
+        hdrv, g::GapData, season_counts
+    )
+    val, pb = ChainRulesCore.rrule(
+        paceloss_loglik_cc, γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv,
+        nothing, g, season_counts
+    )
     pullback(Δ) = (d = pb(Δ); (d[1:10]..., d[12], d[13]))     # drop the `big` slot
     return val, pullback
 end
 
-function ChainRulesCore.rrule(::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr,
-                              hdrv, big, g, season_counts)
+function ChainRulesCore.rrule(
+        ::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr,
+        hdrv, big, g, season_counts
+    )
     zc = z_comp .- mean(z_comp)
     b = b_mach .- group_means(b_mach, g.mach_season, season_counts)[g.mach_season]
     st = row_means_ab(γ, σ_comp .* zc, b, g; κ = κr, κ_cars = false, hdrv)
@@ -523,9 +563,11 @@ function ChainRulesCore.rrule(::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp,
     dz_comp = σ_comp .* (d.da .- mean(d.da))
     db_mach = d.db .- group_means(d.db, g.mach_season, season_counts)[g.mach_season]
     dh = hdrv === nothing ? NoTangent() : d.dh
-    pullback(Δ) = (NoTangent(), Δ .* d.dγ, Δ .* dz_comp, Δ * dσ_comp, Δ .* db_mach, Δ * dσ,
-                   Δ .* dπ, Δ .* dλ, Δ .* d.dκ, dh isa NoTangent ? dh : Δ .* dh,
-                   dbig isa NoTangent ? dbig : Δ .* dbig, NoTangent(), NoTangent())
+    pullback(Δ) = (
+        NoTangent(), Δ .* d.dγ, Δ .* dz_comp, Δ * dσ_comp, Δ .* db_mach, Δ * dσ,
+        Δ .* dπ, Δ .* dλ, Δ .* d.dκ, dh isa NoTangent ? dh : Δ .* dh,
+        dbig isa NoTangent ? dbig : Δ .* dbig, NoTangent(), NoTangent(),
+    )
     return val, pullback
 end
 
@@ -557,22 +599,30 @@ function driver_joint_offsets(z_comp, τ_o, τ_b, c_ao, c_ab, c_ob, u_o, u_b)
 end
 routine_shift(q, πrr, ρq, ρ, λ) = -λ * (q * (1 - ρq) - πrr * (1 - ρ))
 
-paceloss_loglik_cc(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv, ρ::Real, λ2::Real, πd::AbstractVector,
-                   ρd::AbstractVector, g, season_counts) =
+paceloss_loglik_cc(
+    γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv, ρ::Real, λ2::Real, πd::AbstractVector,
+    ρd::AbstractVector, g, season_counts
+) =
     _loglik_joint(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv, ρ, λ2, πd, ρd, g, season_counts)
 
 function _loglik_joint(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv, ρ, λ2, πd, ρd, g, season_counts)
     a = σ_comp .* sum_to_zero(z_comp)
     b = sum_to_zero_by(b_mach, g.mach_season, season_counts)
-    T = promote_type(eltype(a), eltype(b), eltype(γ), typeof(σ), eltype(πr), eltype(λr), eltype(κr),
-                     hdrv === nothing ? Float64 : eltype(hdrv), typeof(ρ), typeof(λ2), eltype(πd), eltype(ρd))
+    T = promote_type(
+        eltype(a), eltype(b), eltype(γ), typeof(σ), eltype(πr), eltype(λr), eltype(κr),
+        hdrv === nothing ? Float64 : eltype(hdrv), typeof(ρ), typeof(λ2), eltype(πd), eltype(ρd)
+    )
     nt = length(g.t_race)
     h(i) = hdrv === nothing ? zero(T) : hdrv[i]
     ct = [κr[g.t_race[i]] * (a[g.t_comp[i]] + h(i)) + b[g.t_mach[i]] for i in eachindex(g.t_race)]
     cc = [κr[g.c_race[i]] * (a[g.c_comp[i]] + h(nt + i)) + b[g.c_mach[i]] for i in eachindex(g.c_race)]
     csum, n = zeros(T, length(γ)), zeros(Int, length(γ))
-    for (c, r) in zip(ct, g.t_race); csum[r] += c; n[r] += 1; end
-    for (c, r) in zip(cc, g.c_race); csum[r] += c; n[r] += 1; end
+    for (c, r) in zip(ct, g.t_race)
+        csum[r] += c; n[r] += 1
+    end
+    for (c, r) in zip(cc, g.c_race)
+        csum[r] += c; n[r] += 1
+    end
     cbar = csum ./ max.(n, 1)
     ll = zero(T)
     for i in eachindex(g.y)
@@ -603,7 +653,7 @@ function pacejoint_row_grads(st, σ, πr, λr, ρ, λ2, πd, ρd, g)
         s = routine_shift(q, πrr, ρq, ρ, λ)
         μ = (timed ? st.μt[i] : st.μc[i]) + s
         v, pμ, pσ, pπ, pλ, pρ, pλ2 = timed ? pacebig_row_vg(g.y[i], 0.0, 0.0, false, μ, σ, q, λ, ρq, λ2) :
-                                             pacebig_row_vg(0.0, g.lo[i], g.hi[i], true, μ, σ, q, λ, ρq, λ2)
+            pacebig_row_vg(0.0, g.lo[i], g.hi[i], true, μ, σ, q, λ, ρq, λ2)
         val += v
         timed ? (dμt[i] = pμ) : (dμc[i] = pμ)
         dσ += pσ; dλ2 += pλ2
@@ -616,15 +666,21 @@ function pacejoint_row_grads(st, σ, πr, λr, ρ, λ2, πd, ρd, g)
         dπd[d] += gq * wq
         dλ[r] += pλ + pμ * sλ
         dρ += gρq * wρ / lρ0 + pμ * sρ
-        dρd[d] += gρq * wρ
+        return dρd[d] += gρq * wρ
     end
-    for i in eachindex(st.μt); row!(i, true); end
-    for i in eachindex(st.μc); row!(i, false); end
+    for i in eachindex(st.μt)
+        row!(i, true)
+    end
+    for i in eachindex(st.μc)
+        row!(i, false)
+    end
     return val, dμt, dμc, dσ, dπ, dλ, dρ, dλ2, dπd, dρd
 end
 
-function ChainRulesCore.rrule(::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr,
-                              hdrv, ρ::Real, λ2::Real, πd::AbstractVector, ρd::AbstractVector, g::GapData, season_counts)
+function ChainRulesCore.rrule(
+        ::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr,
+        hdrv, ρ::Real, λ2::Real, πd::AbstractVector, ρd::AbstractVector, g::GapData, season_counts
+    )
     zc = z_comp .- mean(z_comp)
     b = b_mach .- group_means(b_mach, g.mach_season, season_counts)[g.mach_season]
     st = row_means_ab(γ, σ_comp .* zc, b, g; κ = κr, κ_cars = false, hdrv)
@@ -634,70 +690,90 @@ function ChainRulesCore.rrule(::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp,
     dz_comp = σ_comp .* (d.da .- mean(d.da))
     db_mach = d.db .- group_means(d.db, g.mach_season, season_counts)[g.mach_season]
     dh = hdrv === nothing ? NoTangent() : d.dh
-    pullback(Δ) = (NoTangent(), Δ .* d.dγ, Δ .* dz_comp, Δ * dσ_comp, Δ .* db_mach, Δ * dσ,
-                   Δ .* dπ, Δ .* dλ, Δ .* d.dκ, dh isa NoTangent ? dh : Δ .* dh, Δ * dρ, Δ * dλ2,
-                   Δ .* dπd, Δ .* dρd, NoTangent(), NoTangent())
+    pullback(Δ) = (
+        NoTangent(), Δ .* d.dγ, Δ .* dz_comp, Δ * dσ_comp, Δ .* db_mach, Δ * dσ,
+        Δ .* dπ, Δ .* dλ, Δ .* d.dκ, dh isa NoTangent ? dh : Δ .* dh, Δ * dρ, Δ * dλ2,
+        Δ .* dπd, Δ .* dρd, NoTangent(), NoTangent(),
+    )
     return val, pullback
 end
-ReverseDiff.@grad_from_chainrules paceloss_loglik_cc(γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
-                                                     σ_comp::ReverseDiff.TrackedReal, b_mach::ReverseDiff.TrackedArray,
-                                                     σ::ReverseDiff.TrackedReal, πr::ReverseDiff.TrackedArray,
-                                                     λr::ReverseDiff.TrackedArray, κr::ReverseDiff.TrackedArray,
-                                                     hdrv::ReverseDiff.TrackedArray, ρ::ReverseDiff.TrackedReal,
-                                                     λ2::ReverseDiff.TrackedReal, πd::ReverseDiff.TrackedArray,
-                                                     ρd::ReverseDiff.TrackedArray, g::GapData, season_counts::Vector{Int})
+ReverseDiff.@grad_from_chainrules paceloss_loglik_cc(
+    γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
+    σ_comp::ReverseDiff.TrackedReal, b_mach::ReverseDiff.TrackedArray,
+    σ::ReverseDiff.TrackedReal, πr::ReverseDiff.TrackedArray,
+    λr::ReverseDiff.TrackedArray, κr::ReverseDiff.TrackedArray,
+    hdrv::ReverseDiff.TrackedArray, ρ::ReverseDiff.TrackedReal,
+    λ2::ReverseDiff.TrackedReal, πd::ReverseDiff.TrackedArray,
+    ρd::ReverseDiff.TrackedArray, g::GapData, season_counts::Vector{Int}
+)
 
 function paceloss_loglik_cc(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv, ρ::Real, λ2::Real, g, season_counts)
     return paceloss_loglik_cc(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv, [ρ, λ2], g, season_counts)
 end
 
-function ChainRulesCore.rrule(::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr,
-                              hdrv, ρ::Real, λ2::Real, g::GapData, season_counts)
-    val, pb = ChainRulesCore.rrule(paceloss_loglik_cc, γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv,
-                                   [ρ, λ2], g, season_counts)
+function ChainRulesCore.rrule(
+        ::typeof(paceloss_loglik_cc), γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr,
+        hdrv, ρ::Real, λ2::Real, g::GapData, season_counts
+    )
+    val, pb = ChainRulesCore.rrule(
+        paceloss_loglik_cc, γ, z_comp, σ_comp, b_mach, σ, πr, λr, κr, hdrv,
+        [ρ, λ2], g, season_counts
+    )
     pullback(Δ) = (d = pb(Δ); (d[1:10]..., d[11][1], d[11][2], d[12], d[13]))   # split the `big` slot
     return val, pullback
 end
 
 # With the big-loss component (#16), with and without career offsets.
-ReverseDiff.@grad_from_chainrules paceloss_loglik_cc(γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
-                                                     σ_comp::ReverseDiff.TrackedReal, b_mach::ReverseDiff.TrackedArray,
-                                                     σ::ReverseDiff.TrackedReal, πr::ReverseDiff.TrackedArray,
-                                                     λr::ReverseDiff.TrackedArray, κr::ReverseDiff.TrackedArray,
-                                                     hdrv::Nothing, ρ::ReverseDiff.TrackedReal, λ2::ReverseDiff.TrackedReal,
-                                                     g::GapData, season_counts::Vector{Int})
-ReverseDiff.@grad_from_chainrules paceloss_loglik_cc(γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
-                                                     σ_comp::ReverseDiff.TrackedReal, b_mach::ReverseDiff.TrackedArray,
-                                                     σ::ReverseDiff.TrackedReal, πr::ReverseDiff.TrackedArray,
-                                                     λr::ReverseDiff.TrackedArray, κr::ReverseDiff.TrackedArray,
-                                                     hdrv::ReverseDiff.TrackedArray, ρ::ReverseDiff.TrackedReal,
-                                                     λ2::ReverseDiff.TrackedReal, g::GapData, season_counts::Vector{Int})
+ReverseDiff.@grad_from_chainrules paceloss_loglik_cc(
+    γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
+    σ_comp::ReverseDiff.TrackedReal, b_mach::ReverseDiff.TrackedArray,
+    σ::ReverseDiff.TrackedReal, πr::ReverseDiff.TrackedArray,
+    λr::ReverseDiff.TrackedArray, κr::ReverseDiff.TrackedArray,
+    hdrv::Nothing, ρ::ReverseDiff.TrackedReal, λ2::ReverseDiff.TrackedReal,
+    g::GapData, season_counts::Vector{Int}
+)
+ReverseDiff.@grad_from_chainrules paceloss_loglik_cc(
+    γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
+    σ_comp::ReverseDiff.TrackedReal, b_mach::ReverseDiff.TrackedArray,
+    σ::ReverseDiff.TrackedReal, πr::ReverseDiff.TrackedArray,
+    λr::ReverseDiff.TrackedArray, κr::ReverseDiff.TrackedArray,
+    hdrv::ReverseDiff.TrackedArray, ρ::ReverseDiff.TrackedReal,
+    λ2::ReverseDiff.TrackedReal, g::GapData, season_counts::Vector{Int}
+)
 
 # With and without career offsets (uncompiled tapes only; see gap_loglik).
-ReverseDiff.@grad_from_chainrules paceloss_loglik_cc(γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
-                                                     σ_comp::ReverseDiff.TrackedReal, b_mach::ReverseDiff.TrackedArray,
-                                                     σ::ReverseDiff.TrackedReal, πr::ReverseDiff.TrackedArray,
-                                                     λr::ReverseDiff.TrackedArray, κr::ReverseDiff.TrackedArray,
-                                                     hdrv::Nothing, g::GapData, season_counts::Vector{Int})
-ReverseDiff.@grad_from_chainrules paceloss_loglik_cc(γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
-                                                     σ_comp::ReverseDiff.TrackedReal, b_mach::ReverseDiff.TrackedArray,
-                                                     σ::ReverseDiff.TrackedReal, πr::ReverseDiff.TrackedArray,
-                                                     λr::ReverseDiff.TrackedArray, κr::ReverseDiff.TrackedArray,
-                                                     hdrv::ReverseDiff.TrackedArray, g::GapData,
-                                                     season_counts::Vector{Int})
+ReverseDiff.@grad_from_chainrules paceloss_loglik_cc(
+    γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
+    σ_comp::ReverseDiff.TrackedReal, b_mach::ReverseDiff.TrackedArray,
+    σ::ReverseDiff.TrackedReal, πr::ReverseDiff.TrackedArray,
+    λr::ReverseDiff.TrackedArray, κr::ReverseDiff.TrackedArray,
+    hdrv::Nothing, g::GapData, season_counts::Vector{Int}
+)
+ReverseDiff.@grad_from_chainrules paceloss_loglik_cc(
+    γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
+    σ_comp::ReverseDiff.TrackedReal, b_mach::ReverseDiff.TrackedArray,
+    σ::ReverseDiff.TrackedReal, πr::ReverseDiff.TrackedArray,
+    λr::ReverseDiff.TrackedArray, κr::ReverseDiff.TrackedArray,
+    hdrv::ReverseDiff.TrackedArray, g::GapData,
+    season_counts::Vector{Int}
+)
 
 # Uncompiled tapes only (see gap_loglik); one binding without and one with a pace scale.
-ReverseDiff.@grad_from_chainrules paceloss_loglik(γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
-                                                  σ_comp::ReverseDiff.TrackedReal, z_mach::ReverseDiff.TrackedArray,
-                                                  σ_mach::ReverseDiff.TrackedReal, σ::ReverseDiff.TrackedReal,
-                                                  πr::ReverseDiff.TrackedArray, λr::ReverseDiff.TrackedArray,
-                                                  κr::Nothing, g::GapData, season_counts::Vector{Int})
-ReverseDiff.@grad_from_chainrules paceloss_loglik(γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
-                                                  σ_comp::ReverseDiff.TrackedReal, z_mach::ReverseDiff.TrackedArray,
-                                                  σ_mach::ReverseDiff.TrackedReal, σ::ReverseDiff.TrackedReal,
-                                                  πr::ReverseDiff.TrackedArray, λr::ReverseDiff.TrackedArray,
-                                                  κr::ReverseDiff.TrackedArray, g::GapData,
-                                                  season_counts::Vector{Int})
+ReverseDiff.@grad_from_chainrules paceloss_loglik(
+    γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
+    σ_comp::ReverseDiff.TrackedReal, z_mach::ReverseDiff.TrackedArray,
+    σ_mach::ReverseDiff.TrackedReal, σ::ReverseDiff.TrackedReal,
+    πr::ReverseDiff.TrackedArray, λr::ReverseDiff.TrackedArray,
+    κr::Nothing, g::GapData, season_counts::Vector{Int}
+)
+ReverseDiff.@grad_from_chainrules paceloss_loglik(
+    γ::ReverseDiff.TrackedArray, z_comp::ReverseDiff.TrackedArray,
+    σ_comp::ReverseDiff.TrackedReal, z_mach::ReverseDiff.TrackedArray,
+    σ_mach::ReverseDiff.TrackedReal, σ::ReverseDiff.TrackedReal,
+    πr::ReverseDiff.TrackedArray, λr::ReverseDiff.TrackedArray,
+    κr::ReverseDiff.TrackedArray, g::GapData,
+    season_counts::Vector{Int}
+)
 
 """
 Regulation regimes chosen a priori for changes plausibly affecting incident
@@ -738,14 +814,16 @@ struct LossCovariates
     season::Vector{Int}             # 1 = earliest season in the data
     n_seasons::Int
     mach_season::Vector{Int}        # season index (as `season`) of each machine level
-    circuits::Union{Nothing,RaceCircuits}   # circuit covariates (#81), if given
-    cars::Union{Nothing,CarWalks}           # chassis and engine walks (#95), if given
+    circuits::Union{Nothing, RaceCircuits}   # circuit covariates (#81), if given
+    cars::Union{Nothing, CarWalks}           # chassis and engine walks (#95), if given
 end
 LossCovariates(g::GapData, spec) =
-    LossCovariates(g; circuits = get(spec, :surf, false) ? wrc_surface_circuits(g) :
-                                 get(spec, :circ, false) || get(spec, :track, false) ? circuit_table() : nothing,
-                   cars = get(spec, :walk, false) ? car_table() : nothing, durc = get(spec, :durc, false),
-                   duration = get(spec, :km, false) ? wrc_stage_km(g) : nothing)
+    LossCovariates(
+    g; circuits = get(spec, :surf, false) ? wrc_surface_circuits(g) :
+        get(spec, :circ, false) || get(spec, :track, false) ? circuit_table() : nothing,
+    cars = get(spec, :walk, false) ? car_table() : nothing, durc = get(spec, :durc, false),
+    duration = get(spec, :km, false) ? wrc_stage_km(g) : nothing
+)
 # `duration`: a per-race length to use in place of the winner's time (WRC stage km, `km`, #82)
 function LossCovariates(g::GapData; circuits = nothing, cars = nothing, durc::Bool = false, duration = nothing)
     ld = log.(duration === nothing ? g.race_minutes : duration)
@@ -759,12 +837,14 @@ function LossCovariates(g::GapData; circuits = nothing, cars = nothing, durc::Bo
     regime = [searchsortedlast(REGIME_STARTS, s) for s in g.race_season]
     s0 = minimum(g.race_season)
     data_seasons = sort(unique(g.race_season))         # GapData.mach_season indexes these
-    return LossCovariates(lds, decades .- d0 .+ 1, maximum(decades) - d0 + 1,
-                          regime, length(REGIME_STARTS),
-                          g.race_season .- s0 .+ 1, maximum(g.race_season) - s0 + 1,
-                          data_seasons[g.mach_season] .- s0 .+ 1,
-                          circuits === nothing ? nothing : RaceCircuits(g, circuits),
-                          cars === nothing ? nothing : CarWalks(g, cars))
+    return LossCovariates(
+        lds, decades .- d0 .+ 1, maximum(decades) - d0 + 1,
+        regime, length(REGIME_STARTS),
+        g.race_season .- s0 .+ 1, maximum(g.race_season) - s0 + 1,
+        data_seasons[g.mach_season] .- s0 .+ 1,
+        circuits === nothing ? nothing : RaceCircuits(g, circuits),
+        cars === nothing ? nothing : CarWalks(g, cars)
+    )
 end
 
 const ERA_TERMS = (:none, :decade, :regime, :rw)
@@ -775,7 +855,7 @@ const ERA_TERMS = (:none, :decade, :regime, :rw)
 # (centred car effects: ~13 ms and ~65k allocations less per gradient).
 # A subtype of AbstractMvNormal so the samplers' transforms treat it as
 # unconstrained (Bijectors maps that type to the identity).
-struct IndepNormal{T<:AbstractVector{<:Real}} <: Turing.Distributions.AbstractMvNormal
+struct IndepNormal{T <: AbstractVector{<:Real}} <: Turing.Distributions.AbstractMvNormal
     s::T
 end
 Base.length(d::IndepNormal) = length(d.s)
@@ -802,7 +882,7 @@ Turing.Distributions.var(d::StdNormalVec) = ones(d.n)
 
 # Independent N(μ, s) with scalar μ and s (#102), as `filldist(Normal(μ, s), n)`
 # (the race intercepts), vectorised for the same reason.
-struct IsoNormalVec{T<:Real,S<:Real} <: Turing.Distributions.AbstractMvNormal
+struct IsoNormalVec{T <: Real, S <: Real} <: Turing.Distributions.AbstractMvNormal
     μ::T
     s::S
     n::Int
@@ -821,7 +901,7 @@ Turing.Distributions.var(d::IsoNormalVec) = fill(d.s^2, d.n)
 # (a scale per lap type, on 18,000 laps) put every row's likelihood on the tape as scalars and
 # missed the fused rules (the joint model's gradient took 2.5 s, not ~0.2). Linked by a broadcast
 # log, so the value is one tracked array.
-struct HalfNormalVec{S<:Real} <: Turing.Distributions.ContinuousMultivariateDistribution
+struct HalfNormalVec{S <: Real} <: Turing.Distributions.ContinuousMultivariateDistribution
     s::S
     n::Int
 end
@@ -1038,7 +1118,9 @@ end
 # operation on every gradient call.
 function driver_offsets(cr::CareerRows, fage::AbstractVector, slope::AbstractVector)
     out = zeros(promote_type(eltype(fage), eltype(slope)), length(cr.bin))
-    for i in eachindex(out); out[i] = fage[cr.bin[i]] * cr.known[i] + slope[cr.comp[i]] * cr.agec[i]; end
+    for i in eachindex(out)
+        out[i] = fage[cr.bin[i]] * cr.known[i] + slope[cr.comp[i]] * cr.agec[i]
+    end
     return out
 end
 function ChainRulesCore.rrule(::typeof(driver_offsets), cr::CareerRows, fage::AbstractVector, slope::AbstractVector)
@@ -1138,7 +1220,9 @@ function _car_row_offsets(cx, rows::NamedTuple, κs)
     for k in axes(x, 2), i in eachindex(mach)
         out[i] += cx[(k - 1) * nm + mach[i]] * x[i, k]
     end
-    for i in eachindex(out); out[i] /= κs[season[i]]; end
+    for i in eachindex(out)
+        out[i] /= κs[season[i]]
+    end
     return out
 end
 function ChainRulesCore.rrule(::typeof(_car_row_offsets), cx, rows::NamedTuple, κs)
@@ -1150,7 +1234,9 @@ function ChainRulesCore.rrule(::typeof(_car_row_offsets), cx, rows::NamedTuple, 
         ∂cx, ∂κ = zeros(length(cx)), zeros(length(κs))
         for i in eachindex(mach)
             w = ȳ[i] / κs[season[i]]
-            for k in axes(x, 2); ∂cx[(k - 1) * nm + mach[i]] += w * x[i, k]; end
+            for k in axes(x, 2)
+                ∂cx[(k - 1) * nm + mach[i]] += w * x[i, k]
+            end
             ∂κ[season[i]] -= w * out[i]
         end
         return NoTangent(), ∂cx, NoTangent(), ∂κ
@@ -1216,11 +1302,13 @@ dev_param_names(dev::Bool) = dev ? (:τ_dev, :u_dev) : ()
 circ_param_names(circ::Bool) = circ ? (:τ_cx, :u_cx) : ()
 
 "Names of the chassis and engine walk parameters (#95), if the model has them."
-function walk_param_names(walk::Bool, walk1::Bool = false, wlev::Bool = false, wst::Bool = false, wstc::Bool = false,
-                          wstl::Bool = false, wlevn::Bool = false)
+function walk_param_names(
+        walk::Bool, walk1::Bool = false, wlev::Bool = false, wst::Bool = false, wstc::Bool = false,
+        wstl::Bool = false, wlevn::Bool = false
+    )
     walk || return ()
     zc, ze = wst ? (:xs_ch, :xs_en) : wstc ? (:xs_ch, :z_en) : wstl ? (:xs_ch, :zl_en) :
-             wlev ? (:zl_ch, :zl_en) : wlevn ? (:zl_ch, :zn_en) : (:z_ch, :z_en)
+        wlev ? (:zl_ch, :zl_en) : wlevn ? (:zl_ch, :zn_en) : (:z_ch, :z_en)
     return (:τ_ch, :σ0_ch, zc, :τ_en, :σ0_en, ze, :δ_own, (walk1 ? (:δ_reg,) : (:δ_reg_ch, :δ_reg_en))...)
 end
 
@@ -1307,10 +1395,12 @@ the likelihood, and car-effect spread through the car prior, with centred car
 effects `b_mach ~ N(0, σ_mach·κ_season)` (see `paceloss_loglik_cc`). Driver
 effects are then comparable across eras.
 """
-@model function paceloss_effects(g::GapData, season_counts::Vector{Int}, cov::LossCovariates,
-                                 loss_duration::Bool, era::Symbol, pace_scale::Bool, age_basis,
-                                 big_loss::Bool, career_rows, dev_rows, centred_drivers::Bool, driver_ν,
-                                 race_hier::Bool, race_mean::Bool, ps, circ_rows, track::Bool, ext)
+@model function paceloss_effects(
+        g::GapData, season_counts::Vector{Int}, cov::LossCovariates,
+        loss_duration::Bool, era::Symbol, pace_scale::Bool, age_basis,
+        big_loss::Bool, career_rows, dev_rows, centred_drivers::Bool, driver_ν,
+        race_hier::Bool, race_mean::Bool, ps, circ_rows, track::Bool, ext
+    )
     # priors on %-of-winner quantities are in units of the dataset's gap scale ps.s
     # (#30; see PriorScale); unitless ones (probabilities, log/logit steps) are not
     # `ext.drivers`: driver effects given from outside (the joint race + lap model, #128), in % of
@@ -1437,16 +1527,20 @@ effects are then comparable across eras.
             τ_dev ~ truncated(Normal(0, ps.s); lower = 0)
             u_dev ~ StdNormalVec(length(g.machines))
             # the car part is not scaled by κ, but hdrv is: pass the car offset as offset/κ
-            hcar = car_row_offsets(dev_trends(τ_dev, u_dev, g, season_counts), dev_rows.mach,
-                                   reshape(dev_rows.posc, :, 1), κs, row_season)
+            hcar = car_row_offsets(
+                dev_trends(τ_dev, u_dev, g, season_counts), dev_rows.mach,
+                reshape(dev_rows.posc, :, 1), κs, row_season
+            )
             hdrv = hdrv === nothing ? hcar : hdrv .+ hcar
         end
         if circ_rows !== nothing    # car-season circuit slopes (#81), a car part like dev: offset/κ
             nk = size(circ_rows.xc, 2)
             τ_cx ~ filldist(truncated(Normal(0, 0.5ps.s); lower = 0), nk)
             u_cx ~ StdNormalVec(length(g.machines) * nk)
-            hcx = car_row_offsets(circuit_slopes(τ_cx, u_cx, g, season_counts), circ_rows.mach, circ_rows.xc, κs,
-                                  row_season)
+            hcx = car_row_offsets(
+                circuit_slopes(τ_cx, u_cx, g, season_counts), circ_rows.mach, circ_rows.xc, κs,
+                row_season
+            )
             hdrv = hdrv === nothing ? hcx : hdrv .+ hcx
         end
         if get(ext, :dsurf, nothing) !== nothing     # drivers' surface slopes (#82), scaled by κ like the drivers
@@ -1495,11 +1589,11 @@ effects are then comparable across eras.
             end
             δ_own ~ truncated(Normal(0, 1); lower = 0)            # larger steps: ownership, regulations
             θw = ext.wst ? (; τ_ch, σ0_ch, xs_ch, τ_en, σ0_en, xs_en, δ_own) :
-                 ext.wstc ? (; τ_ch, σ0_ch, xs_ch, τ_en, σ0_en, z_en, δ_own) :
-                 ext.wstl ? (; τ_ch, σ0_ch, xs_ch, τ_en, σ0_en, zl_en, δ_own) :
-                 ext.wlev ? (; τ_ch, σ0_ch, zl_ch, τ_en, σ0_en, zl_en, δ_own) :
-                 ext.wlevn ? (; τ_ch, σ0_ch, zl_ch, τ_en, σ0_en, zn_en, δ_own) :
-                            (; τ_ch, σ0_ch, z_ch, τ_en, σ0_en, z_en, δ_own)
+                ext.wstc ? (; τ_ch, σ0_ch, xs_ch, τ_en, σ0_en, z_en, δ_own) :
+                ext.wstl ? (; τ_ch, σ0_ch, xs_ch, τ_en, σ0_en, zl_en, δ_own) :
+                ext.wlev ? (; τ_ch, σ0_ch, zl_ch, τ_en, σ0_en, zl_en, δ_own) :
+                ext.wlevn ? (; τ_ch, σ0_ch, zl_ch, τ_en, σ0_en, zn_en, δ_own) :
+                (; τ_ch, σ0_ch, z_ch, τ_en, σ0_en, z_en, δ_own)
             if ext.walk1            # one for chassis and engine rules (#97)
                 δ_reg ~ truncated(Normal(0, 1); lower = 0)
                 θw = (; θw..., δ_reg)
@@ -1545,34 +1639,44 @@ effects are then comparable across eras.
         end
         # each call matches a ReverseDiff binding of the fused rule (see paceloss_loglik_cc)
         if ρd !== nothing
-            @addlogprob! paceloss_loglik_cc(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κs[cov.season], hdrv,
-                                            logistic(a_ρ), exp(a_λ + δ_λ2), πd, ρd, g, season_counts)
+            @addlogprob! paceloss_loglik_cc(
+                γ, z_comp, σ_comp, b_mach, σ, πr, λr, κs[cov.season], hdrv,
+                logistic(a_ρ), exp(a_λ + δ_λ2), πd, ρd, g, season_counts
+            )
         elseif big_loss && πd !== nothing
-            @addlogprob! paceloss_loglik_cc(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κs[cov.season], hdrv,
-                                            logistic(a_ρ), exp(a_λ + δ_λ2), πd, g, season_counts)
+            @addlogprob! paceloss_loglik_cc(
+                γ, z_comp, σ_comp, b_mach, σ, πr, λr, κs[cov.season], hdrv,
+                logistic(a_ρ), exp(a_λ + δ_λ2), πd, g, season_counts
+            )
         elseif big_loss
-            @addlogprob! paceloss_loglik_cc(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κs[cov.season], hdrv,
-                                            logistic(a_ρ), exp(a_λ + δ_λ2), g, season_counts)
+            @addlogprob! paceloss_loglik_cc(
+                γ, z_comp, σ_comp, b_mach, σ, πr, λr, κs[cov.season], hdrv,
+                logistic(a_ρ), exp(a_λ + δ_λ2), g, season_counts
+            )
         else
-            @addlogprob! paceloss_loglik_cc(γ, z_comp, σ_comp, b_mach, σ, πr, λr, κs[cov.season], hdrv, g,
-                                            season_counts)
+            @addlogprob! paceloss_loglik_cc(
+                γ, z_comp, σ_comp, b_mach, σ, πr, λr, κs[cov.season], hdrv, g,
+                season_counts
+            )
         end
     else
         @addlogprob! paceloss_loglik(γ, z_comp, σ_comp, z_mach, σ_mach, σ, πr, λr, nothing, g, season_counts)
     end
 end
 
-function paceloss_effects(g::GapData; loss_duration::Bool = false, era::Symbol = :none,
-                          pace_scale::Bool = false, age::Bool = false, big_loss::Bool = false,
-                          slopes::Bool = false, dev::Bool = false, centred_drivers::Bool = false,
-                          driver_ν = nothing, race_hier::Bool = false, race_mean::Bool = !race_hier,
-                          circ::Bool = false, track::Bool = false, walk::Bool = false, walk1::Bool = false,
-                          works::Bool = false, dinc::Bool = false, ncres::Bool = false, wlev::Bool = false,
-                          kc::Bool = false, kst::Bool = false, wst::Bool = false, wstc::Bool = false, wstl::Bool = false,
-                          wlevn::Bool = false, rgam::Bool = false, surf::Bool = false, road::Bool = false, km::Bool = false,
-                          roadw::Bool = false, jdrv::Bool = false,
-                          circuits = (circ || track) && !surf ? circuit_table() : nothing,
-                          cars = walk ? car_table() : nothing, prior_scale = PriorScale(g), durc::Bool = false, drivers = nothing)
+function paceloss_effects(
+        g::GapData; loss_duration::Bool = false, era::Symbol = :none,
+        pace_scale::Bool = false, age::Bool = false, big_loss::Bool = false,
+        slopes::Bool = false, dev::Bool = false, centred_drivers::Bool = false,
+        driver_ν = nothing, race_hier::Bool = false, race_mean::Bool = !race_hier,
+        circ::Bool = false, track::Bool = false, walk::Bool = false, walk1::Bool = false,
+        works::Bool = false, dinc::Bool = false, ncres::Bool = false, wlev::Bool = false,
+        kc::Bool = false, kst::Bool = false, wst::Bool = false, wstc::Bool = false, wstl::Bool = false,
+        wlevn::Bool = false, rgam::Bool = false, surf::Bool = false, road::Bool = false, km::Bool = false,
+        roadw::Bool = false, jdrv::Bool = false,
+        circuits = (circ || track) && !surf ? circuit_table() : nothing,
+        cars = walk ? car_table() : nothing, prior_scale = PriorScale(g), durc::Bool = false, drivers = nothing
+    )
     era in ERA_TERMS || throw(ArgumentError("era must be one of $ERA_TERMS"))
     # WRC (#82): surfaces read through the circuit terms (car-season slopes, track terms on π and λ)
     if surf
@@ -1590,8 +1694,10 @@ function paceloss_effects(g::GapData; loss_duration::Bool = false, era::Symbol =
     (circ || track) && circuits === nothing && throw(ArgumentError("circ and track need a circuit table (circuits)"))
     walk && cars === nothing && throw(ArgumentError("walk needs the car tables (cars)"))
     durc && !loss_duration && throw(ArgumentError("durc centres the duration term: it needs loss_duration"))
-    cov = LossCovariates(g; circuits = circ || track ? circuits : nothing, cars = walk ? cars : nothing, durc,
-                         duration = km ? wrc_stage_km(g) : nothing)
+    cov = LossCovariates(
+        g; circuits = circ || track ? circuits : nothing, cars = walk ? cars : nothing, durc,
+        duration = km ? wrc_stage_km(g) : nothing
+    )
     (era === :rw || pace_scale) && cov.n_seasons < 2 &&
         throw(ArgumentError("random walks over seasons need at least 2 seasons"))
     age && !pace_scale && throw(ArgumentError("the age curve is implemented for pace-scale models (pace_scale = true)"))
@@ -1609,15 +1715,19 @@ function paceloss_effects(g::GapData; loss_duration::Bool = false, era::Symbol =
     slopes && isempty(g.age_years) &&
         throw(ArgumentError("career slopes need driver ages: the results have no `event_date` or `competitor_birth`"))
     career_rows = (age || slopes) ? (; rows = CareerRows(g), slopes) : nothing
-    return paceloss_effects(g, season_counts(g), cov, loss_duration, era, pace_scale,
-                            age ? AgeCurveBasis(g) : nothing, big_loss, career_rows, dev ? DevRows(g) : nothing,
-                            centred_drivers, driver_ν === nothing ? nothing : Float64(driver_ν), race_hier, race_mean, prior_scale,
-                            circ ? CircuitRows(g, cov.circuits) : nothing, track,
-                            (; walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn, drivers,
-                             rally = rgam ? wrc_stage_rallies(g) : nothing,
-                             dsurf = surf ? DriverSurfRows(g, cov.circuits) : nothing,
-                             road = road ? RoadRows(g, cov.circuits) : nothing,
-                             roadw = roadw ? RoadBinRows(g, cov.circuits) : nothing, jdrv))
+    return paceloss_effects(
+        g, season_counts(g), cov, loss_duration, era, pace_scale,
+        age ? AgeCurveBasis(g) : nothing, big_loss, career_rows, dev ? DevRows(g) : nothing,
+        centred_drivers, driver_ν === nothing ? nothing : Float64(driver_ν), race_hier, race_mean, prior_scale,
+        circ ? CircuitRows(g, cov.circuits) : nothing, track,
+        (;
+            walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn, drivers,
+            rally = rgam ? wrc_stage_rallies(g) : nothing,
+            dsurf = surf ? DriverSurfRows(g, cov.circuits) : nothing,
+            road = road ? RoadRows(g, cov.circuits) : nothing,
+            roadw = roadw ? RoadBinRows(g, cov.circuits) : nothing, jdrv,
+        )
+    )
 end
 
 """
@@ -1628,37 +1738,49 @@ compares chains started apart: scales at 0.3–0.7 of the data's gap scale, race
 each race's mean gap, effects small. `fit_paceloss` starts from these; the joint model (#128)
 uses them for its race part.
 """
-function paceloss_init_values(g::GapData, model; rng = Random.default_rng(), loss_duration::Bool = false, era::Symbol = :none,
-                              pace_scale::Bool = false, age::Bool = false, big_loss::Bool = false, slopes::Bool = false,
-                              dev::Bool = false, centred_drivers::Bool = false, race_hier::Bool = false, race_mean::Bool = !race_hier,
-                              circ::Bool = false, track::Bool = false, walk::Bool = false, walk1::Bool = false, works::Bool = false,
-                              dinc::Bool = false, ncres::Bool = false, wlev::Bool = false, kc::Bool = false, kst::Bool = false,
-                              wst::Bool = false, wstc::Bool = false, wstl::Bool = false, wlevn::Bool = false,
-                              rgam::Bool = false, surf::Bool = false, road::Bool = false, roadw::Bool = false,
-                              jdrv::Bool = false)
+function paceloss_init_values(
+        g::GapData, model; rng = Random.default_rng(), loss_duration::Bool = false, era::Symbol = :none,
+        pace_scale::Bool = false, age::Bool = false, big_loss::Bool = false, slopes::Bool = false,
+        dev::Bool = false, centred_drivers::Bool = false, race_hier::Bool = false, race_mean::Bool = !race_hier,
+        circ::Bool = false, track::Bool = false, walk::Bool = false, walk1::Bool = false, works::Bool = false,
+        dinc::Bool = false, ncres::Bool = false, wlev::Bool = false, kc::Bool = false, kst::Bool = false,
+        wst::Bool = false, wstc::Bool = false, wstl::Bool = false, wlevn::Bool = false,
+        rgam::Bool = false, surf::Bool = false, road::Bool = false, roadw::Bool = false,
+        jdrv::Bool = false
+    )
     cov = model.args.cov
-    race_gap = [let ys = g.y[g.t_race .== r]; isempty(ys) ? 0.0 : mean(ys) end
-                 for r in eachindex(g.races)]
+    race_gap = [
+        let ys = g.y[g.t_race .== r]
+            isempty(ys) ? 0.0 : mean(ys)
+        end
+            for r in eachindex(g.races)
+    ]
     ps = model.args.ps
     scale() = (0.3 + 0.4 * rand(rng)) * ps.s          # start scales at the dataset's gap scale (#30)
-    p = (; σ_comp = scale(), σ_mach = scale(), σ = scale(),
-         z_comp = 0.1 .* randn(rng, length(g.competitors)),
-         z_mach = 0.1 .* randn(rng, length(g.machines)),
-         γ = race_gap .+ 0.1 .* randn(rng, length(race_gap)),
-         a_π = -1.5 + 0.1 * randn(rng), a_λ = log(2ps.s) + 0.1 * randn(rng))
+    p = (;
+        σ_comp = scale(), σ_mach = scale(), σ = scale(),
+        z_comp = 0.1 .* randn(rng, length(g.competitors)),
+        z_mach = 0.1 .* randn(rng, length(g.machines)),
+        γ = race_gap .+ 0.1 .* randn(rng, length(race_gap)),
+        a_π = -1.5 + 0.1 * randn(rng), a_λ = log(2ps.s) + 0.1 * randn(rng),
+    )
     loss_duration && (p = (; p..., β_dur_π = 0.1 * randn(rng), β_dur_λ = 0.1 * randn(rng)))
     if era === :decade || era === :regime
         k = era === :decade ? cov.n_decades : cov.n_regimes
-        p = (; p..., τ_π_era = 0.1 + 0.1 * rand(rng), τ_λ_era = 0.1 + 0.1 * rand(rng),
-             z_π_era = 0.1 .* randn(rng, k), z_λ_era = 0.1 .* randn(rng, k))
+        p = (;
+            p..., τ_π_era = 0.1 + 0.1 * rand(rng), τ_λ_era = 0.1 + 0.1 * rand(rng),
+            z_π_era = 0.1 .* randn(rng, k), z_λ_era = 0.1 .* randn(rng, k),
+        )
     elseif era === :rw
-        p = (; p..., τ_π_rw = 0.05 + 0.05 * rand(rng), τ_λ_rw = 0.05 + 0.05 * rand(rng),
-             e_π_rw = 0.1 .* randn(rng, cov.n_seasons - 1), e_λ_rw = 0.1 .* randn(rng, cov.n_seasons - 1))
+        p = (;
+            p..., τ_π_rw = 0.05 + 0.05 * rand(rng), τ_λ_rw = 0.05 + 0.05 * rand(rng),
+            e_π_rw = 0.1 .* randn(rng, cov.n_seasons - 1), e_λ_rw = 0.1 .* randn(rng, cov.n_seasons - 1),
+        )
     end
     if pace_scale      # centred car effects replace z_mach
         ns = cov.n_seasons
         kstart = kst ? (; l_κ = 0.01 .* randn(rng, ns)) : kc ? (; s_κ = 0.01 .* randn(rng, ns - 1)) :
-                 (; e_κ = 0.1 .* randn(rng, ns - 1))
+            (; e_κ = 0.1 .* randn(rng, ns - 1))
         cstart = ncres ? (; z_res = 0.1 .* randn(rng, length(g.machines))) : (; b_mach = 0.1 .* randn(rng, length(g.machines)))
         p = (; (k => v for (k, v) in pairs(p) if k !== :z_mach)..., τ_κ = 0.05 + 0.05 * rand(rng), kstart..., cstart...)
     end
@@ -1677,20 +1799,26 @@ function paceloss_init_values(g::GapData, model; rng = Random.default_rng(), los
     if walk
         cw = cov.cars
         zc, ze = wst ? (:xs_ch, :xs_en) : wstc ? (:xs_ch, :z_en) : wstl ? (:xs_ch, :zl_en) :
-                 wlev ? (:zl_ch, :zl_en) : wlevn ? (:zl_ch, :zn_en) : (:z_ch, :z_en)
-        p = (; p..., τ_ch = 0.05 + 0.05 * rand(rng), σ0_ch = scale(), zc => 0.1 .* randn(rng, length(cw.chassis.prev)),
-             τ_en = 0.05 + 0.05 * rand(rng), σ0_en = scale(), ze => 0.1 .* randn(rng, length(cw.engine.prev)),
-             δ_own = 0.1 + 0.1 * rand(rng),
-             (walk1 ? (; δ_reg = 0.1 + 0.1 * rand(rng)) :
-              (; δ_reg_ch = 0.1 + 0.1 * rand(rng), δ_reg_en = 0.1 + 0.1 * rand(rng)))...)
+            wlev ? (:zl_ch, :zl_en) : wlevn ? (:zl_ch, :zn_en) : (:z_ch, :z_en)
+        p = (;
+            p..., τ_ch = 0.05 + 0.05 * rand(rng), σ0_ch = scale(), zc => 0.1 .* randn(rng, length(cw.chassis.prev)),
+            τ_en = 0.05 + 0.05 * rand(rng), σ0_en = scale(), ze => 0.1 .* randn(rng, length(cw.engine.prev)),
+            δ_own = 0.1 + 0.1 * rand(rng),
+            (
+                walk1 ? (; δ_reg = 0.1 + 0.1 * rand(rng)) :
+                    (; δ_reg_ch = 0.1 + 0.1 * rand(rng), δ_reg_en = 0.1 + 0.1 * rand(rng))
+            )...,
+        )
         works && (p = (; p..., β_works = 0.1 * randn(rng)))
     end
     dinc && (p = (; p..., τ_dinc = 0.05 + 0.05 * rand(rng), u_dinc = 0.1 .* randn(rng, length(g.competitors))))
     if rgam             # stages nested in rallies (#82): each rally's level at its stages' mean gap
         rix, nr = model.args.ext.rally
         lev = [mean(race_gap[rix .== k]) for k in 1:nr]
-        p = (; p..., μ_γ = mean(lev) + 0.1 * randn(rng), τ_r = max(std(lev), 0.1) * (0.9 + 0.2 * rand(rng)),
-             τ_γ = max(std(race_gap .- lev[rix]), 0.1) * (0.9 + 0.2 * rand(rng)), μ_r = lev .+ 0.1 .* randn(rng, nr))
+        p = (;
+            p..., μ_γ = mean(lev) + 0.1 * randn(rng), τ_r = max(std(lev), 0.1) * (0.9 + 0.2 * rand(rng)),
+            τ_γ = max(std(race_gap .- lev[rix]), 0.1) * (0.9 + 0.2 * rand(rng)), μ_r = lev .+ 0.1 .* randn(rng, nr),
+        )
     end
     if surf             # drivers' surface slopes (#82)
         nkd = size(model.args.ext.dsurf.xd, 2)
@@ -1698,12 +1826,20 @@ function paceloss_init_values(g::GapData, model; rng = Random.default_rng(), los
     end
     road && (p = (; p..., β_road = 0.1 .* randn(rng, 3)))
     roadw && (p = (; p..., τ_road = 0.05 + 0.05 * rand(rng), e_road = 0.1 .* randn(rng, size(model.args.ext.roadw.L, 2))))
-    jdrv && (p = (; p..., τ_o = 0.05 + 0.05 * rand(rng), τ_b = 0.05 + 0.05 * rand(rng), c_ao = 0.0, c_ab = 0.0,
-                  c_ob = 0.0, u_o = 0.1 .* randn(rng, length(g.competitors)), u_b = 0.1 .* randn(rng, length(g.competitors))))
+    jdrv && (
+        p = (;
+            p..., τ_o = 0.05 + 0.05 * rand(rng), τ_b = 0.05 + 0.05 * rand(rng), c_ao = 0.0, c_ab = 0.0,
+            c_ob = 0.0, u_o = 0.1 .* randn(rng, length(g.competitors)), u_b = 0.1 .* randn(rng, length(g.competitors)),
+        )
+    )
     race_hier && (p = (; p..., μ_γ = mean(race_gap) + 0.1 * randn(rng), τ_γ = std(race_gap) * (0.9 + 0.2 * rand(rng))))
     race_mean && (p = (; p..., μ_γ = mean(race_gap) + 0.1 * randn(rng)))
-    centred_drivers && (p = (; (k => v for (k, v) in pairs(p) if k !== :z_comp)...,
-                             a_comp = 0.05 .* randn(rng, length(g.competitors))))
+    centred_drivers && (
+        p = (;
+            (k => v for (k, v) in pairs(p) if k !== :z_comp)...,
+            a_comp = 0.05 .* randn(rng, length(g.competitors)),
+        )
+    )
     return p
 end
 
@@ -1716,34 +1852,46 @@ zero (jittered per chain). Sampler, progress and ensemble options as in `fit_gap
 With `checkpoint` (a path prefix), one chain is sampled in saved, resumable
 blocks (see `run_nuts_checkpointed`; `seed` sets its RNGs).
 """
-function fit_paceloss(g::GapData; loss_duration::Bool = false, era::Symbol = :none,
-                      pace_scale::Bool = false, age::Bool = false, big_loss::Bool = false,
-                      slopes::Bool = false, dev::Bool = false, centred_drivers::Bool = false, driver_ν = nothing,
-                      race_hier::Bool = false, race_mean::Bool = !race_hier, circ::Bool = false, track::Bool = false,
-                      walk::Bool = false, walk1::Bool = false, works::Bool = false, dinc::Bool = false, ncres::Bool = false,
-                      wlev::Bool = false, kc::Bool = false, kst::Bool = false, wst::Bool = false, wstc::Bool = false, wstl::Bool = false,
-                      wlevn::Bool = false, durc::Bool = false, rgam::Bool = false, surf::Bool = false, road::Bool = false,
-                      roadw::Bool = false, jdrv::Bool = false,
-                      km::Bool = false, init_override::NamedTuple = (;),
-                      circuits = (circ || track) && !surf ? circuit_table() : nothing,
-                      cars = walk ? car_table() : nothing, n_samples::Int = 1000, n_chains::Int = 1, ensemble = MCMCSerial(),
-                      sampler = gap_sampler(), rng = Random.default_rng(), progress::Bool = true,
-                      progress_log::Union{Nothing,IO} = nothing, log_every::Int = 100,
-                      checkpoint::Union{Nothing,AbstractString} = nothing, seed::Int = 1, kwargs...)
+function fit_paceloss(
+        g::GapData; loss_duration::Bool = false, era::Symbol = :none,
+        pace_scale::Bool = false, age::Bool = false, big_loss::Bool = false,
+        slopes::Bool = false, dev::Bool = false, centred_drivers::Bool = false, driver_ν = nothing,
+        race_hier::Bool = false, race_mean::Bool = !race_hier, circ::Bool = false, track::Bool = false,
+        walk::Bool = false, walk1::Bool = false, works::Bool = false, dinc::Bool = false, ncres::Bool = false,
+        wlev::Bool = false, kc::Bool = false, kst::Bool = false, wst::Bool = false, wstc::Bool = false, wstl::Bool = false,
+        wlevn::Bool = false, durc::Bool = false, rgam::Bool = false, surf::Bool = false, road::Bool = false,
+        roadw::Bool = false, jdrv::Bool = false,
+        km::Bool = false, init_override::NamedTuple = (;),
+        circuits = (circ || track) && !surf ? circuit_table() : nothing,
+        cars = walk ? car_table() : nothing, n_samples::Int = 1000, n_chains::Int = 1, ensemble = MCMCSerial(),
+        sampler = gap_sampler(), rng = Random.default_rng(), progress::Bool = true,
+        progress_log::Union{Nothing, IO} = nothing, log_every::Int = 100,
+        checkpoint::Union{Nothing, AbstractString} = nothing, seed::Int = 1, kwargs...
+    )
     adtype = hasproperty(sampler, :adtype) ? sampler.adtype : nothing
     adtype isa AutoReverseDiff && adtype.compile &&
         throw(ArgumentError("paceloss_effects needs uncompiled ReverseDiff (see gap_sampler)"))
     checkpoint === nothing || n_chains == 1 || throw(ArgumentError("checkpointed fits run one chain per call"))
-    model = paceloss_effects(g; loss_duration, era, pace_scale, age, big_loss, slopes, dev, centred_drivers, driver_ν,
-                             race_hier, race_mean, circ, track, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn, circuits, cars, durc,
-                             rgam, surf, road, km, roadw, jdrv)
-    init() = InitFromParams(merge(paceloss_init_values(g, model; rng, loss_duration, era, pace_scale, age, big_loss, slopes, dev, centred_drivers,
-                                                 race_hier = race_hier && !rgam, race_mean = race_mean && !rgam, circ = circ || surf,
-                                                 track = track || surf, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn,
-                                                 rgam, surf, road, roadw, jdrv), init_override))   # starting values given (#82)
+    model = paceloss_effects(
+        g; loss_duration, era, pace_scale, age, big_loss, slopes, dev, centred_drivers, driver_ν,
+        race_hier, race_mean, circ, track, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn, circuits, cars, durc,
+        rgam, surf, road, km, roadw, jdrv
+    )
+    init() = InitFromParams(
+        merge(
+            paceloss_init_values(
+                g, model; rng, loss_duration, era, pace_scale, age, big_loss, slopes, dev, centred_drivers,
+                race_hier = race_hier && !rgam, race_mean = race_mean && !rgam, circ = circ || surf,
+                track = track || surf, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn,
+                rgam, surf, road, roadw, jdrv
+            ), init_override
+        )
+    )   # starting values given (#82)
     # one chain saved in blocks, resumable (see run_nuts_checkpointed)
     checkpoint === nothing ||
         return run_nuts_checkpointed(model, init(), checkpoint; n_samples, seed, progress_log, log_every, kwargs...)
-    return run_nuts(model, [init() for _ in 1:n_chains]; n_samples, n_chains, ensemble, sampler,
-                    rng, progress, progress_log, log_every, kwargs...)
+    return run_nuts(
+        model, [init() for _ in 1:n_chains]; n_samples, n_chains, ensemble, sampler,
+        rng, progress, progress_log, log_every, kwargs...
+    )
 end

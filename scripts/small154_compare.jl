@@ -11,17 +11,21 @@ using Diomedes, Statistics, Printf, Serialization
 import MCMCDiagnosticTools as MDT
 include("gap_data.jl")
 const MODE = "jolpica1950-1990"
-const DESIGNS = [("base", "pl_dur_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc", ""),
-                 ("durc", "pl_durc_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc", ""),
-                 ("dense", "pl_dur_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc", "_dense")]
+const DESIGNS = [
+    ("base", "pl_dur_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc", ""),
+    ("durc", "pl_durc_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc", ""),
+    ("dense", "pl_dur_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc", "_dense"),
+]
 res, g = gap_data(MODE; io = devnull)
 
 function load(model, sfx)
     tag = "gap_$(MODE)_$(model)$(sfx)_probe"
     chs = []
     for k in 1:4
-        fs = sort(filter(f -> occursin(Regex("^\\Q$(tag)_chain$(k)_block\\E\\d+\\.jls\$"), f), readdir("output")),
-                  by = f -> parse(Int, match(r"_block(\d+)\.jls$", f)[1]))
+        fs = sort(
+            filter(f -> occursin(Regex("^\\Q$(tag)_chain$(k)_block\\E\\d+\\.jls\$"), f), readdir("output")),
+            by = f -> parse(Int, match(r"_block(\d+)\.jls$", f)[1])
+        )
         isempty(fs) && continue
         push!(chs, reduce(vcat, [Diomedes.block_chain(joinpath("output", f)) for f in fs]))
     end
@@ -48,14 +52,20 @@ function dur_coupling(chain, cov, part)
     return β, wd
 end
 
-out = Dict{String,Any}()
+out = Dict{String, Any}()
 for (name, model, sfx) in DESIGNS
-    chain = try load(model, sfx) catch e; println("$name: not available ($e)"); continue end
+    chain = try
+        load(model, sfx)
+    catch e
+        println("$name: not available ($e)"); continue
+    end
     cov = LossCovariates(g, model_spec(model))
     println("\n================ $name ($(model)$(sfx)): $(size(chain[:σ], 1)) draws × $(size(chain[:σ], 2)) chains")
     steps = Array(chain[:n_steps]); div = count(>(0), Array(chain[:numerical_error]))
-    @printf("leapfrog steps per draw %.0f (per chain %s); divergences %d\n", mean(steps),
-            join([@sprintf("%.0f", mean(steps[:, c])) for c in axes(steps, 2)], " "), div)
+    @printf(
+        "leapfrog steps per draw %.0f (per chain %s); divergences %d\n", mean(steps),
+        join([@sprintf("%.0f", mean(steps[:, c])) for c in axes(steps, 2)], " "), div
+    )
     conv = identified_convergence(chain, g, model; cov)
     for (k, v) in sort(collect(pairs(conv)); by = first)
         @printf("  %-10s R-hat %.3f  ESS %.0f  %s\n", k, v.max_rhat, v.min_ess, get(v, :worst, ""))
@@ -63,16 +73,20 @@ for (name, model, sfx) in DESIGNS
     cols, label = identified_draws(chain, g, model; cov)
     sd = slow_directions(cols[:scalars], [label(:scalars, i) for i in axes(cols[:scalars], 3)]; k = 2, top = 6)
     for (j, d) in enumerate(sd)
-        @printf("scalars slow direction %d: %.0f %% of spread, R-hat %.3f, ESS %.0f, ESS per 1k steps/chain %.2f\n   %s\n",
-                j, 100d.share, d.rhat, d.ess, 1000d.ess / sum(steps) * size(steps, 2),
-                join([@sprintf("%s %+.2f", l, w) for (l, w) in d.loadings], ", "))
+        @printf(
+            "scalars slow direction %d: %.0f %% of spread, R-hat %.3f, ESS %.0f, ESS per 1k steps/chain %.2f\n   %s\n",
+            j, 100d.share, d.rhat, d.ess, 1000d.ess / sum(steps) * size(steps, 2),
+            join([@sprintf("%s %+.2f", l, w) for (l, w) in d.loadings], ", ")
+        )
     end
     split = log.(Array(chain[:σ_mach])) .- log.(Array(chain[:τ_ch]))
     @printf("split log σ_mach − log τ_ch: R-hat %.3f, ESS %.0f\n", st(split)...)
     for part in ("π", "λ")
         β, wd = dur_coupling(chain, cov, part)
-        @printf("β_dur_%s %.3f ± %.3f (R-hat %.3f ESS %.0f); corr with walk's duration slope %.2f\n",
-                part, mean(β), std(β), st(β)..., cor(vec(β), vec(wd)))
+        @printf(
+            "β_dur_%s %.3f ± %.3f (R-hat %.3f ESS %.0f); corr with walk's duration slope %.2f\n",
+            part, mean(β), std(β), st(β)..., cor(vec(β), vec(wd))
+        )
     end
     out[name] = (; chain, cov, model, cols, label)
 end
@@ -91,10 +105,16 @@ if haskey(out, "base")
         end
         A, B = o.cols[:scalars], b.cols[:scalars]
         la = [o.label(:scalars, i) for i in axes(A, 3)]
-        z = [abs(mean(A[:, :, i]) - mean(B[:, :, i])) / sqrt(std(A[:, :, i])^2 / MDT.ess(A[:, :, i:i])[1] +
-                                                         std(B[:, :, i])^2 / MDT.ess(B[:, :, i:i])[1]) for i in axes(A, 3)]
+        z = [
+            abs(mean(A[:, :, i]) - mean(B[:, :, i])) / sqrt(
+                std(A[:, :, i])^2 / MDT.ess(A[:, :, i:i])[1] +
+                    std(B[:, :, i])^2 / MDT.ess(B[:, :, i:i])[1]
+            ) for i in axes(A, 3)
+        ]
         ord = sortperm(z; rev = true)[1:5]
-        println("  scalars, largest |difference| / combined MCSE: ",
-                join([@sprintf("%s %.1f", la[i], z[i]) for i in ord], ", "))
+        println(
+            "  scalars, largest |difference| / combined MCSE: ",
+            join([@sprintf("%s %.1f", la[i], z[i]) for i in ord], ", ")
+        )
     end
 end

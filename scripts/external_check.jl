@@ -33,8 +33,14 @@ for yr in 2021:2025
     end
 end
 
-ranks(x) = (o = sortperm(x); r = similar(x, Float64); for (i, j) in enumerate(o); r[j] = i; end;
-            for v in unique(x); k = findall(==(v), x); r[k] .= mean(r[k]); end; r)
+ranks(x) = (
+    o = sortperm(x); r = similar(x, Float64); for (i, j) in enumerate(o)
+        r[j] = i
+    end;
+    for v in unique(x)
+        k = findall(==(v), x); r[k] .= mean(r[k])
+    end; r
+)
 spearman(a, b) = cor(ranks(a), ranks(b))
 
 function check(lbl, eff)        # eff: machine label "<id>_<season>", mean
@@ -43,21 +49,29 @@ function check(lbl, eff)        # eff: machine label "<id>_<season>", mean
     j = innerjoin(eff, st; on = [:season, :id])
     per = combine(groupby(j, :season), nrow => :cars, [:mean, :position] => spearman => :rho)
     per = per[per.cars .>= 5, :]
-    @printf("\n== %s: %d seasons with ≥ 5 matched cars, median Spearman %.2f (car effect, negative = faster, against position)\n",
-            lbl, nrow(per), median(per.rho))
+    @printf(
+        "\n== %s: %d seasons with ≥ 5 matched cars, median Spearman %.2f (car effect, negative = faster, against position)\n",
+        lbl, nrow(per), median(per.rho)
+    )
     per.decade = 10 .* (per.season .÷ 10)
     for g in groupby(per, :decade)
         @printf("  %ds: %2d seasons, median %.2f, min %.2f (%d)\n", g.decade[1], nrow(g), median(g.rho), minimum(g.rho), g.season[argmin(g.rho)])
     end
     # cars whose effect rank in their season is furthest from their championship position
     j.eff_rank = zeros(nrow(j)); j.pos_rank = zeros(nrow(j))
-    for g in groupby(j, :season); g.eff_rank .= ranks(g.mean); g.pos_rank .= ranks(Float64.(g.position)); end
+    for g in groupby(j, :season)
+        g.eff_rank .= ranks(g.mean); g.pos_rank .= ranks(Float64.(g.position))
+    end
     j.gap = j.pos_rank .- j.eff_rank
     recent = sort(j[j.season .>= 2011, :], :gap)
-    println("  2011 on, faster by the model than the championship says (rank gap ≤ −3): ",
-            join(["$(r.id) $(r.season) (P$(r.position), effect rank $(Int(r.eff_rank)))" for r in eachrow(recent) if r.gap <= -3], ", "))
-    println("  2011 on, slower by the model than the championship says (rank gap ≥ 3): ",
-            join(["$(r.id) $(r.season) (P$(r.position), effect rank $(Int(r.eff_rank)))" for r in eachrow(reverse(recent)) if r.gap >= 3], ", "))
+    println(
+        "  2011 on, faster by the model than the championship says (rank gap ≤ −3): ",
+        join(["$(r.id) $(r.season) (P$(r.position), effect rank $(Int(r.eff_rank)))" for r in eachrow(recent) if r.gap <= -3], ", ")
+    )
+    println(
+        "  2011 on, slower by the model than the championship says (rank gap ≥ 3): ",
+        join(["$(r.id) $(r.season) (P$(r.position), effect rank $(Int(r.eff_rank)))" for r in eachrow(reverse(recent)) if r.gap >= 3], ", ")
+    )
     return per
 end
 rc = CSV.read(race_csv, DataFrame); rename!(rc, :id => :label)
@@ -65,5 +79,7 @@ pr = check("race model", rc)
 lc = CSV.read("output/$(laps_tag)_cars.csv", DataFrame); rename!(lc, :machine => :label)
 pl = check("lap model", lc)
 both = innerjoin(rename(pr, :rho => :race), rename(pl, :rho => :laps); on = :season, makeunique = true)
-@printf("\nseasons in both (%d): median Spearman race %.2f, laps %.2f; lap model closer to the championship in %d\n",
-        nrow(both), median(both.race), median(both.laps), count(both.laps .> both.race))
+@printf(
+    "\nseasons in both (%d): median Spearman race %.2f, laps %.2f; lap model closer to the championship in %d\n",
+    nrow(both), median(both.race), median(both.laps), count(both.laps .> both.race)
+)
