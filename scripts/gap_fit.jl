@@ -57,19 +57,25 @@ model = get(args, 2, "t4")
 action = get(args, 3, "serial")
 tag = "gap_$(mode)_$(model)" * (dense ? "_dense" : "") * (probe ? "_probe" : "")
 chain_path(k) = "output/$(tag)_chain$(k).jls"
-block_files(k) = sort(filter(f -> occursin(Regex("^\\Q$(tag)_chain$(k)_block\\E\\d+\\.jls\$"), f), readdir("output")),
-                      by = f -> parse(Int, match(r"_block(\d+)\.jls$", f)[1]))
-load_chain(k) = (fs = block_files(k); isempty(fs) ? rehash_chain!(deserialize(chain_path(k))) :
-                 reduce(vcat, [Diomedes.block_chain(joinpath("output", f)) for f in fs]))
+block_files(k) = sort(
+    filter(f -> occursin(Regex("^\\Q$(tag)_chain$(k)_block\\E\\d+\\.jls\$"), f), readdir("output")),
+    by = f -> parse(Int, match(r"_block(\d+)\.jls$", f)[1])
+)
+load_chain(k) = (
+    fs = block_files(k); isempty(fs) ? rehash_chain!(deserialize(chain_path(k))) :
+        reduce(vcat, [Diomedes.block_chain(joinpath("output", f)) for f in fs])
+)
 spec = model_spec(model)
 sampler = opt("warmup") === nothing ? NUTS(δ; adtype = Diomedes.gap_sampler().adtype) :
-          NUTS(parse(Int, opt("warmup")), δ; adtype = Diomedes.gap_sampler().adtype)
+    NUTS(parse(Int, opt("warmup")), δ; adtype = Diomedes.gap_sampler().adtype)
 fit(; kw...) = spec.family === :t4 ? fit_gaps(g; sampler, kw...) :
-    fit_paceloss(g; loss_duration = spec.loss_duration, era = spec.era, pace_scale = spec.pace_scale,
-                 age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, dev = spec.dev,
-                 centred_drivers = spec.centred_drivers, driver_ν = spec.driver_ν,
-                 race_hier = spec.race_hier, race_mean = spec.race_mean, circ = spec.circ, track = spec.track, walk = spec.walk, walk1 = spec.walk1, works = spec.works, dinc = spec.dinc, ncres = spec.ncres, wlev = spec.wlev, kc = spec.kc, kst = spec.kst, wst = spec.wst, wstc = spec.wstc, wstl = spec.wstl, wlevn = spec.wlevn, durc = spec.durc,
-                 rgam = spec.rgam, surf = spec.surf, road = spec.road, km = spec.km, roadw = spec.roadw, jdrv = spec.jdrv, sampler, kw...)
+    fit_paceloss(
+        g; loss_duration = spec.loss_duration, era = spec.era, pace_scale = spec.pace_scale,
+        age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, dev = spec.dev,
+        centred_drivers = spec.centred_drivers, driver_ν = spec.driver_ν,
+        race_hier = spec.race_hier, race_mean = spec.race_mean, circ = spec.circ, track = spec.track, walk = spec.walk, walk1 = spec.walk1, works = spec.works, dinc = spec.dinc, ncres = spec.ncres, wlev = spec.wlev, kc = spec.kc, kst = spec.kst, wst = spec.wst, wstc = spec.wstc, wstl = spec.wstl, wlevn = spec.wlevn, durc = spec.durc,
+        rgam = spec.rgam, surf = spec.surf, road = spec.road, km = spec.km, roadw = spec.roadw, jdrv = spec.jdrv, sampler, kw...
+    )
 
 include("gap_data.jl")
 res, g = gap_data(mode)
@@ -83,17 +89,23 @@ if action == "chain"
         opt("step") === nothing && opt("warm") === nothing && !dense || error("step=, warm= and dense need block=")
         @elapsed chain = fit(; rng = Xoshiro(k), progress = false, progress_log = stdout, n_samples)
     else
-        kw = (; checkpoint = "output/$(tag)_chain$(k)", seed = k, block = parse(Int, opt("block")), n_samples, δ,
-              fixed_step = opt("step") === nothing ? nothing : parse(Float64, opt("step")))
+        kw = (;
+            checkpoint = "output/$(tag)_chain$(k)", seed = k, block = parse(Int, opt("block")), n_samples, δ,
+            fixed_step = opt("step") === nothing ? nothing : parse(Float64, opt("step")),
+        )
         if opt("init") !== nothing
             # init=<file>: start near given values (e.g. a published fit's drivers and car-seasons, from
             # scripts/wrc_warm_metric.jl), jittered per chain: effects ± N(0, 0.1²), scales × U(0.9, 1.1) (#82)
             rng0 = Xoshiro(1000 + k)
             iv = deserialize(replace(opt("init"), "{k}" => string(k)))    # "{k}": a file per chain
             scale(n) = startswith(string(n), "σ") || startswith(string(n), "τ")     # positive: multiply, don't shift
-            iv = NamedTuple(n => (v isa AbstractVector && !scale(n) ? v .+ 0.1 .* randn(rng0, length(v)) :
-                                  v .* (0.9 .+ 0.2 .* rand(rng0, size(v)...)))
-                            for (n, v) in pairs(iv))
+            iv = NamedTuple(
+                n => (
+                    v isa AbstractVector && !scale(n) ? v .+ 0.1 .* randn(rng0, length(v)) :
+                        v .* (0.9 .+ 0.2 .* rand(rng0, size(v)...))
+                )
+                    for (n, v) in pairs(iv)
+            )
             println("starting values from $(opt("init")): ", join(keys(iv), ", ")); flush(stdout)
             kw = (; kw..., init_override = iv)
         end
@@ -117,8 +129,10 @@ if action == "chain"
         @elapsed chain = fit(; progress_log = stdout, kw...)
     end
     opt("block") === nothing && serialize(chain_path(k), chain)
-    println("chain $k: $(round(t / 60; digits = 1)) min, mean leapfrog steps per draw ",
-            round(mean(chain[:n_steps]); digits = 1), ", step size ", round(mean(chain[:step_size]); digits = 4))
+    println(
+        "chain $k: $(round(t / 60; digits = 1)) min, mean leapfrog steps per draw ",
+        round(mean(chain[:n_steps]); digits = 1), ", step size ", round(mean(chain[:step_size]); digits = 4)
+    )
     exit()
 elseif action == "combine"
     n = parse(Int, get(args, 4, "4"))
@@ -135,17 +149,21 @@ for k in (spec.family === :t4 ? (:σ_comp, :σ_mach, :σ_y) : (:σ_comp, :σ_mac
     println("$k: $(round(mean(chain[k]); digits = 3)) ± $(round(std(chain[k]); digits = 3))")
 end
 if spec.family === :pl
-    println("baseline incident probability logistic(a_π) ≈ $(round(mean(1 ./ (1 .+ exp.(-vec(chain[:a_π])))); digits = 3)), ",
-            "baseline mean loss exp(a_λ) ≈ $(round(mean(exp.(vec(chain[:a_λ]))); digits = 2))%")
-    for k in (Diomedes.loss_param_names(spec.loss_duration, spec.era, spec.track)[3:end]...,
-              Diomedes.pace_param_names(spec.pace_scale, spec.ncres, spec.kc, spec.kst)..., Diomedes.age_param_names(spec.age)...,
-              Diomedes.big_param_names(spec.big_loss)..., Diomedes.slope_param_names(spec.slopes)..., Diomedes.dev_param_names(spec.dev)...,
-              Diomedes.circ_param_names(spec.circ)..., Diomedes.walk_param_names(spec.walk, spec.walk1, spec.wlev, spec.wst, spec.wstc, spec.wstl)...,
-              Diomedes.works_param_names(spec.works)..., Diomedes.dinc_param_names(spec.dinc)...)
+    println(
+        "baseline incident probability logistic(a_π) ≈ $(round(mean(1 ./ (1 .+ exp.(-vec(chain[:a_π])))); digits = 3)), ",
+        "baseline mean loss exp(a_λ) ≈ $(round(mean(exp.(vec(chain[:a_λ]))); digits = 2))%"
+    )
+    for k in (
+            Diomedes.loss_param_names(spec.loss_duration, spec.era, spec.track)[3:end]...,
+            Diomedes.pace_param_names(spec.pace_scale, spec.ncres, spec.kc, spec.kst)..., Diomedes.age_param_names(spec.age)...,
+            Diomedes.big_param_names(spec.big_loss)..., Diomedes.slope_param_names(spec.slopes)..., Diomedes.dev_param_names(spec.dev)...,
+            Diomedes.circ_param_names(spec.circ)..., Diomedes.walk_param_names(spec.walk, spec.walk1, spec.wlev, spec.wst, spec.wstc, spec.wstl)...,
+            Diomedes.works_param_names(spec.works)..., Diomedes.dinc_param_names(spec.dinc)...,
+        )
         k in (:z_π_era, :z_λ_era, :e_π_rw, :e_λ_rw, :e_κ, :s_κ, :l_κ, :b_mach, :z_res, :e_age, :u_slope, :u_dev, :u_cx, :z_ch, :z_en, :zl_ch, :zl_en, :xs_ch, :xs_en, :u_dinc) && continue
         if k in (:τ_cx, :β_track_π, :β_track_λ)     # one per circuit covariate (#81)
             labels = spec.surf ? ("tarmac", "snow", "winter") :       # WRC surfaces vs gravel (#82)
-                     k === :τ_cx ? ("speed", "rough", "temp") : ("tight", "mixed", "wet")
+                k === :τ_cx ? ("speed", "rough", "temp") : ("tight", "mixed", "wet")
             v = stack(vec(chain[k]))
             for (j, l) in enumerate(labels)
                 println("$k[$l]: $(round(mean(v[j, :]); digits = 3)) ± $(round(std(v[j, :]); digits = 3))")
@@ -170,13 +188,17 @@ if spec.family === :pl
         println("$k: $(round(mean(chain[k]); digits = 3)) ± $(round(std(chain[k]); digits = 3))")
     end
 end
-println("divergences: ", count(identity, chain[:numerical_error]),
-        ", mean tree depth: ", round(mean(chain[:tree_depth]); digits = 2))
+println(
+    "divergences: ", count(identity, chain[:numerical_error]),
+    ", mean tree depth: ", round(mean(chain[:tree_depth]); digits = 2)
+)
 println("convergence (raw sampled coordinates): ", convergence_summary(chain))
 # convergence of what the results use: centred effects, per-race loss/pace, scalars (#25)
 ic = identified_convergence(chain, g, model)
-println("convergence (identified quantities): max R-hat $(round(ic.overall.max_rhat; digits = 3)), ",
-        "min ESS $(round(ic.overall.min_ess; digits = 1))")
+println(
+    "convergence (identified quantities): max R-hat $(round(ic.overall.max_rhat; digits = 3)), ",
+    "min ESS $(round(ic.overall.min_ess; digits = 1))"
+)
 for (k, v) in pairs(ic)
     k === :overall && continue
     println("  ", rpad(k, 8), " max R-hat $(round(v.max_rhat; digits = 3)), min ESS $(round(v.min_ess; digits = 1)) ($(v.worst))")

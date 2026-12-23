@@ -44,8 +44,10 @@ function _row_means(θ, g::GapData, sc, cov = LossCovariates(g); train = nothing
         cc = cc .+ hcx[(nt + 1):end]
     end
     if haskey(θ, :τ_dx)                   # drivers' surface slopes (#82), scaled by κ like the drivers
-        hds = driver_surface_offsets(driver_surface_slopes(θ.τ_dx, θ.u_dx, length(g.competitors)),
-                                     DriverSurfRows(g, cov.circuits))
+        hds = driver_surface_offsets(
+            driver_surface_slopes(θ.τ_dx, θ.u_dx, length(g.competitors)),
+            DriverSurfRows(g, cov.circuits)
+        )
         nt = length(g.t_comp)
         ct = ct .+ κ[g.t_race] .* hds[1:nt]
         cc = cc .+ κ[g.c_race] .* hds[(nt + 1):end]
@@ -75,8 +77,12 @@ function _row_means(θ, g::GapData, sc, cov = LossCovariates(g); train = nothing
     csum, n = zeros(length(θ.γ)), zeros(Int, length(θ.γ))
     nt = length(ct)
     use(i) = train === nothing || train[i]
-    for (i, (c, r)) in enumerate(zip(ct, g.t_race)); use(i) && (csum[r] += c; n[r] += 1); end
-    for (i, (c, r)) in enumerate(zip(cc, g.c_race)); use(nt + i) && (csum[r] += c; n[r] += 1); end
+    for (i, (c, r)) in enumerate(zip(ct, g.t_race))
+        use(i) && (csum[r] += c; n[r] += 1)
+    end
+    for (i, (c, r)) in enumerate(zip(cc, g.c_race))
+        use(nt + i) && (csum[r] += c; n[r] += 1)
+    end
     cbar = csum ./ max.(n, 1)
     return θ.γ[g.t_race] .+ ct .- cbar[g.t_race], θ.γ[g.c_race] .+ cc .- cbar[g.c_race]
 end
@@ -92,15 +98,17 @@ end
 
 "Per-driver logit offsets on the incident probability (#101; with `jdrv`, #190, the routine offsets), centred across drivers, or nothing."
 driver_incident_offsets(θ) = haskey(θ, :τ_o) ? first(_joint_offsets(θ)) :
-                             haskey(θ, :τ_dinc) ? θ.τ_dinc .* (θ.u_dinc .- mean(θ.u_dinc)) : nothing
+    haskey(θ, :τ_dinc) ? θ.τ_dinc .* (θ.u_dinc .- mean(θ.u_dinc)) : nothing
 "Per-driver logit offsets on the big-loss share ρ (`jdrv`, #190), centred across drivers, or nothing."
 driver_big_offsets(θ) = haskey(θ, :τ_b) ? last(_joint_offsets(θ)) : nothing
 _joint_offsets(θ) = driver_joint_offsets(θ.a_comp ./ θ.σ_comp, θ.τ_o, θ.τ_b, θ.c_ao, θ.c_ab, θ.c_ob, θ.u_o, θ.u_b)
 
 "Per-row log-likelihoods of `paceloss_effects` for parameter values `θ` (a NamedTuple)."
-function paceloss_rows(θ, g::GapData; loss_duration::Bool = false, era::Symbol = :none,
-                       sc = season_counts(g), cov = LossCovariates(g),   # pace scale if θ has τ_κ
-                       train = nothing, age_basis = nothing)             # held-out rows: see _row_means
+function paceloss_rows(
+        θ, g::GapData; loss_duration::Bool = false, era::Symbol = :none,
+        sc = season_counts(g), cov = LossCovariates(g),   # pace scale if θ has τ_κ
+        train = nothing, age_basis = nothing
+    )             # held-out rows: see _row_means
     μt, μc = _row_means(θ, g, sc, cov; train, age_basis)
     πr, λr = race_loss(θ, cov, loss_duration, era)
     if haskey(θ, :τ_b)                    # typical pace, routine and incident offsets (#190)
@@ -111,7 +119,7 @@ function paceloss_rows(θ, g::GapData; loss_duration::Bool = false, era::Symbol 
             q, ρq = row_π(πr, r, πd, d), row_ρ(ρ, ρd, d)
             s = routine_shift(q, πr[r], ρq, ρ, λr[r])
             return timed ? pacebig_logpdf(g.y[i] - (μt[i] + s), θ.σ, q, λr[r], ρq, λ2) :
-                           pacebig_loginterval(g.lo[i] - (μc[i] + s), g.hi[i] - (μc[i] + s), θ.σ, q, λr[r], ρq, λ2)
+                pacebig_loginterval(g.lo[i] - (μc[i] + s), g.hi[i] - (μc[i] + s), θ.σ, q, λr[r], ρq, λ2)
         end
         return vcat([jrow(i, true) for i in eachindex(μt)], [jrow(i, false) for i in eachindex(μc)])
     end
@@ -121,13 +129,17 @@ function paceloss_rows(θ, g::GapData; loss_duration::Bool = false, era::Symbol 
         qt(i) = row_π(πr, g.t_race[i], πd, g.t_comp[i])
         qc(i) = row_π(πr, g.c_race[i], πd, g.c_comp[i])
         timed = [pacebig_logpdf(g.y[i] - μt[i], θ.σ, qt(i), λr[g.t_race[i]], ρ, λ2) for i in eachindex(μt)]
-        lapped = [pacebig_loginterval(g.lo[i] - μc[i], g.hi[i] - μc[i], θ.σ, qc(i), λr[g.c_race[i]], ρ, λ2)
-                  for i in eachindex(μc)]
+        lapped = [
+            pacebig_loginterval(g.lo[i] - μc[i], g.hi[i] - μc[i], θ.σ, qc(i), λr[g.c_race[i]], ρ, λ2)
+                for i in eachindex(μc)
+        ]
         return vcat(timed, lapped)
     end
     timed = [paceloss_logpdf(g.y[i] - μt[i], θ.σ, πr[g.t_race[i]], λr[g.t_race[i]]) for i in eachindex(μt)]
-    lapped = [paceloss_loginterval(g.lo[i] - μc[i], g.hi[i] - μc[i], θ.σ, πr[g.c_race[i]], λr[g.c_race[i]])
-              for i in eachindex(μc)]
+    lapped = [
+        paceloss_loginterval(g.lo[i] - μc[i], g.hi[i] - μc[i], θ.σ, πr[g.c_race[i]], λr[g.c_race[i]])
+            for i in eachindex(μc)
+    ]
     return vcat(timed, lapped)
 end
 
@@ -165,18 +177,20 @@ prior (#32). By default the common race level is learned (`race_mean`, #36);
 `_mgam` names that default explicitly and is accepted for older names.
 """
 function model_spec(name::AbstractString)
-    name == "t4" && return (; family = :t4, loss_duration = false, era = :none, pace_scale = false, age = false,
-                            big_loss = false, slopes = false, dev = false, centred_drivers = false,
-                            driver_ν = nothing, race_hier = false, race_mean = false, circ = false, track = false, walk = false,
-                            walk1 = false, works = false, dinc = false, ncres = false, wlev = false,
-                            kc = false, kst = false, wst = false, wstc = false, wstl = false, wlevn = false, durc = false,
-                            rgam = false, surf = false, road = false, km = false, roadw = false, jdrv = false)
+    name == "t4" && return (;
+        family = :t4, loss_duration = false, era = :none, pace_scale = false, age = false,
+        big_loss = false, slopes = false, dev = false, centred_drivers = false,
+        driver_ν = nothing, race_hier = false, race_mean = false, circ = false, track = false, walk = false,
+        walk1 = false, works = false, dinc = false, ncres = false, wlev = false,
+        kc = false, kst = false, wst = false, wstc = false, wstl = false, wlevn = false, durc = false,
+        rgam = false, surf = false, road = false, km = false, roadw = false, jdrv = false,
+    )
     parts = split(name, "_")
     first(parts) == "pl" || throw(ArgumentError("unknown model $name"))
     durc = "durc" in parts          # duration centred within season (#154); implies dur
     km = "km" in parts              # WRC: stage length (km) in the duration terms (#82); implies dur
     dur, kappa, age, big, slopes, dev = "dur" in parts || durc || km, "kappa" in parts, "age" in parts, "big" in parts,
-                                        "slope" in parts, "dev" in parts
+        "slope" in parts, "dev" in parts
     circ, track = "circ" in parts, "track" in parts      # circuit terms (#81)
     walk1 = "walk1" in parts        # walks with one regulation multiplier (#97)
     walk = "walk" in parts || walk1 # chassis and engine walks (#95)
@@ -199,15 +213,21 @@ function model_spec(name::AbstractString)
     jdrv = "jdrv" in parts          # WRC: drivers' typical pace, routine and incident offsets, joint prior (#190)
     fgam = "fgam" in parts          # fixed race-intercept prior; the learned common level is the default (#36)
     count(in(parts), ("hgam", "mgam", "fgam", "rgam")) <= 1 || throw(ArgumentError("_hgam, _mgam, _fgam and _rgam are alternatives: $name"))
-    eras = [Symbol(p) for p in parts[2:end]
-            if p ∉ ("dur", "durc", "kappa", "age", "big", "slope", "dev", "circ", "track", "walk", "walk1", "works", "dinc", "ncres", "wlev", "wlevn", "kc", "kst", "wst", "wstc", "wstl", "cdrv", "tdrv", "hgam", "mgam", "fgam",
-                     "rgam", "surf", "road", "roadw", "km", "jdrv")]
+    eras = [
+        Symbol(p) for p in parts[2:end]
+            if p ∉ (
+                "dur", "durc", "kappa", "age", "big", "slope", "dev", "circ", "track", "walk", "walk1", "works", "dinc", "ncres", "wlev", "wlevn", "kc", "kst", "wst", "wstc", "wstl", "cdrv", "tdrv", "hgam", "mgam", "fgam",
+                "rgam", "surf", "road", "roadw", "km", "jdrv",
+            )
+    ]
     length(eras) <= 1 && all(in(ERA_TERMS), eras) || throw(ArgumentError("unknown model $name"))
-    return (; family = :pl, loss_duration = dur, era = isempty(eras) ? :none : only(eras),
-            pace_scale = kappa, age, big_loss = big, slopes, dev, centred_drivers = cdrv,
-            driver_ν = tdrv ? 3.0 : nothing, race_hier = hgam, race_mean = !hgam && !fgam && !rgam,
-            circ = circ || surf, track = track || surf, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn,
-            durc, rgam, surf, road, km, roadw, jdrv)
+    return (;
+        family = :pl, loss_duration = dur, era = isempty(eras) ? :none : only(eras),
+        pace_scale = kappa, age, big_loss = big, slopes, dev, centred_drivers = cdrv,
+        driver_ν = tdrv ? 3.0 : nothing, race_hier = hgam, race_mean = !hgam && !fgam && !rgam,
+        circ = circ || surf, track = track || surf, walk, walk1, works, dinc, ncres, wlev, kc, kst, wst, wstc, wstl, wlevn,
+        durc, rgam, surf, road, km, roadw, jdrv,
+    )
 end
 
 """
@@ -223,7 +243,7 @@ function pointwise_loglik(chain, g::GapData, model::AbstractString)
     rows(θ) = spec.family === :t4 ? gap_rows(θ, g; sc) :
         paceloss_rows(θ, g; loss_duration = spec.loss_duration, era = spec.era, sc, cov)
     ni, nc = size(chain[:σ_comp])
-    out = Array{Float64,3}(undef, ni, nc, length(g.y) + length(g.lo))
+    out = Array{Float64, 3}(undef, ni, nc, length(g.y) + length(g.lo))
     for c in 1:nc, i in 1:ni
         out[i, c, :] = rows(draw(chain, names, i, c))
     end
@@ -236,16 +256,20 @@ function model_param_names(spec)
     cars = spec.pace_scale ? () : (:z_mach,)          # pace-scale models use centred b_mach
     comp = spec.centred_drivers ? :a_comp : :z_comp        # centred drivers (#28)
     races = get(spec, :rgam, false) ? (:μ_γ, :τ_r, :τ_γ, :μ_r, :γ) :        # stages nested in rallies (#82)
-            spec.race_hier ? (:μ_γ, :τ_γ, :γ) : spec.race_mean ? (:μ_γ, :γ) : (:γ,)   # race intercepts (#32)
-    return (:σ_comp, :σ_mach, :σ, comp, cars..., races..., loss_param_names(spec.loss_duration, spec.era, spec.track)...,
-            pace_param_names(spec.pace_scale, get(spec, :ncres, false), get(spec, :kc, false), get(spec, :kst, false))..., age_param_names(spec.age)..., big_param_names(spec.big_loss)...,
-            slope_param_names(spec.slopes)..., dev_param_names(spec.dev)..., circ_param_names(spec.circ)...,
-            walk_param_names(spec.walk, get(spec, :walk1, false), get(spec, :wlev, false), get(spec, :wst, false), get(spec, :wstc, false),
-                             get(spec, :wstl, false), get(spec, :wlevn, false))..., works_param_names(get(spec, :works, false))...,
-            dinc_param_names(get(spec, :dinc, false))...,
-            (get(spec, :surf, false) ? (:τ_dx, :u_dx) : ())..., (get(spec, :road, false) ? (:β_road,) : ())...,
-            (get(spec, :roadw, false) ? (:τ_road, :e_road) : ())...,
-            (get(spec, :jdrv, false) ? (:τ_o, :τ_b, :c_ao, :c_ab, :c_ob, :u_o, :u_b) : ())...)
+        spec.race_hier ? (:μ_γ, :τ_γ, :γ) : spec.race_mean ? (:μ_γ, :γ) : (:γ,)   # race intercepts (#32)
+    return (
+        :σ_comp, :σ_mach, :σ, comp, cars..., races..., loss_param_names(spec.loss_duration, spec.era, spec.track)...,
+        pace_param_names(spec.pace_scale, get(spec, :ncres, false), get(spec, :kc, false), get(spec, :kst, false))..., age_param_names(spec.age)..., big_param_names(spec.big_loss)...,
+        slope_param_names(spec.slopes)..., dev_param_names(spec.dev)..., circ_param_names(spec.circ)...,
+        walk_param_names(
+            spec.walk, get(spec, :walk1, false), get(spec, :wlev, false), get(spec, :wst, false), get(spec, :wstc, false),
+            get(spec, :wstl, false), get(spec, :wlevn, false)
+        )..., works_param_names(get(spec, :works, false))...,
+        dinc_param_names(get(spec, :dinc, false))...,
+        (get(spec, :surf, false) ? (:τ_dx, :u_dx) : ())..., (get(spec, :road, false) ? (:β_road,) : ())...,
+        (get(spec, :roadw, false) ? (:τ_road, :e_road) : ())...,
+        (get(spec, :jdrv, false) ? (:τ_o, :τ_b, :c_ao, :c_ab, :c_ob, :u_o, :u_b) : ())...,
+    )
 end
 
 """
@@ -267,17 +291,19 @@ function identified_draws(chain, g::GapData, model::AbstractString; cov = LossCo
     # short vectors read like scalars (#81): circuit-slope scales and track coefficients
     small_names = [n for n in names if n in (:τ_cx, :β_track_π, :β_track_λ, :τ_dx, :β_road)]   # + WRC terms (#82)
     small_labels = [string(n, "[", k, "]") for n in small_names for k in eachindex(chain[n][1, 1])]
-    cols = Dict{Symbol,Array{Float64,3}}()
+    cols = Dict{Symbol, Array{Float64, 3}}()
     rbw = get(spec, :roadw, false) ? RoadBinRows(g, cov.circuits) : nothing
     function put!(group, i, c, v)
-        A = get!(() -> Array{Float64,3}(undef, ni, nc, length(v)), cols, group)
-        A[i, c, :] = v
+        A = get!(() -> Array{Float64, 3}(undef, ni, nc, length(v)), cols, group)
+        return A[i, c, :] = v
     end
     for c in 1:nc, i in 1:ni
         θ = draw(chain, names, i, c)
         put!(:drivers, i, c, haskey(θ, :a_comp) ? sum_to_zero(θ.a_comp) : θ.σ_comp .* sum_to_zero(θ.z_comp))
-        put!(:cars, i, c, haskey(θ, :b_mach) || haskey(θ, :z_res) ? sum_to_zero_by(car_residuals(θ, cov), g.mach_season, sc) :
-                          θ.σ_mach .* sum_to_zero_by(θ.z_mach, g.mach_season, sc))
+        put!(
+            :cars, i, c, haskey(θ, :b_mach) || haskey(θ, :z_res) ? sum_to_zero_by(car_residuals(θ, cov), g.mach_season, sc) :
+                θ.σ_mach .* sum_to_zero_by(θ.z_mach, g.mach_season, sc)
+        )
         haskey(θ, :τ_slope) && put!(:slopes, i, c, career_slopes(θ.τ_slope, θ.u_slope))
         haskey(θ, :τ_dev) && put!(:dev, i, c, dev_trends(θ.τ_dev, θ.u_dev, g, sc))
         haskey(θ, :τ_cx) && put!(:circ, i, c, circuit_slopes(θ.τ_cx, θ.u_cx, g, sc))
@@ -291,9 +317,11 @@ function identified_draws(chain, g::GapData, model::AbstractString; cov = LossCo
         haskey(θ, :μ_r) && put!(:rally, i, c, θ.μ_r)                                                       # rally levels (#82)
         # road walk (#182): each surface's levels centred on their mean (the first bin's level is fixed at 0,
         # so uncentred it has no R-hat)
-        rbw === nothing || put!(:road, i, c, let lv = reshape(road_walk_levels(θ.τ_road, θ.e_road, rbw), 3, :)
-                                              vec(lv .- mean(lv; dims = 2))
-                                          end)
+        rbw === nothing || put!(
+            :road, i, c, let lv = reshape(road_walk_levels(θ.τ_road, θ.e_road, rbw), 3, :)
+                vec(lv .- mean(lv; dims = 2))
+            end
+        )
         basis === nothing || put!(:age, i, c, age_curve(θ.τ_age, θ.e_age, basis))
         if spec.family === :pl
             πr, λr = race_loss(θ, cov, spec.loss_duration, spec.era)
@@ -333,14 +361,16 @@ results use (#25).
 """
 function identified_convergence(chain, g::GapData, model::AbstractString; cov = LossCovariates(g, model_spec(model)))
     cols, label = identified_draws(chain, g, model; cov)
-    groups = Dict{Symbol,Any}()
+    groups = Dict{Symbol, Any}()
     for (group, A) in cols
         e, r = MCMCDiagnosticTools.ess(A), MCMCDiagnosticTools.rhat(A)
         k = argmin(e)
         groups[group] = (; max_rhat = maximum(r), min_ess = minimum(e), worst = label(group, k))
     end
-    overall = (; max_rhat = maximum(v.max_rhat for v in values(groups)),
-               min_ess = minimum(v.min_ess for v in values(groups)))
+    overall = (;
+        max_rhat = maximum(v.max_rhat for v in values(groups)),
+        min_ess = minimum(v.min_ess for v in values(groups)),
+    )
     return (; overall, NamedTuple(groups)...)
 end
 
@@ -365,8 +395,10 @@ comes out near R-hat 1. A direction that keeps a high held-out R-hat and whose
 loadings group, say, a team's drivers with its car is a real ridge, which a
 reparametrisation can remove (`rwrel` on the lap model, #116).
 """
-function slow_directions(A::AbstractArray{<:Real,3}, labels::AbstractVector; k::Integer = 3, top::Integer = 8,
-                         holdout::Bool = true)
+function slow_directions(
+        A::AbstractArray{<:Real, 3}, labels::AbstractVector; k::Integer = 3, top::Integer = 8,
+        holdout::Bool = true
+    )
     ni, nc, p = size(A)
     length(labels) == p || throw(ArgumentError("$(length(labels)) labels for $p quantities"))
     sdv = vec(std(reshape(A, ni * nc, p); dims = 1))
@@ -381,8 +413,12 @@ function slow_directions(A::AbstractArray{<:Real,3}, labels::AbstractVector; k::
         v = F.V[:, j]
         pr = reshape(reduce(+, (Z[test_i, :, q] .* v[q] for q in eachindex(v))), length(test_i), nc, 1)
         ord = sortperm(abs.(v); rev = true)[1:min(top, length(v))]
-        push!(out, (; share = F.S[j]^2 / tot, rhat = MCMCDiagnosticTools.rhat(pr)[1], ess = MCMCDiagnosticTools.ess(pr)[1],
-                    loadings = [labels[keep[q]] => v[q] for q in ord]))
+        push!(
+            out, (;
+                share = F.S[j]^2 / tot, rhat = MCMCDiagnosticTools.rhat(pr)[1], ess = MCMCDiagnosticTools.ess(pr)[1],
+                loadings = [labels[keep[q]] => v[q] for q in ord],
+            )
+        )
     end
     return out
 end
@@ -448,8 +484,10 @@ function trend_mixing(t::AbstractVector, chain_of::AbstractVector, segments::Int
     return between, lag
 end
 
-function slow_trends(A::AbstractArray{<:Real,3}, labels::AbstractVector; segments::Integer = 10, nperm::Integer = 100,
-                     alpha::Real = 0.05, lam::Real = 0.5, kmax::Integer = 10, rng::AbstractRNG = Xoshiro(1))
+function slow_trends(
+        A::AbstractArray{<:Real, 3}, labels::AbstractVector; segments::Integer = 10, nperm::Integer = 100,
+        alpha::Real = 0.05, lam::Real = 0.5, kmax::Integer = 10, rng::AbstractRNG = Xoshiro(1)
+    )
     ni, nc, p = size(A)
     length(labels) == p || throw(ArgumentError("$(length(labels)) labels for $p quantities"))
     L = ni ÷ segments
@@ -508,8 +546,12 @@ function slow_trends(A::AbstractArray{<:Real,3}, labels::AbstractVector; segment
             bp += b >= between; lp += l >= lag1
         end
         ord = mem[sortperm(abs.(rs[mem]); rev = true)]
-        push!(out, (; p = pk[j], share = tk[j], between, p_between = bp / nperm, lag1, p_drift = lp / nperm,
-                    members = [labels[keep[r]] => rs[r] for r in ord], trend))
+        push!(
+            out, (;
+                p = pk[j], share = tk[j], between, p_between = bp / nperm, lag1, p_drift = lp / nperm,
+                members = [labels[keep[r]] => rs[r] for r in ord], trend,
+            )
+        )
     end
     return out
 end
@@ -528,7 +570,7 @@ single mode. Used to report fits whose chains settle in different solutions
 """
 function chain_modes(chain, names; threshold = 1.1)
     ni, nc = size(chain[first(names)])
-    X = Array{Float64,3}(undef, ni, nc, length(names))
+    X = Array{Float64, 3}(undef, ni, nc, length(names))
     for (p, n) in enumerate(names)
         X[:, :, p] = chain[n]
     end

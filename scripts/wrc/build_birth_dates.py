@@ -28,7 +28,7 @@ BASE = "https://p-p.redbull.com/rb-wrccom-lintegration-yv-prod/api"
 UA = {"User-Agent": "diomedes-research/0.1 (rally data; reference table build)", "Accept": "application/json"}
 MIN_SEARCH = 1           # search every unmatched driver (most are occasional Rally2 entrants)
 REQUEST_GAP = 3.0
-TIERS = {"WRC": "Rally1", "Rally1": "Rally1", "Rally2": "Rally2", "R5": "Rally2"}   # as Diomedes.WRC_TIERS
+TIERS = {"WRC": "Rally1", "Rally1": "Rally1", "RC1": "Rally1", "Rally2": "Rally2", "R5": "Rally2", "RC2": "Rally2"}   # as Diomedes.WRC_TIERS
 DRIVER_WORDS = ("rally", "racing driver", "racer", "co-driver", "motorsport", "racing")
 # occupations rally driver, racing driver, co-driver; sports rallying, motorsport, auto racing
 DRIVER_OCCUPATIONS = {"Q10842936", "Q378622", "Q47528017"}

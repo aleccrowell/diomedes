@@ -48,8 +48,10 @@ function gap_chain_list(mode, model)
     isempty(files) || return rehash_chain!.(deserialize.(files))
     chs = []
     for k in 1:8
-        bs = sort(filter(f -> occursin(Regex("^\\Q$(fit)_chain$(k)_block\\E\\d+\\.jls\$"), f), readdir("output")),
-                  by = f -> parse(Int, match(r"_block(\d+)\.jls$", f)[1]))
+        bs = sort(
+            filter(f -> occursin(Regex("^\\Q$(fit)_chain$(k)_block\\E\\d+\\.jls\$"), f), readdir("output")),
+            by = f -> parse(Int, match(r"_block(\d+)\.jls$", f)[1])
+        )
         isempty(bs) || push!(chs, reduce(vcat, [Diomedes.block_chain(joinpath("output", f)) for f in bs]))
     end
     isempty(chs) && error("no saved chains or blocks for $fit")
@@ -91,8 +93,12 @@ function gap_data(mode; io = stdout)
         println(io, "WRC rows: $(n0); assigned times left out $(n0 - n1); super-special rows left out $(n1 - nrow(res))"); flush(io)
         g = prepare_gaps(res; machine_key = wrc_machine_key)
     else
-        throw(ArgumentError("unknown data mode $mode: jolpica<a>-<b>[+partial|+timed] or wrc<a>-<b> " *
-                            "(the Ergast-dump modes timed and all are now jolpica1950-2019+timed and jolpica1950-2019)"))
+        throw(
+            ArgumentError(
+                "unknown data mode $mode: jolpica<a>-<b>[+partial|+timed] or wrc<a>-<b> " *
+                    "(the Ergast-dump modes timed and all are now jolpica1950-2019+timed and jolpica1950-2019)"
+            )
+        )
     end
     return res, g
 end

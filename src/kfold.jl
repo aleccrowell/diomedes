@@ -16,7 +16,9 @@ function kfold_folds(g::GapData, K::Int; rng = Random.default_rng())
     races = vcat(g.t_race, g.c_race)
     folds = zeros(Int, length(races))
     byrace = [Int[] for _ in eachindex(g.races)]
-    for (i, r) in enumerate(races); push!(byrace[r], i); end
+    for (i, r) in enumerate(races)
+        push!(byrace[r], i)
+    end
     for rows in byrace
         isempty(rows) && continue
         start = rand(rng, 0:(K - 1))
@@ -44,10 +46,12 @@ function subset_gaps(g::GapData, keep::AbstractVector{Bool})
     # g.rows holds timed and lapped rows in source order; keep the matching ones
     tpos, cpos = findall(==(:timed), g.rows.kind), findall(==(:lapped), g.rows.kind)
     rows = g.rows[sort(vcat(tpos[kt], cpos[kc])), :]
-    return GapData(g.y[kt], g.t_comp[kt], g.t_mach[kt], g.t_race[kt],
-                   g.lo[kc], g.hi[kc], g.c_comp[kc], g.c_mach[kc], g.c_race[kc],
-                   g.mach_season, g.race_season, g.race_minutes, t_age, c_age, g.age_years, age_rows,
-                   g.competitors, g.machines, g.races, rows)
+    return GapData(
+        g.y[kt], g.t_comp[kt], g.t_mach[kt], g.t_race[kt],
+        g.lo[kc], g.hi[kc], g.c_comp[kc], g.c_mach[kc], g.c_race[kc],
+        g.mach_season, g.race_season, g.race_minutes, t_age, c_age, g.age_years, age_rows,
+        g.competitors, g.machines, g.races, rows
+    )
 end
 
 """
@@ -66,7 +70,7 @@ function heldout_loglik(chain, g::GapData, train::AbstractVector{Bool}, model::A
     rows(θ) = spec.family === :t4 ? gap_rows(θ, g; sc, train) :
         paceloss_rows(θ, g; loss_duration = spec.loss_duration, era = spec.era, sc, cov, train, age_basis)
     ni, nc = size(chain[:σ_comp])
-    out = Array{Float64,3}(undef, ni, nc, length(test))
+    out = Array{Float64, 3}(undef, ni, nc, length(test))
     for c in 1:nc, i in 1:ni
         out[i, c, :] = rows(draw(chain, names, i, c))[test]
     end
@@ -79,5 +83,5 @@ end
 Expected log predictive density of each row from its log-likelihood draws
 (draws, chains, rows): log of the mean likelihood over draws.
 """
-elpd_rows(ll::AbstractArray{<:Real,3}) =
+elpd_rows(ll::AbstractArray{<:Real, 3}) =
     [logsumexp(vec(ll[:, :, j])) - log(size(ll, 1) * size(ll, 2)) for j in axes(ll, 3)]

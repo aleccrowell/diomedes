@@ -61,8 +61,10 @@ function infer_pit_stops(times::AbstractVector{<:Real}, skip::AbstractSet{Int})
         nb = [times[k] for k in max(1, l - 5):min(n, l + 5) if k != l && k != 1 && !(k in skip)]
         length(nb) >= 3 && (ex[l] = times[l] - median(nb))
     end
-    cand = [(ex[l] + (l < n && !isnan(ex[l + 1]) ? ex[l + 1] : 0.0), l) for l in 2:n
-            if !isnan(ex[l]) && !((l + 1) in skip) && !((l - 1) in skip)]
+    cand = [
+        (ex[l] + (l < n && !isnan(ex[l + 1]) ? ex[l + 1] : 0.0), l) for l in 2:n
+            if !isnan(ex[l]) && !((l + 1) in skip) && !((l - 1) in skip)
+    ]
     stops = Int[]
     for (s, l) in sort(filter(c -> c[1] > PIT_EXCESS_MS, cand); rev = true)
         any(abs(l - c) <= 1 for c in stops) || push!(stops, l)
@@ -112,7 +114,7 @@ struct LapData
     races::Vector{String}
     race_n::Vector{Int}           # laps per race
     rows::DataFrame               # laps used
-    excluded::Dict{Symbol,Int}    # laps dropped, by reason
+    excluded::Dict{Symbol, Int}    # laps dropped, by reason
     # population age curve (#12): one-year bins of the drivers' season ages
     abin::Vector{Int}             # per lap: index into age_years, 0 if the age is unknown
     s_abin::Vector{Int}           # per start
@@ -199,9 +201,11 @@ end
 # drivers' levels against the age curve (age curve R-hat 1.184, ESS 17 over 4 × 200), so `rwrel` is the one to use.
 
 function Base.show(io::IO, d::LapData)
-    print(io, "LapData($(length(d.y)) laps, $(length(d.competitors)) drivers, $(length(d.machines)) ",
-          "machine-seasons, $(length(d.races)) races; excluded ",
-          join(("$k $v" for (k, v) in sort(collect(d.excluded))), ", "), ")")
+    return print(
+        io, "LapData($(length(d.y)) laps, $(length(d.competitors)) drivers, $(length(d.machines)) ",
+        "machine-seasons, $(length(d.races)) races; excluded ",
+        join(("$k $v" for (k, v) in sort(collect(d.excluded))), ", "), ")"
+    )
 end
 
 """
@@ -259,19 +263,23 @@ are left out (`excluded[:suspension]`): red-flag suspensions and garage repairs.
 (`pit_tyre_switches`, #170), the in- and out-laps of stops between slicks and wet tyres form their own groups
 per race and switch (`<race>/inlap/to wet`).
 """
-function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits::Symbol = :recorded,
-                      pit_stops = nothing, machine_key = r -> string(r.machine_id, "_", r.season),
-                      circuits = nothing, stoppage::Bool = true, keep_laps = nothing, age_min_drivers::Int = 0,
-                      alllaps::Bool = false, suspension::Real = Inf, pit_switch = nothing)
+function prepare_laps(
+        laps::AbstractDataFrame, results::AbstractDataFrame; pits::Symbol = :recorded,
+        pit_stops = nothing, machine_key = r -> string(r.machine_id, "_", r.season),
+        circuits = nothing, stoppage::Bool = true, keep_laps = nothing, age_min_drivers::Int = 0,
+        alllaps::Bool = false, suspension::Real = Inf, pit_switch = nothing
+    )
     pits in (:recorded, :inferred) || throw(ArgumentError("pits must be :recorded or :inferred"))
     pits === :recorded && pit_stops === nothing && throw(ArgumentError("pits = :recorded needs pit_stops"))
     mkey = Dict((r.event_id, r.competitor_id) => machine_key(r) for r in eachrow(results))
     gridof = Dict((r.event_id, r.competitor_id) => (hasproperty(results, :grid) ? r.grid : missing) for r in eachrow(results))
     hasage = hasproperty(results, :competitor_birth) && hasproperty(results, :event_date)
-    age = Dict((r.event_id, r.competitor_id) =>
-               hasage && !ismissing(r.competitor_birth) && !ismissing(r.event_date) ?
-               Dates.value(r.event_date - r.competitor_birth) / 365.2425 : NaN for r in eachrow(results))
-    recorded = Dict{Tuple{String,String},Set{Int}}()
+    age = Dict(
+        (r.event_id, r.competitor_id) =>
+            hasage && !ismissing(r.competitor_birth) && !ismissing(r.event_date) ?
+            Dates.value(r.event_date - r.competitor_birth) / 365.2425 : NaN for r in eachrow(results)
+    )
+    recorded = Dict{Tuple{String, String}, Set{Int}}()
     if pits === :recorded
         for r in eachrow(pit_stops)
             push!(get!(recorded, (r.event_id, r.competitor_id), Set{Int}()), r.lap)
@@ -280,18 +288,26 @@ function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits:
     excl = Dict(:lap1 => 0, :slow_race => 0, :stoppage => 0, :pit => 0, :no_machine => 0)
     # lap 1 (starts, #66): kept apart, with the car's grid slot; pit-lane starts and
     # unknown grid slots are left out
-    start = DataFrame(event_id = String[], competitor_id = String[], machine_key = String[], time_ms = Float64[],
-                      grid = Int[])
-    keep = DataFrame(season = Int[], event_id = String[], competitor_id = String[], machine_key = String[],
-                     lap = Int[], time_ms = Float64[], frac = Float64[], stint = Int[], lead = Float64[])
+    start = DataFrame(
+        event_id = String[], competitor_id = String[], machine_key = String[], time_ms = Float64[],
+        grid = Int[]
+    )
+    keep = DataFrame(
+        season = Int[], event_id = String[], competitor_id = String[], machine_key = String[],
+        lap = Int[], time_ms = Float64[], frac = Float64[], stint = Int[], lead = Float64[]
+    )
     # the other laps, with `alllaps` (#128): type and field-level group key
-    other = DataFrame(event_id = String[], competitor_id = String[], machine_key = String[], lap = Int[],
-                      time_ms = Float64[], type = Int[], group = String[])
+    other = DataFrame(
+        event_id = String[], competitor_id = String[], machine_key = String[], lap = Int[],
+        time_ms = Float64[], type = Int[], group = String[]
+    )
     for ev in groupby(laps, :event_id)
         L = maximum(ev.lap)
         base = median(ev.time_ms)
-        bylap = Dict{Int,Vector{Float64}}()
-        for r in eachrow(ev); push!(get!(bylap, r.lap, Float64[]), r.time_ms); end
+        bylap = Dict{Int, Vector{Float64}}()
+        for r in eachrow(ev)
+            push!(get!(bylap, r.lap, Float64[]), r.time_ms)
+        end
         slow = Set(l for (l, v) in bylap if median(v) > SLOW_RACE * base)
         # race laps exempt from the slow-lap cut (`keep_laps`, e.g. green-flag wet laps, #116)
         keep_laps === nothing || filter!(l -> (first(ev.event_id), l) ∉ keep_laps, slow)
@@ -314,7 +330,7 @@ function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits:
             end
             for l in eachindex(times)
                 reason = l == 1 ? :lap1 : l in skip ? :slow_race : stoppage && times[l] > STOPPAGE * med ? :stoppage :
-                         l in pitlaps ? :pit : nothing
+                    l in pitlaps ? :pit : nothing
                 if reason !== nothing
                     excl[reason] += 1
                     if alllaps && reason !== :lap1          # lap 1 stays the start model's
@@ -334,14 +350,18 @@ function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits:
                 end
                 last = findlast(<(l), stops)
                 stint = last === nothing ? l - 1 : l - stops[last] - 1     # laps since the out-lap, from 1
-                push!(keep, (first(car.season), k[1], k[2], mkey[k], l, times[l], l / L, stint,
-                             coalesce(pos[l], 0) == 1 ? 1.0 : 0.0))
+                push!(
+                    keep, (
+                        first(car.season), k[1], k[2], mkey[k], l, times[l], l / L, stint,
+                        coalesce(pos[l], 0) == 1 ? 1.0 : 0.0,
+                    )
+                )
             end
         end
     end
     # outcome relative to each race's median clean lap
     keep.y = zeros(nrow(keep))
-    medclean = Dict{String,Float64}()
+    medclean = Dict{String, Float64}()
     for g in groupby(keep, :event_id)
         medclean[first(g.event_id)] = median(g.time_ms)
         g.y .= 100 .* log.(g.time_ms ./ median(g.time_ms))
@@ -367,7 +387,7 @@ function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits:
     # change, and a one-season driver none.
     comp = [ci[c] for c in keep.competitor_id]
     ages = [age[(e, c)] for (e, c) in zip(keep.event_id, keep.competitor_id)]
-    ssum, sn = Dict{Tuple{Int,Int},Float64}(), Dict{Tuple{Int,Int},Int}()
+    ssum, sn = Dict{Tuple{Int, Int}, Float64}(), Dict{Tuple{Int, Int}, Int}()
     for (k, s, a) in zip(comp, keep.season, ages)
         isnan(a) && continue
         ssum[(k, s)] = get(ssum, (k, s), 0.0) + a; sn[(k, s)] = get(sn, (k, s), 0) + 1
@@ -383,7 +403,7 @@ function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits:
     # season position of each race (0 at the season's first round in the data, 1 at
     # its last), centred on each car's mean over its laps (in-season development)
     rnd = Dict(e => parse(Int, split(e, "-")[end]) for e in races)
-    lo, hi = Dict{Int,Int}(), Dict{Int,Int}()
+    lo, hi = Dict{Int, Int}(), Dict{Int, Int}()
     for e in races
         s = race_season[ri[e]]
         lo[s] = min(get(lo, s, typemax(Int)), rnd[e]); hi[s] = max(get(hi, s, 0), rnd[e])
@@ -391,17 +411,23 @@ function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits:
     rpos = [(s = race_season[r]; hi[s] > lo[s] ? (rnd[e] - lo[s]) / (hi[s] - lo[s]) : 0.5) for (r, e) in enumerate(races)]
     mach = [mi[m] for m in keep.machine_key]
     psum, pn = zeros(length(machs)), zeros(length(machs))
-    for (m, r) in zip(mach, race); psum[m] += rpos[r]; pn[m] += 1; end
+    for (m, r) in zip(mach, race)
+        psum[m] += rpos[r]; pn[m] += 1
+    end
     posc = [rpos[r] - psum[m] / pn[m] for (m, r) in zip(mach, race)]
     fbar = zeros(length(races))
-    for (r, f) in zip(race, keep.frac); fbar[r] += f; end
+    for (r, f) in zip(race, keep.frac)
+        fbar[r] += f
+    end
     fbar ./= race_n
     # stint age centred per driver and per car-season (tyre-management slopes, #66):
     # uncentred, a driver's slope would also shift its level (mean stint ≈ 12 laps)
     # and trade off against its effect, as an uncentred age did for career slopes
     s10 = keep.stint ./ 10
     sd_, nd_ = zeros(length(comps)), zeros(length(comps)); sm_, nm_ = zeros(length(machs)), zeros(length(machs))
-    for (k, m, s) in zip(comp, mach, s10); sd_[k] += s; nd_[k] += 1; sm_[m] += s; nm_[m] += 1; end
+    for (k, m, s) in zip(comp, mach, s10)
+        sd_[k] += s; nd_[k] += 1; sm_[m] += s; nm_[m] += 1
+    end
     stint_cd = s10 .- (sd_ ./ max.(nd_, 1))[comp]
     stint_cm = s10 .- (sm_ ./ max.(nm_, 1))[mach]
     # lap-1 rows for the drivers, cars and races that have clean laps
@@ -425,10 +451,12 @@ function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits:
     abi = Dict(y => i for (i, y) in enumerate(age_years))
     abin = [y < 0 ? 0 : abi[y] for y in lapbin]
     age_rows = [Float64(count(==(i), abin)) for i in eachindex(age_years)]
-    s_abin = [begin
-                  a = get(sage_ks, (ci[c], seasons[race_season[ri[e]]]), NaN)
-                  isnan(a) ? 0 : get(abi, agemap(floor(Int, a)), 0)
-              end for (c, e) in zip(start.competitor_id, start.event_id)]
+    s_abin = [
+        begin
+            a = get(sage_ks, (ci[c], seasons[race_season[ri[e]]]), NaN)
+            isnan(a) ? 0 : get(abi, agemap(floor(Int, a)), 0)
+        end for (c, e) in zip(start.competitor_id, start.event_id)
+    ]
     # circuit covariates (#14), one row per race
     if circuits === nothing
         race_x_raw, race_x_names = zeros(length(races), 0), Symbol[]
@@ -437,20 +465,28 @@ function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits:
         missing_races = filter(e -> !haskey(ct, e), races)
         isempty(missing_races) || throw(ArgumentError("races missing from the circuit table: $(join(missing_races, ", "))"))
         medms = zeros(length(races))
-        for g in groupby(keep, :event_id); medms[ri[first(g.event_id)]] = median(g.time_ms); end
+        for g in groupby(keep, :event_id)
+            medms[ri[first(g.event_id)]] = median(g.time_ms)
+        end
         speed = [ct[e].length_km / (medms[i] / 3.6e6) for (i, e) in enumerate(races)]
         if hasproperty(circuits, :circuit_id)               # per layout: mean over its races
             lay = [(ct[e].circuit_id, ct[e].length_km) for e in races]
             lm = Dict(l => mean(speed[lay .== Ref(l)]) for l in unique(lay))
             speed = [lm[l] for l in lay]
         end
-        race_x_raw = hcat(speed,
-                          [Float64(ct[e].street) for e in races], [Float64(ct[e].temp_c) for e in races])
+        race_x_raw = hcat(
+            speed,
+            [Float64(ct[e].street) for e in races], [Float64(ct[e].temp_c) for e in races]
+        )
         race_x_names = [:speed, :street, :temp]
     end
     race_track, race_track_names = circuits === nothing || !hasproperty(circuits, :condition) ? (zeros(length(races), 0), Symbol[]) :
-        (hcat([ct[e].W / 2 for e in races], [Float64(ct[e].condition == "mixed") for e in races],
-              [Float64(ct[e].condition == "wet") for e in races]), [:tight, :mixed, :wet])
+        (
+            hcat(
+                [ct[e].W / 2 for e in races], [Float64(ct[e].condition == "mixed") for e in races],
+                [Float64(ct[e].condition == "wet") for e in races]
+            ), [:tight, :mixed, :wet],
+        )
     race_x = copy(race_x_raw)
     for k in axes(race_x, 2)
         sdk = std(race_x[:, k])
@@ -472,15 +508,19 @@ function prepare_laps(laps::AbstractDataFrame, results::AbstractDataFrame; pits:
     glabels = unique(other.group)
     gi = Dict(l => i for (i, l) in enumerate(glabels))
     gtype = zeros(Int, length(glabels))
-    for r in eachrow(other); gtype[gi[r.group]] = r.type; end
-    return LapData(keep.y, comp, mach,
-                   race, keep.frac, keep.frac .- fbar[race], Float64.(keep.stint), agec, posc, keep.lead, stint_cd, stint_cm,
-                   era, eras, s_y, [ci[c] for c in start.competitor_id], [mi[m] for m in start.machine_key], s_race,
-                   (start.grid .- 1) ./ 10, s_race_n, mach_season, race_season, seasons, comps, machs, races, race_n, keep, excl,
-                   abin, s_abin, age_years, age_rows, race_x, race_x_raw, race_x_names, race_track, race_track_names,
-                   [100 * log(r.time_ms / medclean[r.event_id]) for r in eachrow(other)],
-                   [ci[c] for c in other.competitor_id], [mi[m] for m in other.machine_key], [ri[e] for e in other.event_id],
-                   other.type, [gi[g] for g in other.group], gtype, glabels, comp_age)
+    for r in eachrow(other)
+        gtype[gi[r.group]] = r.type
+    end
+    return LapData(
+        keep.y, comp, mach,
+        race, keep.frac, keep.frac .- fbar[race], Float64.(keep.stint), agec, posc, keep.lead, stint_cd, stint_cm,
+        era, eras, s_y, [ci[c] for c in start.competitor_id], [mi[m] for m in start.machine_key], s_race,
+        (start.grid .- 1) ./ 10, s_race_n, mach_season, race_season, seasons, comps, machs, races, race_n, keep, excl,
+        abin, s_abin, age_years, age_rows, race_x, race_x_raw, race_x_names, race_track, race_track_names,
+        [100 * log(r.time_ms / medclean[r.event_id]) for r in eachrow(other)],
+        [ci[c] for c in other.competitor_id], [mi[m] for m in other.machine_key], [ri[e] for e in other.event_id],
+        other.type, [gi[g] for g in other.group], gtype, glabels, comp_age
+    )
 end
 
 """
@@ -501,7 +541,7 @@ struct IncidentRows
     laps::Vector{Float64}   # per race
 end
 function IncidentRows(d::LapData; starts::Bool = true, other::Bool = true)
-    key = Dict{Tuple{Int,Int},Int}()
+    key = Dict{Tuple{Int, Int}, Int}()
     comp, race = Int[], Int[]
     gid(c, r) = get!(key, (c, r)) do
         push!(comp, c); push!(race, r); length(comp)
@@ -510,9 +550,13 @@ function IncidentRows(d::LapData; starts::Bool = true, other::Bool = true)
     gc = [gid(d.comp[j], d.race[j]) for j in eachindex(d.y)]
     go = other ? [gid(d.x_comp[k], d.x_race[k]) for k in eachindex(d.x_y)] : Int[]
     n = zeros(Int, length(comp))
-    for k in Iterators.flatten((gc, go, gs)); n[k] += 1; end
+    for k in Iterators.flatten((gc, go, gs))
+        n[k] += 1
+    end
     laps = zeros(length(d.races))
-    for r in eachrow(d.rows); i = findfirst(==(r.event_id), d.races); laps[i] = max(laps[i], r.lap); end
+    for r in eachrow(d.rows)
+        i = findfirst(==(r.event_id), d.races); laps[i] = max(laps[i], r.lap)
+    end
     return IncidentRows(gc, go, gs, comp, race, n, laps)
 end
 
@@ -573,8 +617,10 @@ offsets move the limit, the κ terms the losses beyond it. `wv` (with `cond.wetd
 car-seasons' then the drivers' deviations on wet-tyre laps: h += (wv[machine] + wv[n_machines
 + driver])·wet. Off, these are unused.
 """
-function lap_loglik(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ρ, λ2, ηt, φ, sh, κ, cv, wv,
-                    rwk::RaceWalk, ctx, cond, d::LapData)
+function lap_loglik(
+        γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ρ, λ2, ηt, φ, sh, κ, cv, wv,
+        rwk::RaceWalk, ctx, cond, d::LapData
+    )
     h, hbar = lap_h(a, b, β, sl, dv, η, td, tm, fage, cx, xr, ηt, φ, cv, wv, rwk, ctx, cond, d)
     nc, nm = length(d.competitors), length(d.machines)
     s = 0.0
@@ -590,7 +636,7 @@ function lap_loglik(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr,
             q, λl = logistic(xb + κ[1] * f + cq), λb * exp(κ[end] * f + cλ)
             e = μ - logistic(xb) * λb       # the edge from the base shortfall: the field pace only shapes the losses
             s += iszero(ρ) ? paceloss_logpdf(d.y[j] - e, σ, q, λl) :
-                 pacebig_logpdf(d.y[j] - e, σ, q, λl, logistic(logit(ρ) + πd[c]), λ2)
+                pacebig_logpdf(d.y[j] - e, σ, q, λl, logistic(logit(ρ) + πd[c]), λ2)
         elseif iszero(ρ)    # single loss: the driver's offset is on the incident probability
             s += paceloss_logpdf(d.y[j] - μ, σ, row_π(πr, r, πd, d.comp[j]), λr[r])
         else                # with big losses it is on the big-loss share (#108)
@@ -612,8 +658,10 @@ end
 # Per-lap h = driver + career slope + car + car development + lead lap + tyre terms
 # + age curve + circuit slopes (+ traffic bins and field-pace slopes, #113), and its mean per race.
 function lap_h(a, b, β, sl, dv, η, td, tm, fage, cx, xr, ηt, φ, cv, wv, rwk::RaceWalk, ctx, cond, d::LapData)
-    T = promote_type(eltype(a), eltype(b), eltype(β), eltype(sl), eltype(dv), eltype(η), eltype(td), eltype(tm),
-                     eltype(fage), eltype(cx), eltype(xr), eltype(ηt), eltype(φ), eltype(cv), eltype(wv))
+    T = promote_type(
+        eltype(a), eltype(b), eltype(β), eltype(sl), eltype(dv), eltype(η), eltype(td), eltype(tm),
+        eltype(fage), eltype(cx), eltype(xr), eltype(ηt), eltype(φ), eltype(cv), eltype(wv)
+    )
     h = Vector{T}(undef, length(d.y))
     ncv = cond.on ? (ctx.short ? last(COND_KAPPA) : COND_RAIN) : 0   # = length(cond_names(ctx.short)), without allocating
     rdm = cond.on ? race_age_means(cond, d) : Float64[]             # `racedegc`: each race's mean age, else zeros
@@ -633,18 +681,20 @@ function lap_h(a, b, β, sl, dv, η, td, tm, fage, cx, xr, ηt, φ, cv, wv, rwk:
     return h, hbar
 end
 
-function _lap_h_rows!(h, hbar, js, a, b, β, sl, dv, η, td, tm, fage, cx, xr, ηt, φ, cv, wv, rwk::RaceWalk, ctx, cond,
-                      d::LapData, ncv, rdm)
+function _lap_h_rows!(
+        h, hbar, js, a, b, β, sl, dv, η, td, tm, fage, cx, xr, ηt, φ, cv, wv, rwk::RaceWalk, ctx, cond,
+        d::LapData, ncv, rdm
+    )
     T = eltype(h)
     rw = !isempty(rwk.lap)
     nm, nc = length(d.machines), length(d.competitors)
     for j in js
         st = lap_age(cond, d, j) / 10          # the true tyre age with `tyreage` (#124), else the stint age
         h[j] = a[d.comp[j]] + sl[d.comp[j]] * d.agec[j] + b[d.mach[j]] + dv[d.mach[j]] * d.posc[j] +
-               η[1] * d.lead[j] + β[2d.era[j] - 1] * st + β[2d.era[j]] * st^2 +
-               td[d.comp[j]] * lap_age_cd(cond, d, j) + tm[d.mach[j]] * lap_age_cm(cond, d, j) +
-               (d.abin[j] > 0 ? fage[d.abin[j]] : zero(T)) + circuit_term(cx, d.race_x, d.mach[j], d.race[j], nm) +
-               (rw ? xr[rwk.lap[j]] : zero(T))        # the car's works at this race (race-level chassis walk)
+            η[1] * d.lead[j] + β[2d.era[j] - 1] * st + β[2d.era[j]] * st^2 +
+            td[d.comp[j]] * lap_age_cd(cond, d, j) + tm[d.mach[j]] * lap_age_cm(cond, d, j) +
+            (d.abin[j] > 0 ? fage[d.abin[j]] : zero(T)) + circuit_term(cx, d.race_x, d.mach[j], d.race[j], nm) +
+            (rw ? xr[rwk.lap[j]] : zero(T))        # the car's works at this race (race-level chassis walk)
         if ctx.traffic
             for g in axes(ctx.tbin, 2)
                 k = ctx.tbin[j, g]
@@ -657,8 +707,12 @@ function _lap_h_rows!(h, hbar, js, a, b, β, sl, dv, η, td, tm, fage, cx, xr, �
             k > 1 && (h[j] += cv[COND_OFFSET[k - 1]] + cv[COND_SLOPE[k - 1]] * st)
             cond.racedeg && (h[j] += cv[ncv + d.race[j]] * (st - rdm[d.race[j]]))   # `racedeg` (#124): the race's own stint slope
             h[j] += cv[COND_TT] * cond.tt[j] + cv[COND_RAIN] * cond.rain[j]
-            cond.wetdev && (h[j] += (wv[d.mach[j]] + wv[nm + d.comp[j]] +
-                                     (length(wv) > nm + nc ? wv[nm + nc + d.race[j]] : zero(eltype(wv)))) * cond.wet[j])
+            cond.wetdev && (
+                h[j] += (
+                    wv[d.mach[j]] + wv[nm + d.comp[j]] +
+                        (length(wv) > nm + nc ? wv[nm + nc + d.race[j]] : zero(eltype(wv)))
+                ) * cond.wet[j]
+            )
         end
         hbar[d.race[j]] += h[j]
     end
@@ -697,7 +751,9 @@ function _lap_h_pullback!(G, gμ, gγ, rw::Bool, rwk::RaceWalk, ctx, cond, d::La
         Threads.@threads :static for ci in eachindex(rs)
             _lap_h_pullback_rows!(Gs[ci], rs[ci], gμ, gγ, rw, rwk, ctx, cond, d, ncvg, rdmg)
         end
-        for Gc in Gs, (x, y) in zip(G, Gc); x .+= y; end
+        for Gc in Gs, (x, y) in zip(G, Gc)
+            x .+= y
+        end
     end
     return G
 end
@@ -767,8 +823,10 @@ end
 # arrays, as `_short_scatter!` takes them) and `S` (∂σ, ∂ρ, ∂λ2, the log density); per-lap outputs
 # (gμ, and with the incident term V1, P, Qm) are written at their own rows, so chunks can run on
 # their own threads (#168)
-function _lap_pass!(g, S, js, h, hbar, γ, δ, σ, πr, λr, πd, ρ, λ2, sh, κ, cv, I, V1, P, Qm, Lr, lqr, noπd, ρd, lρd, lρ,
-                    big, cshort, κπ, κλ, ctx, cond, d::LapData)
+function _lap_pass!(
+        g, S, js, h, hbar, γ, δ, σ, πr, λr, πd, ρ, λ2, sh, κ, cv, I, V1, P, Qm, Lr, lqr, noπd, ρd, lρd, lρ,
+        big, cshort, κπ, κλ, ctx, cond, d::LapData
+    )
     inc = I !== nothing
     nc, nm = length(d.competitors), length(d.machines)
     gπr, gπd, gμ, gγ, gδ, gλr = g.gπr, g.gπd, g.gμ, g.gγ, g.gδ, g.gλr
@@ -869,8 +927,10 @@ function _inc_scatter!(g, gλI1, gλI2, S, js, V1, P, Qm, R, lπ, lD, πr, λr, 
         pλ = w0 * P[4, j] + w1 * P[8, j]
         gλI1[r] += w1 * P[9, j]; gλI2[r] += w1 * P[10, j]; S[2] += w1 * P[11, j]
         f = ctx.fpace ? ctx.fp[j] : 0.0
-        _short_scatter!(g, j, r, c, m, nc, nm, pμ, pπ, pλ, Qm[1, j], Qm[2, j], Qm[3, j], Qm[4, j], f, false, cshort,
-                        πr, λr, ctx, cond, d)
+        _short_scatter!(
+            g, j, r, c, m, nc, nm, pμ, pπ, pλ, Qm[1, j], Qm[2, j], Qm[3, j], Qm[4, j], f, false, cshort,
+            πr, λr, ctx, cond, d
+        )
     end
     return nothing
 end
@@ -878,8 +938,10 @@ end
 # `lap_loglik`'s value and gradients, and with an incident term `I` (`lap_loglik_inc`, #128) the
 # clean laps' share of it: each lap's log f₁ is taken in the same pass as its log f₀, and its
 # gradients are scattered after the pass, weighted by the lap's posterior incident share.
-function _lap_vg(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ρ, λ2, ηt, φ, sh, κ, cv, wv, I,
-                 rwk::RaceWalk, ctx, cond, d::LapData)
+function _lap_vg(
+        γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ρ, λ2, ηt, φ, sh, κ, cv, wv, I,
+        rwk::RaceWalk, ctx, cond, d::LapData
+    )
     inc = I !== nothing
     h, hbar = lap_h(a, b, β, sl, dv, η, td, tm, fage, cx, xr, ηt, φ, cv, wv, rwk, ctx, cond, d)
     gcv, gwv = zeros(length(cv)), zeros(length(wv))
@@ -914,10 +976,12 @@ function _lap_vg(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λ
     noπd = all(iszero, πd)
     # with big losses the drivers' offsets are on the big-loss share (#108), once per driver
     ρd = big && !noπd ? [logistic(logit(ρ) + o) for o in πd] : Float64[]
-    lρd = big && !noπd ? [(log1p(-p), log(p)) for p in ρd] : Tuple{Float64,Float64}[]
+    lρd = big && !noπd ? [(log1p(-p), log(p)) for p in ρd] : Tuple{Float64, Float64}[]
     V1o, Po, Qmo = inc ? (V1, P, Qm) : (Float64[], zeros(0, 0), zeros(0, 0))
-    pargs = (h, hbar, γ, δ, σ, πr, λr, πd, ρ, λ2, sh, κ, cv, I, V1o, Po, Qmo, Lr, lqr, noπd, ρd, lρd, lρ, big, cshort, κπ, κλ,
-             ctx, cond, d)
+    pargs = (
+        h, hbar, γ, δ, σ, πr, λr, πd, ρ, λ2, sh, κ, cv, I, V1o, Po, Qmo, Lr, lqr, noπd, ρd, lρd, lρ, big, cshort, κπ, κλ,
+        ctx, cond, d,
+    )
     S = zeros(4)
     rs = lap_chunks(N)
     if length(rs) == 1
@@ -929,7 +993,9 @@ function _lap_vg(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λ
             _lap_pass!(gs[ci], Ss[ci], rs[ci], pargs...)
         end
         for (gc, Sc) in zip(gs, Ss)
-            for (x, y) in zip(gsc, gc); x === y || (x .+= y); end
+            for (x, y) in zip(gsc, gc)
+                x === y || (x .+= y)
+            end
             S .+= Sc
         end
     end
@@ -941,9 +1007,13 @@ function _lap_vg(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λ
         R = I.rows
         ng = length(R.comp)
         mx = [x for x in I.so]
-        for j in 1:N; k = R.gc[j]; V1[j] > mx[k] && (mx[k] = V1[j]); end
+        for j in 1:N
+            k = R.gc[j]; V1[j] > mx[k] && (mx[k] = V1[j])
+        end
         sm = [isfinite(I.so[k]) ? exp(I.so[k] - mx[k]) : 0.0 for k in 1:ng]
-        for j in 1:N; k = R.gc[j]; sm[k] += exp(V1[j] - mx[k]); end
+        for j in 1:N
+            k = R.gc[j]; sm[k] += exp(V1[j] - mx[k])
+        end
         lme = [mx[k] + log(sm[k]) - log(R.n[k]) for k in 1:ng]
         lπ = [log(p) for p in I.πg]
         lD = [logaddexp(log1p(-I.πg[k]), lπ[k] + lme[k]) for k in 1:ng]
@@ -962,7 +1032,9 @@ function _lap_vg(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λ
                 _inc_scatter!(gs[ci], g1s[ci], g2s[ci], S2s[ci], rs[ci], iargs...)
             end
             for ci in eachindex(rs)
-                for (x, y) in zip(gsc, gs[ci]); x === y || (x .+= y); end
+                for (x, y) in zip(gsc, gs[ci])
+                    x === y || (x .+= y)
+                end
                 gλI1 .+= g1s[ci]; gλI2 .+= g2s[ci]; S2 .+= S2s[ci]
             end
         end
@@ -971,14 +1043,20 @@ function _lap_vg(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λ
     end
     G = (; ga, gb, gsl, gdv, gβ, gη, gtd, gtm, gfage, gcx, gxr, gηt, gφ, gcv, gwv)
     _lap_h_pullback!(G, gμ, gγ, rw, rwk, ctx, cond, d, ncvg, rdmg)
-    return val, (gγ, gδ, ga, gb, gβ, gsl, gdv, gη, gtd, gtm, gfage, gcx, gxr, gσ, gπr, gλr, gπd, gρ, gλ2, gηt, gφ, gsh, gκ,
-                 gcv, gwv), gI
+    return val, (
+            gγ, gδ, ga, gb, gβ, gsl, gdv, gη, gtd, gtm, gfage, gcx, gxr, gσ, gπr, gλr, gπd, gρ, gλ2, gηt, gφ, gsh, gκ,
+            gcv, gwv,
+        ), gI
 end
 
-function ChainRulesCore.rrule(::typeof(lap_loglik), γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ρ,
-                              λ2, ηt, φ, sh, κ, cv, wv, rwk::RaceWalk, ctx, cond, d::LapData)
-    val, g, _ = _lap_vg(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ρ, λ2, ηt, φ, sh, κ, cv, wv, nothing,
-                        rwk, ctx, cond, d)
+function ChainRulesCore.rrule(
+        ::typeof(lap_loglik), γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ρ,
+        λ2, ηt, φ, sh, κ, cv, wv, rwk::RaceWalk, ctx, cond, d::LapData
+    )
+    val, g, _ = _lap_vg(
+        γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ρ, λ2, ηt, φ, sh, κ, cv, wv, nothing,
+        rwk, ctx, cond, d
+    )
     # the closure captures the gradients as one tuple, bound once: capturing scalar sums that the
     # loop reassigned boxed them, and the loop's updates were dynamic, ~40% of a gradient (#102)
     pullback(Δ) = (NoTangent(), map(x -> Δ .* x, g)..., NoTangent(), NoTangent(), NoTangent(), NoTangent())
@@ -998,14 +1076,18 @@ on any of its laps. f₁ is f₀ with an incident's loss added (`paceinc_row_vg`
 summed f₁/f₀ over the driver-race's starts and other laps (−Inf for none: see `segment_inc`).
 One pass over the laps: each lap's f₁ is taken with its f₀.
 """
-function lap_loglik_inc(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ηt, φ, sh, κ, cv, wv,
-                        λI1, λI2, ρI, so, πg, rows::IncidentRows, rwk::RaceWalk, ctx, cond, d::LapData)
+function lap_loglik_inc(
+        γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ηt, φ, sh, κ, cv, wv,
+        λI1, λI2, ρI, so, πg, rows::IncidentRows, rwk::RaceWalk, ctx, cond, d::LapData
+    )
     # generic (any number type: ForwardDiff checks, plain evaluation); the rule has the fused pass
     ctx.short || throw(ArgumentError("the incident term is for the lap model with the shortfall"))
     h, hbar = lap_h(a, b, β, sl, dv, η, td, tm, fage, cx, xr, ηt, φ, cv, wv, rwk, ctx, cond, d)
     nc, nm = length(d.competitors), length(d.machines)
-    T = promote_type(eltype(γ), eltype(δ), eltype(h), typeof(σ), eltype(πr), eltype(λr), eltype(πd), eltype(sh), eltype(κ),
-                     eltype(cv), eltype(λI1), eltype(λI2), typeof(ρI), eltype(so), eltype(πg))
+    T = promote_type(
+        eltype(γ), eltype(δ), eltype(h), typeof(σ), eltype(πr), eltype(λr), eltype(πd), eltype(sh), eltype(κ),
+        eltype(cv), eltype(λI1), eltype(λI2), typeof(ρI), eltype(so), eltype(πg)
+    )
     s0, Δ = zero(T), Vector{T}(undef, length(d.y))
     for j in eachindex(d.y)
         r, c, m = d.race[j], d.comp[j], d.mach[j]
@@ -1028,16 +1110,24 @@ end
 function group_logsumexp(v, grp::Vector{Int}, prev)
     T = promote_type(eltype(v), eltype(prev))
     mx = T[p for p in prev]
-    for (x, g) in zip(v, grp); x > mx[g] && (mx[g] = x); end
+    for (x, g) in zip(v, grp)
+        x > mx[g] && (mx[g] = x)
+    end
     sm = T[isfinite(prev[g]) ? exp(prev[g] - mx[g]) : zero(T) for g in eachindex(prev)]
-    for (x, g) in zip(v, grp); sm[g] += exp(x - mx[g]); end
+    for (x, g) in zip(v, grp)
+        sm[g] += exp(x - mx[g])
+    end
     return T[sm[g] > 0 ? mx[g] + log(sm[g]) : T(-Inf) for g in eachindex(prev)]
 end
-function ChainRulesCore.rrule(::typeof(lap_loglik_inc), γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd,
-                              ηt, φ, sh, κ, cv, wv, λI1, λI2, ρI, so, πg, rows::IncidentRows, rwk::RaceWalk, ctx, cond,
-                              d::LapData)
-    val, g, gI = _lap_vg(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, 0.0, 0.0, ηt, φ, sh, κ, cv, wv,
-                         (; λI1, λI2, ρI, so, πg, rows), rwk, ctx, cond, d)
+function ChainRulesCore.rrule(
+        ::typeof(lap_loglik_inc), γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd,
+        ηt, φ, sh, κ, cv, wv, λI1, λI2, ρI, so, πg, rows::IncidentRows, rwk::RaceWalk, ctx, cond,
+        d::LapData
+    )
+    val, g, gI = _lap_vg(
+        γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, 0.0, 0.0, ηt, φ, sh, κ, cv, wv,
+        (; λI1, λI2, ρI, so, πg, rows), rwk, ctx, cond, d
+    )
     gl = (g[1:17]..., g[20:25]..., gI...)        # without ρ and λ2
     pullback(Δ) = (NoTangent(), map(x -> Δ .* x, gl)..., NoTangent(), NoTangent(), NoTangent(), NoTangent(), NoTangent())
     return val, pullback
@@ -1048,34 +1138,38 @@ end
 # (`lap_effects(d; tyres, slopes, dev, lead, tyre_mgmt, age, circuits)`)
 const _TA_OR_CONST = (ReverseDiff.TrackedArray, Vector{Float64})
 for Tβ in _TA_OR_CONST, Tsl in _TA_OR_CONST, Tdv in _TA_OR_CONST, Tη in _TA_OR_CONST, Tt in _TA_OR_CONST,
-    Tf in _TA_OR_CONST, Tc in _TA_OR_CONST, Td in _TA_OR_CONST
-    @eval ReverseDiff.@grad_from_chainrules lap_loglik(γ::ReverseDiff.TrackedArray, δ::ReverseDiff.TrackedArray,
-                                                       a::ReverseDiff.TrackedArray, b::ReverseDiff.TrackedArray,
-                                                       β::$Tβ, sl::$Tsl, dv::$Tdv, η::$Tη, td::$Tt, tm::$Tt,
-                                                       fage::$Tf, cx::$Tc, xr::ReverseDiff.TrackedArray,
-                                                       σ::ReverseDiff.TrackedReal,
-                                                       πr::ReverseDiff.TrackedArray, λr::ReverseDiff.TrackedArray,
-                                                       πd::$Td, ρ::ReverseDiff.TrackedReal, λ2::ReverseDiff.TrackedReal,
-                                                       ηt::ReverseDiff.TrackedArray, φ::ReverseDiff.TrackedArray,
-                                                       sh::ReverseDiff.TrackedArray, κ::ReverseDiff.TrackedArray,
-                                                       cv::ReverseDiff.TrackedArray, wv::ReverseDiff.TrackedArray,
-                                                       rwk::RaceWalk, ctx, cond, d::LapData)
+        Tf in _TA_OR_CONST, Tc in _TA_OR_CONST, Td in _TA_OR_CONST
+    @eval ReverseDiff.@grad_from_chainrules lap_loglik(
+        γ::ReverseDiff.TrackedArray, δ::ReverseDiff.TrackedArray,
+        a::ReverseDiff.TrackedArray, b::ReverseDiff.TrackedArray,
+        β::$Tβ, sl::$Tsl, dv::$Tdv, η::$Tη, td::$Tt, tm::$Tt,
+        fage::$Tf, cx::$Tc, xr::ReverseDiff.TrackedArray,
+        σ::ReverseDiff.TrackedReal,
+        πr::ReverseDiff.TrackedArray, λr::ReverseDiff.TrackedArray,
+        πd::$Td, ρ::ReverseDiff.TrackedReal, λ2::ReverseDiff.TrackedReal,
+        ηt::ReverseDiff.TrackedArray, φ::ReverseDiff.TrackedArray,
+        sh::ReverseDiff.TrackedArray, κ::ReverseDiff.TrackedArray,
+        cv::ReverseDiff.TrackedArray, wv::ReverseDiff.TrackedArray,
+        rwk::RaceWalk, ctx, cond, d::LapData
+    )
 end
 for Tβ in _TA_OR_CONST, Tsl in _TA_OR_CONST, Tdv in _TA_OR_CONST, Tη in _TA_OR_CONST, Tt in _TA_OR_CONST,
-    Tf in _TA_OR_CONST, Tc in _TA_OR_CONST, Td in _TA_OR_CONST
-    @eval ReverseDiff.@grad_from_chainrules lap_loglik_inc(γ::ReverseDiff.TrackedArray, δ::ReverseDiff.TrackedArray,
-                                                           a::ReverseDiff.TrackedArray, b::ReverseDiff.TrackedArray,
-                                                           β::$Tβ, sl::$Tsl, dv::$Tdv, η::$Tη, td::$Tt, tm::$Tt,
-                                                           fage::$Tf, cx::$Tc, xr::ReverseDiff.TrackedArray,
-                                                           σ::ReverseDiff.TrackedReal,
-                                                           πr::ReverseDiff.TrackedArray, λr::ReverseDiff.TrackedArray,
-                                                           πd::$Td, ηt::ReverseDiff.TrackedArray, φ::ReverseDiff.TrackedArray,
-                                                           sh::ReverseDiff.TrackedArray, κ::ReverseDiff.TrackedArray,
-                                                           cv::ReverseDiff.TrackedArray, wv::ReverseDiff.TrackedArray,
-                                                           λI1::ReverseDiff.TrackedArray, λI2::ReverseDiff.TrackedArray,
-                                                           ρI::ReverseDiff.TrackedReal, so::ReverseDiff.TrackedArray,
-                                                           πg::ReverseDiff.TrackedArray, rows::IncidentRows,
-                                                           rwk::RaceWalk, ctx, cond, d::LapData)
+        Tf in _TA_OR_CONST, Tc in _TA_OR_CONST, Td in _TA_OR_CONST
+    @eval ReverseDiff.@grad_from_chainrules lap_loglik_inc(
+        γ::ReverseDiff.TrackedArray, δ::ReverseDiff.TrackedArray,
+        a::ReverseDiff.TrackedArray, b::ReverseDiff.TrackedArray,
+        β::$Tβ, sl::$Tsl, dv::$Tdv, η::$Tη, td::$Tt, tm::$Tt,
+        fage::$Tf, cx::$Tc, xr::ReverseDiff.TrackedArray,
+        σ::ReverseDiff.TrackedReal,
+        πr::ReverseDiff.TrackedArray, λr::ReverseDiff.TrackedArray,
+        πd::$Td, ηt::ReverseDiff.TrackedArray, φ::ReverseDiff.TrackedArray,
+        sh::ReverseDiff.TrackedArray, κ::ReverseDiff.TrackedArray,
+        cv::ReverseDiff.TrackedArray, wv::ReverseDiff.TrackedArray,
+        λI1::ReverseDiff.TrackedArray, λI2::ReverseDiff.TrackedArray,
+        ρI::ReverseDiff.TrackedReal, so::ReverseDiff.TrackedArray,
+        πg::ReverseDiff.TrackedArray, rows::IncidentRows,
+        rwk::RaceWalk, ctx, cond, d::LapData
+    )
 end
 
 """
@@ -1114,22 +1208,26 @@ function start_h(a, b, sd, sc, g, fage, cx, xr, rwk::RaceWalk, d::LapData)
     for j in eachindex(d.s_y)
         gr = d.s_grid[j]
         h[j] = a[d.s_comp[j]] + b[d.s_mach[j]] + sd[d.s_comp[j]] + sc[d.s_mach[j]] + g[1] * gr + g[2] * gr^2 +
-               (d.s_abin[j] > 0 ? fage[d.s_abin[j]] : zero(T)) + circuit_term(cx, d.race_x, d.s_mach[j], d.s_race[j], nm) +
-               (rw ? xr[rwk.start[j]] : zero(T))
+            (d.s_abin[j] > 0 ? fage[d.s_abin[j]] : zero(T)) + circuit_term(cx, d.race_x, d.s_mach[j], d.s_race[j], nm) +
+            (rw ? xr[rwk.start[j]] : zero(T))
         hbar[d.s_race[j]] += h[j]
     end
-    for r in eachindex(hbar); d.s_race_n[r] > 0 && (hbar[r] /= d.s_race_n[r]); end
+    for r in eachindex(hbar)
+        d.s_race_n[r] > 0 && (hbar[r] /= d.s_race_n[r])
+    end
     return h, hbar
 end
 
-function ChainRulesCore.rrule(::typeof(start_loglik), γ1, a, b, sd, sc, g, fage, cx, xr, σ, π, λ, πd, rwk::RaceWalk,
-                              d::LapData)
+function ChainRulesCore.rrule(
+        ::typeof(start_loglik), γ1, a, b, sd, sc, g, fage, cx, xr, σ, π, λ, πd, rwk::RaceWalk,
+        d::LapData
+    )
     h, hbar = start_h(a, b, sd, sc, g, fage, cx, xr, rwk, d)
     gxr, rw = zeros(length(xr)), !isempty(rwk.start)
     N = length(d.s_y)
     gμ = zeros(N)
     gγ, ga, gb, gsd, gsc, gg = zeros(length(γ1)), zeros(length(a)), zeros(length(b)), zeros(length(sd)),
-                               zeros(length(sc)), zeros(2)
+        zeros(length(sc)), zeros(2)
     gfage, gcx = zeros(length(fage)), zeros(length(cx))
     nm = length(d.machines)
     gσ, gπ, gλ, val = 0.0, 0.0, 0.0, 0.0
@@ -1149,17 +1247,21 @@ function ChainRulesCore.rrule(::typeof(start_loglik), γ1, a, b, sd, sc, g, fage
     end
     _start_h_pullback!((; ga, gb, gsd, gsc, gg, gfage, gcx, gxr), gμ, gγ, rw, rwk, d)
     gs = (gσ, gπ, gλ)          # bound once, so the closure does not box the loop's sums (see lap_loglik)
-    pullback(Δ) = (NoTangent(), Δ .* gγ, Δ .* ga, Δ .* gb, Δ .* gsd, Δ .* gsc, Δ .* gg, Δ .* gfage, Δ .* gcx, Δ .* gxr,
-                   Δ * gs[1], Δ * gs[2], Δ * gs[3], Δ .* gπd, NoTangent(), NoTangent())
+    pullback(Δ) = (
+        NoTangent(), Δ .* gγ, Δ .* ga, Δ .* gb, Δ .* gsd, Δ .* gsc, Δ .* gg, Δ .* gfage, Δ .* gcx, Δ .* gxr,
+        Δ * gs[1], Δ * gs[2], Δ * gs[3], Δ .* gπd, NoTangent(), NoTangent(),
+    )
     return val, pullback
 end
 for Tf in _TA_OR_CONST, Tc in _TA_OR_CONST, Td in _TA_OR_CONST
-    @eval ReverseDiff.@grad_from_chainrules start_loglik(γ1::ReverseDiff.TrackedArray, a::ReverseDiff.TrackedArray,
-                                                         b::ReverseDiff.TrackedArray, sd::ReverseDiff.TrackedArray,
-                                                         sc::ReverseDiff.TrackedArray, g::ReverseDiff.TrackedArray,
-                                                         fage::$Tf, cx::$Tc, xr::ReverseDiff.TrackedArray,
-                                                         σ::ReverseDiff.TrackedReal, π::ReverseDiff.TrackedReal,
-                                                         λ::ReverseDiff.TrackedReal, πd::$Td, rwk::RaceWalk, d::LapData)
+    @eval ReverseDiff.@grad_from_chainrules start_loglik(
+        γ1::ReverseDiff.TrackedArray, a::ReverseDiff.TrackedArray,
+        b::ReverseDiff.TrackedArray, sd::ReverseDiff.TrackedArray,
+        sc::ReverseDiff.TrackedArray, g::ReverseDiff.TrackedArray,
+        fage::$Tf, cx::$Tc, xr::ReverseDiff.TrackedArray,
+        σ::ReverseDiff.TrackedReal, π::ReverseDiff.TrackedReal,
+        λ::ReverseDiff.TrackedReal, πd::$Td, rwk::RaceWalk, d::LapData
+    )
 end
 
 # The starts' per-start mean gradients gμ (and the race intercepts' gγ, their sums per race) taken
@@ -1197,20 +1299,26 @@ function ChainRulesCore.rrule(::typeof(start_mu), γ1, a, b, sd, sc, g, fage, cx
     function pullback(Δ)
         gμ = collect(Float64, ChainRulesCore.unthunk(Δ))
         gγ = zeros(length(γ1))
-        for j in eachindex(d.s_y); gγ[d.s_race[j]] += gμ[j]; end
-        G = (; ga = zeros(length(a)), gb = zeros(length(b)), gsd = zeros(length(sd)), gsc = zeros(length(sc)), gg = zeros(2),
-             gfage = zeros(length(fage)), gcx = zeros(length(cx)), gxr = zeros(length(xr)))
+        for j in eachindex(d.s_y)
+            gγ[d.s_race[j]] += gμ[j]
+        end
+        G = (;
+            ga = zeros(length(a)), gb = zeros(length(b)), gsd = zeros(length(sd)), gsc = zeros(length(sc)), gg = zeros(2),
+            gfage = zeros(length(fage)), gcx = zeros(length(cx)), gxr = zeros(length(xr)),
+        )
         _start_h_pullback!(G, gμ, gγ, !isempty(rwk.start), rwk, d)
         return (NoTangent(), gγ, G.ga, G.gb, G.gsd, G.gsc, G.gg, G.gfage, G.gcx, G.gxr, NoTangent(), NoTangent())
     end
     return μ, pullback
 end
 for Tf in _TA_OR_CONST, Tc in _TA_OR_CONST
-    @eval ReverseDiff.@grad_from_chainrules start_mu(γ1::ReverseDiff.TrackedArray, a::ReverseDiff.TrackedArray,
-                                                     b::ReverseDiff.TrackedArray, sd::ReverseDiff.TrackedArray,
-                                                     sc::ReverseDiff.TrackedArray, g::ReverseDiff.TrackedArray,
-                                                     fage::$Tf, cx::$Tc, xr::ReverseDiff.TrackedArray, rwk::RaceWalk,
-                                                     d::LapData)
+    @eval ReverseDiff.@grad_from_chainrules start_mu(
+        γ1::ReverseDiff.TrackedArray, a::ReverseDiff.TrackedArray,
+        b::ReverseDiff.TrackedArray, sd::ReverseDiff.TrackedArray,
+        sc::ReverseDiff.TrackedArray, g::ReverseDiff.TrackedArray,
+        fage::$Tf, cx::$Tc, xr::ReverseDiff.TrackedArray, rwk::RaceWalk,
+        d::LapData
+    )
 end
 
 """
@@ -1245,9 +1353,13 @@ function _segment_inc(x, σ, q, λ, λI1, λI2, ρI, prev, grp::Vector{Int}, ng:
         P[9, k] = p1I1; P[10, k] = p1I2; P[11, k] = p1ρ
     end
     mx = [float(p) for p in prev]
-    for k in 1:n; V[k] > mx[grp[k]] && (mx[grp[k]] = V[k]); end
+    for k in 1:n
+        V[k] > mx[grp[k]] && (mx[grp[k]] = V[k])
+    end
     sm = [isfinite(prev[g]) ? exp(prev[g] - mx[g]) : 0.0 for g in 1:ng]
-    for k in 1:n; sm[grp[k]] += exp(V[k] - mx[grp[k]]); end
+    for k in 1:n
+        sm[grp[k]] += exp(V[k] - mx[grp[k]])
+    end
     out = [sm[g] > 0 ? mx[g] + log(sm[g]) : -Inf for g in 1:ng]
     return vcat(out, s0), V, P
 end
@@ -1274,10 +1386,12 @@ function ChainRulesCore.rrule(::typeof(segment_inc), x, σ, q, λ, λI1, λI2, �
     return out, pullback
 end
 for Tp in _TA_OR_CONST
-    @eval ReverseDiff.@grad_from_chainrules segment_inc(x::ReverseDiff.TrackedArray, σ::ReverseDiff.TrackedArray,
-                                                        q::ReverseDiff.TrackedArray, λ::ReverseDiff.TrackedArray,
-                                                        λI1::ReverseDiff.TrackedArray, λI2::ReverseDiff.TrackedArray,
-                                                        ρI::ReverseDiff.TrackedReal, prev::$Tp, grp::Vector{Int}, ng::Int)
+    @eval ReverseDiff.@grad_from_chainrules segment_inc(
+        x::ReverseDiff.TrackedArray, σ::ReverseDiff.TrackedArray,
+        q::ReverseDiff.TrackedArray, λ::ReverseDiff.TrackedArray,
+        λI1::ReverseDiff.TrackedArray, λI2::ReverseDiff.TrackedArray,
+        ρI::ReverseDiff.TrackedReal, prev::$Tp, grp::Vector{Int}, ng::Int
+    )
 end
 
 """
@@ -1394,12 +1508,14 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
   a faster wet limit the likelihood falls slowly (the losses absorb it; nothing absorbs laps
   faster than the limit), and with ~30 wet laps it is nearly flat there.
 """
-@model function lap_effects(d::LapData, mach_counts::Vector{Int}, age_basis, tyres::Bool, slopes::Bool, dev::Bool,
-                            lead::Bool, tyre_mgmt::Bool, starts::Bool, age::Bool, circuits::Bool, track::Bool = false,
-                            dinc::Bool = false, cw = nothing, works::Bool = false, big::Bool = false,
-                            rw = nothing, sdrv::Bool = true, dinc1::Bool = false, ctx = LapContext(),
-                            cond = LapConditions(), wcw = nothing, drv = nothing, xl = nothing, sl_ext = nothing,
-                            fage_ext = nothing, inc = nothing, dinc_ext = nothing)
+@model function lap_effects(
+        d::LapData, mach_counts::Vector{Int}, age_basis, tyres::Bool, slopes::Bool, dev::Bool,
+        lead::Bool, tyre_mgmt::Bool, starts::Bool, age::Bool, circuits::Bool, track::Bool = false,
+        dinc::Bool = false, cw = nothing, works::Bool = false, big::Bool = false,
+        rw = nothing, sdrv::Bool = true, dinc1::Bool = false, ctx = LapContext(),
+        cond = LapConditions(), wcw = nothing, drv = nothing, xl = nothing, sl_ext = nothing,
+        fage_ext = nothing, inc = nothing, dinc_ext = nothing
+    )
     # `drv`: driver effects given from outside (the joint race + lap model, #128), in place
     # of the sampled a_comp and its spread σ_comp
     drv === nothing && (σ_comp ~ truncated(Normal(0, 2); lower = 0))
@@ -1487,7 +1603,7 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         # seasons as their own groups); slicing would put every element on the tape
         ns = length(mach_counts)
         cx = τ_cx[repeat(1:nk; inner = nm)] .*
-             center_by(u_cx, reduce(vcat, [d.mach_season .+ (k - 1) * ns for k in 1:nk]), repeat(mach_counts, nk))
+            center_by(u_cx, reduce(vcat, [d.mach_season .+ (k - 1) * ns for k in 1:nk]), repeat(mach_counts, nk))
     else
         cx = zeros(nm * nk)
     end
@@ -1505,7 +1621,7 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         λr = exp.(a_λ .+ zeros(nr))
     end
     if dinc                 # per-driver incident proneness, centred (#108, as #101): on the big-loss share
-                            # with big losses, else on logit π (see lap_loglik)
+        # with big losses, else on logit π (see lap_loglik)
         τ_dinc ~ truncated(Normal(0, 0.5); lower = 0)
         u_dinc ~ StdNormalVec(length(d.competitors))
         πd = τ_dinc .* (u_dinc .- mean(u_dinc))
@@ -1639,8 +1755,10 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         wv = 0 .* a_π .+ zeros(1)
     end
     if inc === nothing      # with the incident term the laps' likelihood is taken last, segment by segment
-        @addlogprob! lap_loglik(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ρ, λ2, ηt, φ, sh, κ, cv, wv,
-                                rwk, ctx, cond, d)
+        @addlogprob! lap_loglik(
+            γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ρ, λ2, ηt, φ, sh, κ, cv, wv,
+            rwk, ctx, cond, d
+        )
     end
     if starts
         sd = sdrv ? career_slopes(τ_sd, u_sd) : 0 .* a_π .+ zeros(length(d.competitors))   # τ·(u - mean u)
@@ -1663,8 +1781,10 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         τ_x ~ HalfNormalVec(xl.τ_sd, nt)                          # spread of its groups' shifts
         if xl.centred       # the group shifts themselves, ν_g ~ N(μ_x[t], τ_x[t]) (#172)
             ν_x ~ FlatVec(length(d.group_type))
-            Turing.@addlogprob! (; logprior = -sum(abs2.((ν_x .- μ_x[xl.gt]) ./ τ_x[xl.gt])) / 2 - sum(xl.ngt .* log.(τ_x)) -
-                                         length(ν_x) * log(2π) / 2)
+            Turing.@addlogprob! (;
+                logprior = -sum(abs2.((ν_x .- μ_x[xl.gt]) ./ τ_x[xl.gt])) / 2 - sum(xl.ngt .* log.(τ_x)) -
+                    length(ν_x) * log(2π) / 2,
+            )
             νx = ν_x
         else
             u_x ~ StdNormalVec(length(d.group_type))
@@ -1702,19 +1822,25 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         if starts
             ns = length(d.s_y)
             μs = start_mu(γ1, a, b, sd, sc, g1, fage, cx, xr, rwk, d)
-            seg = segment_inc(d.s_y .- μs, σ1 .+ zeros(ns), logistic.(a_π1 .+ πd1[d.s_comp]), exp(a_λ1) .+ zeros(ns),
-                              λI1[d.s_race], λI2[d.s_race], ρI, so, inc.gs, ng)
+            seg = segment_inc(
+                d.s_y .- μs, σ1 .+ zeros(ns), logistic.(a_π1 .+ πd1[d.s_comp]), exp(a_λ1) .+ zeros(ns),
+                λI1[d.s_race], λI2[d.s_race], ρI, so, inc.gs, ng
+            )
             @addlogprob! seg[ng + 1]
             so = seg[1:ng]
         end
         if xl !== nothing
-            seg = segment_inc(d.x_y .- other_lap_mu(γ, a, b, xr, νx, xl, d), σ_x[xl.xt], logistic.(a_qx[xl.xt]),
-                              exp.(a_lx[xl.xt]), λI1[d.x_race], λI2[d.x_race], ρI, so, inc.go, ng)
+            seg = segment_inc(
+                d.x_y .- other_lap_mu(γ, a, b, xr, νx, xl, d), σ_x[xl.xt], logistic.(a_qx[xl.xt]),
+                exp.(a_lx[xl.xt]), λI1[d.x_race], λI2[d.x_race], ρI, so, inc.go, ng
+            )
             @addlogprob! seg[ng + 1]
             so = seg[1:ng]
         end
-        @addlogprob! lap_loglik_inc(γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ηt, φ, sh, κ, cv, wv,
-                                    λI1, λI2, ρI, so, logistic.(a_πi .+ oi[inc.comp]), inc, rwk, ctx, cond, d)
+        @addlogprob! lap_loglik_inc(
+            γ, δ, a, b, β, sl, dv, η, td, tm, fage, cx, xr, σ, πr, λr, πd, ηt, φ, sh, κ, cv, wv,
+            λI1, λI2, ρI, so, logistic.(a_πi .+ oi[inc.comp]), inc, rwk, ctx, cond, d
+        )
     end
 end
 
@@ -1728,8 +1854,10 @@ car-season offsets).
 """
 function CarWalks(d::LapData, cars = car_table())
     seas = [d.seasons[s] for s in d.mach_season]
-    rows = DataFrame(season = seas, round = fill(-1, length(seas)), competitor_id = fill("", length(seas)),
-                     machine_id = [replace(m, Regex("_$(y)\$") => "") for (m, y) in zip(d.machines, seas)])
+    rows = DataFrame(
+        season = seas, round = fill(-1, length(seas)), competitor_id = fill("", length(seas)),
+        machine_id = [replace(m, Regex("_$(y)\$") => "") for (m, y) in zip(d.machines, seas)]
+    )
     return CarWalks(rows, first(d.seasons), last(d.seasons), cars)
 end
 
@@ -1737,10 +1865,16 @@ end
 function RaceWalk(d::LapData, cars = car_table())
     cw = CarWalks(d, cars)
     works = [first(rsplit(cw.chassis.names[cw.row_ch[m]], " "; limit = 2)) for m in eachindex(d.machines)]
-    keys = sort(unique(vcat([(works[m], r) for (m, r) in zip(d.mach, d.race)],
-                            [(works[m], r) for (m, r) in zip(d.s_mach, d.s_race)])))
+    keys = sort(
+        unique(
+            vcat(
+                [(works[m], r) for (m, r) in zip(d.mach, d.race)],
+                [(works[m], r) for (m, r) in zip(d.s_mach, d.s_race)]
+            )
+        )
+    )
     idx = Dict(k => i for (i, k) in enumerate(keys))
-    own = Set{Tuple{String,Int}}((String(r.works_id), Int(r.season)) for r in eachrow(cars.ownership))
+    own = Set{Tuple{String, Int}}((String(r.works_id), Int(r.season)) for r in eachrow(cars.ownership))
     regs = cars.regulations.season[cars.regulations.chassis .== 1]
     season(r) = d.seasons[d.race_season[r]]
     n = length(keys)
@@ -1759,10 +1893,12 @@ function RaceWalk(d::LapData, cars = car_table())
         end
     end
     race = [r for (_, r) in keys]
-    return RaceWalk(prev, fst, bnd, ow, rg, race, [count(==(r), race) for r in eachindex(d.races)],
-                    ["$(w) $(d.races[r])" for (w, r) in keys],
-                    [idx[(works[m], r)] for (m, r) in zip(d.mach, d.race)],
-                    [idx[(works[m], r)] for (m, r) in zip(d.s_mach, d.s_race)])
+    return RaceWalk(
+        prev, fst, bnd, ow, rg, race, [count(==(r), race) for r in eachindex(d.races)],
+        ["$(w) $(d.races[r])" for (w, r) in keys],
+        [idx[(works[m], r)] for (m, r) in zip(d.mach, d.race)],
+        [idx[(works[m], r)] for (m, r) in zip(d.s_mach, d.s_race)]
+    )
 end
 
 # Step sd of each race-level chassis state: a works' first race σ0; within a season
@@ -1778,13 +1914,15 @@ function race_walk_sd(τ_cr, τ_co, σ0, δ_own, δ_reg, rw::RaceWalk)
 end
 
 lap_mach_counts(d::LapData) = [count(==(k), d.mach_season) for k in eachindex(d.seasons)]
-function lap_effects(d::LapData; tyres::Bool = true, slopes::Bool = false, dev::Bool = false, lead::Bool = false,
-                     tyre_mgmt::Bool = false, starts::Bool = false, age::Bool = false, circuits::Bool = false,
-                     track::Bool = false, dinc::Bool = false, walk::Bool = false, works::Bool = false,
-                     big::Bool = false, rwalk::Bool = false, sdrv::Bool = true, dinc1::Bool = false,
-                     cars = walk || rwalk ? car_table() : nothing, ctx = LapContext(), cond = LapConditions(),
-                     rwrel::Bool = false, rwrels::Bool = false, age_order::Int = 1, drv = nothing, alllaps::Bool = false,
-                     incident::Bool = false, dinc_ext = nothing, xcentred::Bool = false, xτ_sd::Real = 5.0)
+function lap_effects(
+        d::LapData; tyres::Bool = true, slopes::Bool = false, dev::Bool = false, lead::Bool = false,
+        tyre_mgmt::Bool = false, starts::Bool = false, age::Bool = false, circuits::Bool = false,
+        track::Bool = false, dinc::Bool = false, walk::Bool = false, works::Bool = false,
+        big::Bool = false, rwalk::Bool = false, sdrv::Bool = true, dinc1::Bool = false,
+        cars = walk || rwalk ? car_table() : nothing, ctx = LapContext(), cond = LapConditions(),
+        rwrel::Bool = false, rwrels::Bool = false, age_order::Int = 1, drv = nothing, alllaps::Bool = false,
+        incident::Bool = false, dinc_ext = nothing, xcentred::Bool = false, xτ_sd::Real = 5.0
+    )
     rwrel && !rwalk && throw(ArgumentError("rwrel reparametrises the race walk: it needs rwalk"))
     rwrels && !(rwrel && slopes) && throw(ArgumentError("rwrels adds the career slopes to rwrel: it needs rwrel and slopes"))
     (ctx.traffic || ctx.fpace) && size(ctx.tbin, 1) != length(d.y) &&
@@ -1803,15 +1941,21 @@ function lap_effects(d::LapData; tyres::Bool = true, slopes::Bool = false, dev::
     pool = cond.on && cond.wetdev && cond.wetpool
     pool && cars === nothing && (cars = car_table())
     basis = age ? AgeCurveBasis(d.age_years, d.age_rows; order = age_order) : nothing
-    return lap_effects(d, lap_mach_counts(d), basis, tyres, slopes, dev, lead, tyre_mgmt, starts, age, circuits, track, dinc,
-                       walk ? CarWalks(d, cars) : nothing, works, big,
-                       rwalk ? (rwk = RaceWalk(d, cars); (; rwk, cw = CarWalks(d, cars), W = rwrel ? walk_driver_shares(d, rwk) : nothing,
-                                                         Ws = rwrels ? walk_driver_shares(d, rwk; age = true) : nothing)) :
-                               nothing, sdrv, dinc1, ctx, cond,
-                       pool ? CarWalks(d, cars) : nothing, drv,
-                       alllaps ? OtherLaps(d, rwalk ? RaceWalk(d, cars) : nothing; centred = xcentred, τ_sd = xτ_sd) : nothing,
-                       nothing, nothing,
-                       incident ? IncidentRows(d; starts, other = alllaps) : nothing, dinc_ext)
+    return lap_effects(
+        d, lap_mach_counts(d), basis, tyres, slopes, dev, lead, tyre_mgmt, starts, age, circuits, track, dinc,
+        walk ? CarWalks(d, cars) : nothing, works, big,
+        rwalk ? (
+                rwk = RaceWalk(d, cars); (;
+                    rwk, cw = CarWalks(d, cars), W = rwrel ? walk_driver_shares(d, rwk) : nothing,
+                    Ws = rwrels ? walk_driver_shares(d, rwk; age = true) : nothing,
+                )
+            ) :
+            nothing, sdrv, dinc1, ctx, cond,
+        pool ? CarWalks(d, cars) : nothing, drv,
+        alllaps ? OtherLaps(d, rwalk ? RaceWalk(d, cars) : nothing; centred = xcentred, τ_sd = xτ_sd) : nothing,
+        nothing, nothing,
+        incident ? IncidentRows(d; starts, other = alllaps) : nothing, dinc_ext
+    )
 end
 
 """
@@ -1854,7 +1998,7 @@ function OtherLaps(d::LapData, rwk; centred::Bool = false, τ_sd::Real = 5.0)
     if rwk === nothing
         state, Wx = zeros(Int, length(d.x_y)), zeros(nr, 0)
     else
-        st = Dict{Tuple{Int,Int},Int}()
+        st = Dict{Tuple{Int, Int}, Int}()
         Wx = zeros(nr, length(rwk.prev))
         for j in 1:N
             st[(d.race[j], d.mach[j])] = rwk.lap[j]
@@ -1865,8 +2009,10 @@ function OtherLaps(d::LapData, rwk; centred::Bool = false, τ_sd::Real = 5.0)
         state = [st[(d.x_race[k], d.x_mach[k])] for k in eachindex(d.x_y)]
     end
     gt = [ti[t] for t in d.group_type]
-    return OtherLaps(types, gt, [ti[t] for t in d.x_type], state, Wa, Wb, Wx, centred, Float64(τ_sd),
-                     [count(==(t), gt) for t in eachindex(types)])
+    return OtherLaps(
+        types, gt, [ti[t] for t in d.x_type], state, Wa, Wb, Wx, centred, Float64(τ_sd),
+        [count(==(t), gt) for t in eachindex(types)]
+    )
 end
 
 """
@@ -1883,10 +2029,16 @@ function other_laps_init(d::LapData, xl::OtherLaps)
     τ_x = [count(==(t), xl.gt) > 1 ? max(std(gm[xl.gt .== t]), 0.5) : 1.0 for t in 1:nt]
     resid = d.x_y .- gm[d.x_group]
     # the Gaussian scale from the middle of each type's residuals (MAD), the loss from what lies above
-    σ_x = [count(==(t), xl.xt) > 1 ? max(1.4826 * median(abs.(resid[xl.xt .== t] .- median(resid[xl.xt .== t]))), 0.5) : 1.0
-           for t in 1:nt]
+    σ_x = [
+        count(==(t), xl.xt) > 1 ? max(1.4826 * median(abs.(resid[xl.xt .== t] .- median(resid[xl.xt .== t]))), 0.5) : 1.0
+            for t in 1:nt
+    ]
     a_qx = fill(-1.5, nt)
-    a_lx = [let r = resid[xl.xt .== t], hi = r[r .> 2σ_x[t]]; log(isempty(hi) ? 5.0 : max(mean(hi), 1.0)) end for t in 1:nt]
+    a_lx = [
+        let r = resid[xl.xt .== t], hi = r[r .> 2σ_x[t]]
+            log(isempty(hi) ? 5.0 : max(mean(hi), 1.0))
+        end for t in 1:nt
+    ]
     shifts = xl.centred ? (; ν_x = gm) : (; u_x = (gm .- μ_x[xl.gt]) ./ τ_x[xl.gt])
     return (; μ_x, τ_x, shifts..., σ_x, a_qx, a_lx)
 end
@@ -1940,9 +2092,11 @@ function ChainRulesCore.rrule(::typeof(other_lap_mu), γ, a, b, xr, ν, xl::Othe
     end
     return μ, pullback
 end
-ReverseDiff.@grad_from_chainrules other_lap_mu(γ::ReverseDiff.TrackedArray, a::ReverseDiff.TrackedArray,
-                                               b::ReverseDiff.TrackedArray, xr::ReverseDiff.TrackedArray,
-                                               ν::ReverseDiff.TrackedArray, xl::OtherLaps, d::LapData)
+ReverseDiff.@grad_from_chainrules other_lap_mu(
+    γ::ReverseDiff.TrackedArray, a::ReverseDiff.TrackedArray,
+    b::ReverseDiff.TrackedArray, xr::ReverseDiff.TrackedArray,
+    ν::ReverseDiff.TrackedArray, xl::OtherLaps, d::LapData
+)
 
 """
     fit_laps(d::LapData; n_samples=1000, n_chains=1, checkpoint=nothing, seed=1, ...)
@@ -1957,22 +2111,26 @@ metric and step size (`lap_warm_sampler`) and adapts for `n_adapts` iterations.
 the adapted step size; on large fits that can keep every chain at the same tree
 depth when some would otherwise adapt just past a doubling (#62).
 """
-function fit_laps(d::LapData; n_samples::Int = 1000, n_chains::Int = 1, ensemble = MCMCSerial(),
-                  sampler = gap_sampler(), rng = Random.default_rng(), progress::Bool = true,
-                  progress_log::Union{Nothing,IO} = nothing, log_every::Int = 100,
-                  checkpoint::Union{Nothing,AbstractString} = nothing, seed::Int = 1,
-                  warm_start = nothing, n_adapts::Int = 500, tyres::Bool = true, slopes::Bool = false,
-                  dev::Bool = false, lead::Bool = false, tyre_mgmt::Bool = false, starts::Bool = false,
-                  age::Bool = false, circuits::Bool = false, track::Bool = false, dinc::Bool = false,
-                  walk::Bool = false, works::Bool = false, big::Bool = false, rwalk::Bool = false, sdrv::Bool = true,
-                  dinc1::Bool = false, cars = walk || rwalk ? car_table() : nothing, ctx = LapContext(),
-                  cond = LapConditions(), rwrel::Bool = false, rwrels::Bool = false, age_order::Int = 1, δ::Real = 0.8,
-                  alllaps::Bool = false, kwargs...)
+function fit_laps(
+        d::LapData; n_samples::Int = 1000, n_chains::Int = 1, ensemble = MCMCSerial(),
+        sampler = gap_sampler(), rng = Random.default_rng(), progress::Bool = true,
+        progress_log::Union{Nothing, IO} = nothing, log_every::Int = 100,
+        checkpoint::Union{Nothing, AbstractString} = nothing, seed::Int = 1,
+        warm_start = nothing, n_adapts::Int = 500, tyres::Bool = true, slopes::Bool = false,
+        dev::Bool = false, lead::Bool = false, tyre_mgmt::Bool = false, starts::Bool = false,
+        age::Bool = false, circuits::Bool = false, track::Bool = false, dinc::Bool = false,
+        walk::Bool = false, works::Bool = false, big::Bool = false, rwalk::Bool = false, sdrv::Bool = true,
+        dinc1::Bool = false, cars = walk || rwalk ? car_table() : nothing, ctx = LapContext(),
+        cond = LapConditions(), rwrel::Bool = false, rwrels::Bool = false, age_order::Int = 1, δ::Real = 0.8,
+        alllaps::Bool = false, kwargs...
+    )
     checkpoint === nothing || n_chains == 1 || throw(ArgumentError("checkpointed fits run one chain per call"))
     warm_start === nothing || checkpoint !== nothing ||
         throw(ArgumentError("warm_start is implemented for checkpointed fits"))
-    model = lap_effects(d; tyres, slopes, dev, lead, tyre_mgmt, starts, age, circuits, track, dinc, walk, works, big, rwalk,
-                        sdrv, dinc1, cars, ctx, cond, rwrel, rwrels, age_order, alllaps)
+    model = lap_effects(
+        d; tyres, slopes, dev, lead, tyre_mgmt, starts, age, circuits, track, dinc, walk, works, big, rwalk,
+        sdrv, dinc1, cars, ctx, cond, rwrel, rwrels, age_order, alllaps
+    )
     cw = model.args.cw
     rwm = model.args.rw
     wcw = model.args.wcw
@@ -1994,74 +2152,114 @@ function fit_laps(d::LapData; n_samples::Int = 1000, n_chains::Int = 1, ensemble
     β0 = tyres ? (X' * X) \ (X' * res0) : Float64[]
     e0 = res0 .- X * β0
     σ0 = 1.4826 * median(abs.(e0 .- median(e0)))
-    init_all() = merge((; σ_comp = 0.3 + 0.4 * rand(rng), σ_mach = 0.3 + 0.4 * rand(rng),
-                             σ = σ0 * (0.9 + 0.2 * rand(rng)),
-                             a_comp = 0.05 .* randn(rng, length(d.competitors)),
-                             b_mach = 0.05 .* randn(rng, length(d.machines)),
-                             μ_γ = mean(γ0), γ = γ0 .+ 0.05 .* randn(rng, length(γ0)),
-                             μ_δ = mean(δ0), τ_δ = std(δ0) * (0.9 + 0.2 * rand(rng)),
-                             δ = δ0 .+ 0.05 .* randn(rng, length(δ0)),
-                             a_π = -1.5 + 0.1 * randn(rng), a_λ = 0.1 * randn(rng)),
-                            tyres ? (; β = β0 .+ 0.01 .* randn(rng, length(β0))) : (;),
-                            slopes ? (; τ_slope = 0.1 + 0.1 * rand(rng),
-                                        u_slope = 0.1 .* randn(rng, length(d.competitors))) : (;),
-                            dev ? (; τ_dev = 0.1 + 0.1 * rand(rng), u_dev = 0.1 .* randn(rng, length(d.machines))) : (;),
-                            lead ? (; η = 0.01 .* randn(rng, 1)) : (;),
-                            tyre_mgmt ? (; τ_td = 0.05 + 0.05 * rand(rng), u_td = 0.1 .* randn(rng, length(d.competitors)),
-                                           τ_tm = 0.05 + 0.05 * rand(rng), u_tm = 0.1 .* randn(rng, length(d.machines))) : (;),
-                            starts ? (; γ1 = 0.05 .* randn(rng, length(d.races)), τ_sd = 0.1 + 0.1 * rand(rng),
-                                        u_sd = 0.1 .* randn(rng, length(d.competitors)), τ_sc = 0.1 + 0.1 * rand(rng),
-                                        u_sc = 0.1 .* randn(rng, length(d.machines)), g1 = 0.1 .* randn(rng, 2),
-                                        σ1 = (isempty(d.s_y) ? 1.0 : 1.4826 * median(abs.(d.s_y .- median(d.s_y)))) * (0.9 + 0.2 * rand(rng)),
-                                        a_π1 = -1.5 + 0.1 * randn(rng), a_λ1 = 0.1 * randn(rng)) : (;),
-                            age ? (; τ_age = 0.02 + 0.02 * rand(rng), e_age = 0.1 .* randn(rng, length(d.age_years) - age_order)) : (;),
-                            circuits ? (; τ_cx = 0.05 .+ 0.05 .* rand(rng, size(d.race_x, 2)),
-                                          u_cx = 0.1 .* randn(rng, length(d.machines) * size(d.race_x, 2))) : (;),
-                            track ? (; β_track_π = 0.1 .* randn(rng, size(d.race_track, 2)),
-                                       β_track_λ = 0.1 .* randn(rng, size(d.race_track, 2))) : (;),
-                            dinc ? (; τ_dinc = 0.05 + 0.05 * rand(rng), u_dinc = 0.1 .* randn(rng, length(d.competitors))) : (;),
-                            walk ? (; τ_ch = 0.1 + 0.1 * rand(rng), σ0_ch = 0.3 + 0.4 * rand(rng),
-                                      z_ch = 0.1 .* randn(rng, length(cw.chassis.prev)),
-                                      τ_en = 0.05 + 0.05 * rand(rng), σ0_en = 0.1 + 0.2 * rand(rng),
-                                      z_en = 0.1 .* randn(rng, length(cw.engine.prev)),
-                                      δ_own = 0.1 + 0.1 * rand(rng), δ_reg = 0.1 + 0.1 * rand(rng)) : (;),
-                            works ? (; β_works = 0.1 * randn(rng)) : (;),
-                            big ? (; a_ρ = log(0.05 / 0.95) + 0.1 * randn(rng), δ_λ2 = log(10) + 0.1 * randn(rng)) : (;),
-                            dinc1 ? (; τ_dinc1 = 0.05 + 0.05 * rand(rng),
-                                       u_dinc1 = 0.1 .* randn(rng, length(d.competitors))) : (;),
-                            rwalk ? (; τ_cr = 0.05 + 0.05 * rand(rng), τ_co = 0.2 + 0.2 * rand(rng),
-                                       σ0_ch = 0.3 + 0.4 * rand(rng), δ_own = 0.1 + 0.1 * rand(rng), δ_reg = 0.1 + 0.1 * rand(rng),
-                                       NamedTuple{(rwrel ? :xt_cr : :xs_cr,)}((0.1 .* randn(rng, length(rwm.rwk.prev)),))...) : (;),
-                            ctx.traffic ? (; η_tr = 0.05 .* randn(rng, length(ctx.tnames))) : (;),
-                            ctx.fpace ? (; β_fp = 1 + 0.05 * randn(rng), τ_fp = 0.05 + 0.05 * rand(rng),
-                                           u_fp = 0.1 .* randn(rng, length(d.machines)), κ_fp = 0.05 .* randn(rng, 2)) : (;),
-                            ctx.short ? (; τ_sh = 0.05 .+ 0.05 .* rand(rng, 4),
-                                           u_sh = 0.1 .* randn(rng, 2length(d.competitors) + 2length(d.machines))) : (;),
-                            cond.on ? (; z_cond = 0.01 .* randn(rng, length(cond_names(ctx.short)))) : (;),
-                            cond.on && cond.racedeg ? (; τ_rd = 0.1 + 0.1 * rand(rng), u_rd = 0.1 .* randn(rng, length(d.races))) : (;),
-                            cond.on && cond.wetdev && cond.wetpool ?
-                                (; σ0_wet = 0.2 + 0.2 * rand(rng), τ_wws = 0.1 + 0.1 * rand(rng),
-                                   z_wet = 0.1 .* randn(rng, length(wcw.chassis.prev)), τ_wetd = 0.2 + 0.2 * rand(rng),
-                                   u_wetd = 0.1 .* randn(rng, length(d.competitors))) :
-                            cond.on && cond.wetdev && !cond.wetcar ?
-                                (; τ_wetd = 0.2 + 0.2 * rand(rng), u_wetd = 0.1 .* randn(rng, length(d.competitors))) :
-                            cond.on && cond.wetdev && cond.wetmin > 0 ?
-                                merge((; τ_wetc = 0.1 + 0.1 * rand(rng), u_wetc = 0.1 .* randn(rng, length(cond.wetcars)),
-                                         τ_wetd = 0.2 + 0.2 * rand(rng), u_wetd = 0.1 .* randn(rng, length(d.competitors))),
-                                      isempty(cond.wetraces) ? (;) :
-                                      (; τ_wr = 0.5 + 0.5 * rand(rng), u_wr = 0.1 .* randn(rng, length(cond.wetraces)))) :
-                            cond.on && cond.wetdev ? (; τ_wet = 0.1 .+ 0.1 .* rand(rng, 2),
-                                                        u_wet = 0.1 .* randn(rng, length(d.machines) + length(d.competitors))) : (;))
+    init_all() = merge(
+        (;
+            σ_comp = 0.3 + 0.4 * rand(rng), σ_mach = 0.3 + 0.4 * rand(rng),
+            σ = σ0 * (0.9 + 0.2 * rand(rng)),
+            a_comp = 0.05 .* randn(rng, length(d.competitors)),
+            b_mach = 0.05 .* randn(rng, length(d.machines)),
+            μ_γ = mean(γ0), γ = γ0 .+ 0.05 .* randn(rng, length(γ0)),
+            μ_δ = mean(δ0), τ_δ = std(δ0) * (0.9 + 0.2 * rand(rng)),
+            δ = δ0 .+ 0.05 .* randn(rng, length(δ0)),
+            a_π = -1.5 + 0.1 * randn(rng), a_λ = 0.1 * randn(rng),
+        ),
+        tyres ? (; β = β0 .+ 0.01 .* randn(rng, length(β0))) : (;),
+        slopes ? (;
+                τ_slope = 0.1 + 0.1 * rand(rng),
+                u_slope = 0.1 .* randn(rng, length(d.competitors)),
+            ) : (;),
+        dev ? (; τ_dev = 0.1 + 0.1 * rand(rng), u_dev = 0.1 .* randn(rng, length(d.machines))) : (;),
+        lead ? (; η = 0.01 .* randn(rng, 1)) : (;),
+        tyre_mgmt ? (;
+                τ_td = 0.05 + 0.05 * rand(rng), u_td = 0.1 .* randn(rng, length(d.competitors)),
+                τ_tm = 0.05 + 0.05 * rand(rng), u_tm = 0.1 .* randn(rng, length(d.machines)),
+            ) : (;),
+        starts ? (;
+                γ1 = 0.05 .* randn(rng, length(d.races)), τ_sd = 0.1 + 0.1 * rand(rng),
+                u_sd = 0.1 .* randn(rng, length(d.competitors)), τ_sc = 0.1 + 0.1 * rand(rng),
+                u_sc = 0.1 .* randn(rng, length(d.machines)), g1 = 0.1 .* randn(rng, 2),
+                σ1 = (isempty(d.s_y) ? 1.0 : 1.4826 * median(abs.(d.s_y .- median(d.s_y)))) * (0.9 + 0.2 * rand(rng)),
+                a_π1 = -1.5 + 0.1 * randn(rng), a_λ1 = 0.1 * randn(rng),
+            ) : (;),
+        age ? (; τ_age = 0.02 + 0.02 * rand(rng), e_age = 0.1 .* randn(rng, length(d.age_years) - age_order)) : (;),
+        circuits ? (;
+                τ_cx = 0.05 .+ 0.05 .* rand(rng, size(d.race_x, 2)),
+                u_cx = 0.1 .* randn(rng, length(d.machines) * size(d.race_x, 2)),
+            ) : (;),
+        track ? (;
+                β_track_π = 0.1 .* randn(rng, size(d.race_track, 2)),
+                β_track_λ = 0.1 .* randn(rng, size(d.race_track, 2)),
+            ) : (;),
+        dinc ? (; τ_dinc = 0.05 + 0.05 * rand(rng), u_dinc = 0.1 .* randn(rng, length(d.competitors))) : (;),
+        walk ? (;
+                τ_ch = 0.1 + 0.1 * rand(rng), σ0_ch = 0.3 + 0.4 * rand(rng),
+                z_ch = 0.1 .* randn(rng, length(cw.chassis.prev)),
+                τ_en = 0.05 + 0.05 * rand(rng), σ0_en = 0.1 + 0.2 * rand(rng),
+                z_en = 0.1 .* randn(rng, length(cw.engine.prev)),
+                δ_own = 0.1 + 0.1 * rand(rng), δ_reg = 0.1 + 0.1 * rand(rng),
+            ) : (;),
+        works ? (; β_works = 0.1 * randn(rng)) : (;),
+        big ? (; a_ρ = log(0.05 / 0.95) + 0.1 * randn(rng), δ_λ2 = log(10) + 0.1 * randn(rng)) : (;),
+        dinc1 ? (;
+                τ_dinc1 = 0.05 + 0.05 * rand(rng),
+                u_dinc1 = 0.1 .* randn(rng, length(d.competitors)),
+            ) : (;),
+        rwalk ? (;
+                τ_cr = 0.05 + 0.05 * rand(rng), τ_co = 0.2 + 0.2 * rand(rng),
+                σ0_ch = 0.3 + 0.4 * rand(rng), δ_own = 0.1 + 0.1 * rand(rng), δ_reg = 0.1 + 0.1 * rand(rng),
+                NamedTuple{(rwrel ? :xt_cr : :xs_cr,)}((0.1 .* randn(rng, length(rwm.rwk.prev)),))...,
+            ) : (;),
+        ctx.traffic ? (; η_tr = 0.05 .* randn(rng, length(ctx.tnames))) : (;),
+        ctx.fpace ? (;
+                β_fp = 1 + 0.05 * randn(rng), τ_fp = 0.05 + 0.05 * rand(rng),
+                u_fp = 0.1 .* randn(rng, length(d.machines)), κ_fp = 0.05 .* randn(rng, 2),
+            ) : (;),
+        ctx.short ? (;
+                τ_sh = 0.05 .+ 0.05 .* rand(rng, 4),
+                u_sh = 0.1 .* randn(rng, 2length(d.competitors) + 2length(d.machines)),
+            ) : (;),
+        cond.on ? (; z_cond = 0.01 .* randn(rng, length(cond_names(ctx.short)))) : (;),
+        cond.on && cond.racedeg ? (; τ_rd = 0.1 + 0.1 * rand(rng), u_rd = 0.1 .* randn(rng, length(d.races))) : (;),
+        cond.on && cond.wetdev && cond.wetpool ?
+            (;
+                σ0_wet = 0.2 + 0.2 * rand(rng), τ_wws = 0.1 + 0.1 * rand(rng),
+                z_wet = 0.1 .* randn(rng, length(wcw.chassis.prev)), τ_wetd = 0.2 + 0.2 * rand(rng),
+                u_wetd = 0.1 .* randn(rng, length(d.competitors)),
+            ) :
+            cond.on && cond.wetdev && !cond.wetcar ?
+            (; τ_wetd = 0.2 + 0.2 * rand(rng), u_wetd = 0.1 .* randn(rng, length(d.competitors))) :
+            cond.on && cond.wetdev && cond.wetmin > 0 ?
+            merge(
+                (;
+                    τ_wetc = 0.1 + 0.1 * rand(rng), u_wetc = 0.1 .* randn(rng, length(cond.wetcars)),
+                    τ_wetd = 0.2 + 0.2 * rand(rng), u_wetd = 0.1 .* randn(rng, length(d.competitors)),
+                ),
+                isempty(cond.wetraces) ? (;) :
+                (; τ_wr = 0.5 + 0.5 * rand(rng), u_wr = 0.1 .* randn(rng, length(cond.wetraces)))
+            ) :
+            cond.on && cond.wetdev ? (;
+                τ_wet = 0.1 .+ 0.1 .* rand(rng, 2),
+                u_wet = 0.1 .* randn(rng, length(d.machines) + length(d.competitors)),
+            ) : (;)
+    )
     # leave out what the model doesn't sample (no residual with the race walk, no driver start effects)
     drop = (rwalk ? (:σ_mach, :b_mach) : ())..., (sdrv ? () : (:τ_sd, :u_sd))...
-    init() = InitFromParams(merge(NamedTuple(k => v for (k, v) in pairs(init_all()) if k ∉ drop),
-                                  alllaps ? other_laps_init(d, model.args.xl) : (;)))
+    init() = InitFromParams(
+        merge(
+            NamedTuple(k => v for (k, v) in pairs(init_all()) if k ∉ drop),
+            alllaps ? other_laps_init(d, model.args.xl) : (;)
+        )
+    )
     external = warm_start === nothing ? nothing : lap_warm_sampler(warm_start.Minv, warm_start.ϵ; δ)
     checkpoint === nothing ||
-        return run_nuts_checkpointed(model, init(), checkpoint; n_samples, n_adapts, seed, progress_log, log_every,
-                                     external, δ, kwargs...)
-    return run_nuts(model, [init() for _ in 1:n_chains]; n_samples, n_chains, ensemble, sampler, rng,
-                    progress, progress_log, log_every, kwargs...)
+        return run_nuts_checkpointed(
+        model, init(), checkpoint; n_samples, n_adapts, seed, progress_log, log_every,
+        external, δ, kwargs...
+    )
+    return run_nuts(
+        model, [init() for _ in 1:n_chains]; n_samples, n_chains, ensemble, sampler, rng,
+        progress, progress_log, log_every, kwargs...
+    )
 end
 
 # Warm start (#12): the 1996–2019 fit spends most of its warm-up at maximum tree
@@ -2098,97 +2296,109 @@ const WETRACE_PARAMS = (:τ_wr, :u_wr)                # each wet race's wet-lap 
 short_blocks(nc, nm) = vcat(fill(1, nc), fill(2, nm), fill(3, nc), fill(4, nm))
 
 "Parameter layout of `lap_effects` in the sampler's (unconstrained) vector: name => (length, level labels or nothing)."
-lap_layout(d::LapData; tyres::Bool = true, slopes::Bool = false, dev::Bool = false, lead::Bool = false,
-           tyre_mgmt::Bool = false, starts::Bool = false, age::Bool = false, circuits::Bool = false,
-           track::Bool = false, dinc::Bool = false, walk::Bool = false, works::Bool = false, big::Bool = false,
-           rwalk::Bool = false, sdrv::Bool = true, dinc1::Bool = false,
-           cw = walk || rwalk ? CarWalks(d) : nothing, rwk = rwalk ? RaceWalk(d) : nothing, ctx = LapContext(),
-           cond = LapConditions(), wcw = cond.on && cond.wetdev && cond.wetpool ? CarWalks(d) : nothing, rwrel::Bool = false,
-           rwrels::Bool = false, age_order::Int = 1, alllaps::Bool = false, incident::Bool = false, dinc_ext = nothing,
-           xcentred::Bool = false) =
-    filter(p -> (alllaps || first(p) ∉ OTHER_PARAMS) && first(p) !== (xcentred ? :u_x : :ν_x) && (incident || first(p) ∉ INC_PARAMS) &&
-                (incident && dinc_ext === nothing || first(p) ∉ INC_DRV_PARAMS) && (tyres || first(p) !== :β) && (slopes || first(p) ∉ (:τ_slope, :u_slope)) &&
-                (dev || first(p) ∉ (:τ_dev, :u_dev)) && (lead || first(p) !== :η) &&
-                (tyre_mgmt || first(p) ∉ (:τ_td, :u_td, :τ_tm, :u_tm)) &&
-                (starts || first(p) ∉ START_PARAMS) && (age || first(p) ∉ AGE_PARAMS) &&
-                (circuits || first(p) ∉ CIRCUIT_PARAMS) && (track || first(p) ∉ TRACK_PARAMS) &&
-                (dinc || first(p) ∉ DINC_PARAMS) && (works || first(p) !== :β_works) &&
-                (walk || first(p) ∉ (:τ_ch, :z_ch)) && (rwalk || first(p) ∉ (:τ_cr, :τ_co, :xs_cr, :xt_cr)) &&
-                (rwrel || first(p) !== :xt_cr) && (!rwrel || first(p) !== :xs_cr) &&
-                (walk || rwalk || first(p) ∉ WALK_PARAMS) && (!rwalk || first(p) ∉ (:σ_mach, :b_mach, :τ_en, :σ0_en, :z_en)) &&
-                (sdrv || first(p) ∉ (:τ_sd, :u_sd)) &&
-                (dinc1 || first(p) ∉ (:τ_dinc1, :u_dinc1)) && (big || first(p) ∉ (:a_ρ, :δ_λ2)) &&
-                (ctx.traffic || first(p) !== :η_tr) && (ctx.fpace || first(p) ∉ FPACE_PARAMS) &&
-                (ctx.short || first(p) ∉ SHORT_PARAMS) && (cond.on || first(p) ∉ COND_PARAMS) &&
-                (cond.on && cond.wetdev && cond.wetcar && !cond.wetpool && cond.wetmin == 0 || first(p) ∉ WETDEV_PARAMS) &&
-                (cond.on && cond.racedeg || first(p) ∉ RACEDEG_PARAMS) &&
-                (cond.on && cond.wetdev && cond.wetpool || first(p) ∉ WETPOOL_PARAMS) &&
-                (cond.on && cond.wetdev && cond.wetmin > 0 || first(p) ∉ WETSHR_PARAMS) &&
-                (cond.on && cond.wetdev && !isempty(cond.wetraces) || first(p) ∉ WETRACE_PARAMS) &&
-                (cond.on && cond.wetdev && (cond.wetpool || !cond.wetcar || cond.wetmin > 0) || first(p) ∉ WETDRV_PARAMS),
-                         [:σ_comp => (1, nothing), :σ_mach => (1, nothing), :σ => (1, nothing),
-                          :a_comp => (length(d.competitors), d.competitors), :b_mach => (length(d.machines), d.machines),
-                          :μ_γ => (1, nothing), :γ => (length(d.races), d.races), :μ_δ => (1, nothing),
-                          :τ_δ => (1, nothing), :δ => (length(d.races), d.races),
-                          :β => (2length(d.eras), [string(e, "_", t) for e in d.eras for t in ("s", "s2")]),
-                          :τ_slope => (1, nothing), :u_slope => (length(d.competitors), d.competitors),
-                          :τ_dev => (1, nothing), :u_dev => (length(d.machines), d.machines),
-                          :η => (1, nothing),
-                          :τ_td => (1, nothing), :u_td => (length(d.competitors), d.competitors),
-                          :τ_tm => (1, nothing), :u_tm => (length(d.machines), d.machines),
-                          :γ1 => (length(d.races), d.races),
-                          :τ_sd => (1, nothing), :u_sd => (length(d.competitors), d.competitors),
-                          :τ_sc => (1, nothing), :u_sc => (length(d.machines), d.machines),
-                          :g1 => (2, nothing), :σ1 => (1, nothing), :a_π1 => (1, nothing), :a_λ1 => (1, nothing),
-                          # age-curve steps are labelled by the bin they lead to, circuit slopes by
-                          # covariate and car-season, so warm starts map them across fits
-                          :τ_age => (1, nothing), :e_age => (max(length(d.age_years) - age_order, 0),
-                                      age_order == 1 ? string.(d.age_years[2:end]) : ["mode $k" for k in 1:max(length(d.age_years) - 2, 0)]),
-                          :τ_cx => (size(d.race_x, 2), string.(d.race_x_names)),
-                          :u_cx => (length(d.machines) * size(d.race_x, 2),
-                                    [string(k, "|", m) for k in d.race_x_names for m in d.machines]),
-                          :a_π => (1, nothing), :a_λ => (1, nothing),
-                          :β_track_π => (size(d.race_track, 2), string.(d.race_track_names)),
-                          :β_track_λ => (size(d.race_track, 2), string.(d.race_track_names)),
-                          :τ_dinc => (1, nothing), :u_dinc => (length(d.competitors), d.competitors),
-                          # walk states are labelled "works season", so warm starts map them across fits
-                          :τ_cr => (1, nothing), :τ_co => (1, nothing),
-                          :τ_ch => (1, nothing), :σ0_ch => (1, nothing),
-                          :xs_cr => rwk === nothing ? (0, nothing) : (length(rwk.prev), rwk.names),
-                          :xt_cr => rwk === nothing ? (0, nothing) : (length(rwk.prev), rwk.names),
-                          :z_ch => cw === nothing ? (0, nothing) : (length(cw.chassis.prev), cw.chassis.names),
-                          :τ_en => (1, nothing), :σ0_en => (1, nothing),
-                          :z_en => cw === nothing ? (0, nothing) : (length(cw.engine.prev), cw.engine.names),
-                          :δ_own => (1, nothing), :δ_reg => (1, nothing), :β_works => (1, nothing),
-                          :a_ρ => (1, nothing), :δ_λ2 => (1, nothing),
-                          # #113 terms, sampled after the big losses and before the lap-1 incident offsets
-                          :η_tr => (length(ctx.tnames), ctx.tnames),
-                          :β_fp => (1, nothing), :τ_fp => (1, nothing), :u_fp => (length(d.machines), d.machines),
-                          :κ_fp => (2, ["π", "λ"]),
-                          :τ_sh => (4, ["π_drv", "π_car", "λ_drv", "λ_car"]),
-                          :u_sh => (2length(d.competitors) + 2length(d.machines),
-                                    vcat("π|" .* d.competitors, "π|" .* d.machines, "λ|" .* d.competitors, "λ|" .* d.machines)),
-                          # #116 terms, sampled after the #113 ones
-                          :z_cond => (length(cond_names(ctx.short)), cond_names(ctx.short)),
-                          :τ_rd => (1, nothing), :u_rd => (length(d.races), d.races),   # `racedeg` (#124), sampled after z_cond
-                          :τ_wet => (2, ["car", "drv"]),
-                          :u_wet => (length(d.machines) + length(d.competitors), vcat(d.machines, d.competitors)),
-                          :σ0_wet => (1, nothing), :τ_wws => (1, nothing),
-                          :z_wet => wcw === nothing ? (0, nothing) : (length(wcw.chassis.prev), wcw.chassis.names),
-                          :τ_wetc => (1, nothing), :u_wetc => (length(cond.wetcars), d.machines[cond.wetcars]),
-                          :τ_wetd => (1, nothing), :u_wetd => (length(d.competitors), d.competitors),
-                          :τ_wr => (1, nothing), :u_wr => (length(cond.wetraces), d.races[cond.wetraces]),
-                          :τ_dinc1 => (1, nothing), :u_dinc1 => (length(d.competitors), d.competitors),
-                          # the other laps (`alllaps`, #128), last in the model
-                          :μ_x => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
-                          :τ_x => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
-                          :u_x => (length(d.group_type), d.group_label),
-                          :ν_x => (length(d.group_type), d.group_label),
-                          :σ_x => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
-                          :a_qx => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
-                          :a_lx => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
-                          :a_πi => (1, nothing), :a_λi => (1, nothing), :a_ρi => (1, nothing), :δ_λi => (1, nothing),
-                          :τ_inc => (1, nothing), :u_inc => (length(d.competitors), d.competitors)])
+lap_layout(
+    d::LapData; tyres::Bool = true, slopes::Bool = false, dev::Bool = false, lead::Bool = false,
+    tyre_mgmt::Bool = false, starts::Bool = false, age::Bool = false, circuits::Bool = false,
+    track::Bool = false, dinc::Bool = false, walk::Bool = false, works::Bool = false, big::Bool = false,
+    rwalk::Bool = false, sdrv::Bool = true, dinc1::Bool = false,
+    cw = walk || rwalk ? CarWalks(d) : nothing, rwk = rwalk ? RaceWalk(d) : nothing, ctx = LapContext(),
+    cond = LapConditions(), wcw = cond.on && cond.wetdev && cond.wetpool ? CarWalks(d) : nothing, rwrel::Bool = false,
+    rwrels::Bool = false, age_order::Int = 1, alllaps::Bool = false, incident::Bool = false, dinc_ext = nothing,
+    xcentred::Bool = false
+) =
+    filter(
+    p -> (alllaps || first(p) ∉ OTHER_PARAMS) && first(p) !== (xcentred ? :u_x : :ν_x) && (incident || first(p) ∉ INC_PARAMS) &&
+        (incident && dinc_ext === nothing || first(p) ∉ INC_DRV_PARAMS) && (tyres || first(p) !== :β) && (slopes || first(p) ∉ (:τ_slope, :u_slope)) &&
+        (dev || first(p) ∉ (:τ_dev, :u_dev)) && (lead || first(p) !== :η) &&
+        (tyre_mgmt || first(p) ∉ (:τ_td, :u_td, :τ_tm, :u_tm)) &&
+        (starts || first(p) ∉ START_PARAMS) && (age || first(p) ∉ AGE_PARAMS) &&
+        (circuits || first(p) ∉ CIRCUIT_PARAMS) && (track || first(p) ∉ TRACK_PARAMS) &&
+        (dinc || first(p) ∉ DINC_PARAMS) && (works || first(p) !== :β_works) &&
+        (walk || first(p) ∉ (:τ_ch, :z_ch)) && (rwalk || first(p) ∉ (:τ_cr, :τ_co, :xs_cr, :xt_cr)) &&
+        (rwrel || first(p) !== :xt_cr) && (!rwrel || first(p) !== :xs_cr) &&
+        (walk || rwalk || first(p) ∉ WALK_PARAMS) && (!rwalk || first(p) ∉ (:σ_mach, :b_mach, :τ_en, :σ0_en, :z_en)) &&
+        (sdrv || first(p) ∉ (:τ_sd, :u_sd)) &&
+        (dinc1 || first(p) ∉ (:τ_dinc1, :u_dinc1)) && (big || first(p) ∉ (:a_ρ, :δ_λ2)) &&
+        (ctx.traffic || first(p) !== :η_tr) && (ctx.fpace || first(p) ∉ FPACE_PARAMS) &&
+        (ctx.short || first(p) ∉ SHORT_PARAMS) && (cond.on || first(p) ∉ COND_PARAMS) &&
+        (cond.on && cond.wetdev && cond.wetcar && !cond.wetpool && cond.wetmin == 0 || first(p) ∉ WETDEV_PARAMS) &&
+        (cond.on && cond.racedeg || first(p) ∉ RACEDEG_PARAMS) &&
+        (cond.on && cond.wetdev && cond.wetpool || first(p) ∉ WETPOOL_PARAMS) &&
+        (cond.on && cond.wetdev && cond.wetmin > 0 || first(p) ∉ WETSHR_PARAMS) &&
+        (cond.on && cond.wetdev && !isempty(cond.wetraces) || first(p) ∉ WETRACE_PARAMS) &&
+        (cond.on && cond.wetdev && (cond.wetpool || !cond.wetcar || cond.wetmin > 0) || first(p) ∉ WETDRV_PARAMS),
+    [
+        :σ_comp => (1, nothing), :σ_mach => (1, nothing), :σ => (1, nothing),
+        :a_comp => (length(d.competitors), d.competitors), :b_mach => (length(d.machines), d.machines),
+        :μ_γ => (1, nothing), :γ => (length(d.races), d.races), :μ_δ => (1, nothing),
+        :τ_δ => (1, nothing), :δ => (length(d.races), d.races),
+        :β => (2length(d.eras), [string(e, "_", t) for e in d.eras for t in ("s", "s2")]),
+        :τ_slope => (1, nothing), :u_slope => (length(d.competitors), d.competitors),
+        :τ_dev => (1, nothing), :u_dev => (length(d.machines), d.machines),
+        :η => (1, nothing),
+        :τ_td => (1, nothing), :u_td => (length(d.competitors), d.competitors),
+        :τ_tm => (1, nothing), :u_tm => (length(d.machines), d.machines),
+        :γ1 => (length(d.races), d.races),
+        :τ_sd => (1, nothing), :u_sd => (length(d.competitors), d.competitors),
+        :τ_sc => (1, nothing), :u_sc => (length(d.machines), d.machines),
+        :g1 => (2, nothing), :σ1 => (1, nothing), :a_π1 => (1, nothing), :a_λ1 => (1, nothing),
+        # age-curve steps are labelled by the bin they lead to, circuit slopes by
+        # covariate and car-season, so warm starts map them across fits
+        :τ_age => (1, nothing), :e_age => (
+            max(length(d.age_years) - age_order, 0),
+            age_order == 1 ? string.(d.age_years[2:end]) : ["mode $k" for k in 1:max(length(d.age_years) - 2, 0)],
+        ),
+        :τ_cx => (size(d.race_x, 2), string.(d.race_x_names)),
+        :u_cx => (
+            length(d.machines) * size(d.race_x, 2),
+            [string(k, "|", m) for k in d.race_x_names for m in d.machines],
+        ),
+        :a_π => (1, nothing), :a_λ => (1, nothing),
+        :β_track_π => (size(d.race_track, 2), string.(d.race_track_names)),
+        :β_track_λ => (size(d.race_track, 2), string.(d.race_track_names)),
+        :τ_dinc => (1, nothing), :u_dinc => (length(d.competitors), d.competitors),
+        # walk states are labelled "works season", so warm starts map them across fits
+        :τ_cr => (1, nothing), :τ_co => (1, nothing),
+        :τ_ch => (1, nothing), :σ0_ch => (1, nothing),
+        :xs_cr => rwk === nothing ? (0, nothing) : (length(rwk.prev), rwk.names),
+        :xt_cr => rwk === nothing ? (0, nothing) : (length(rwk.prev), rwk.names),
+        :z_ch => cw === nothing ? (0, nothing) : (length(cw.chassis.prev), cw.chassis.names),
+        :τ_en => (1, nothing), :σ0_en => (1, nothing),
+        :z_en => cw === nothing ? (0, nothing) : (length(cw.engine.prev), cw.engine.names),
+        :δ_own => (1, nothing), :δ_reg => (1, nothing), :β_works => (1, nothing),
+        :a_ρ => (1, nothing), :δ_λ2 => (1, nothing),
+        # #113 terms, sampled after the big losses and before the lap-1 incident offsets
+        :η_tr => (length(ctx.tnames), ctx.tnames),
+        :β_fp => (1, nothing), :τ_fp => (1, nothing), :u_fp => (length(d.machines), d.machines),
+        :κ_fp => (2, ["π", "λ"]),
+        :τ_sh => (4, ["π_drv", "π_car", "λ_drv", "λ_car"]),
+        :u_sh => (
+            2length(d.competitors) + 2length(d.machines),
+            vcat("π|" .* d.competitors, "π|" .* d.machines, "λ|" .* d.competitors, "λ|" .* d.machines),
+        ),
+        # #116 terms, sampled after the #113 ones
+        :z_cond => (length(cond_names(ctx.short)), cond_names(ctx.short)),
+        :τ_rd => (1, nothing), :u_rd => (length(d.races), d.races),   # `racedeg` (#124), sampled after z_cond
+        :τ_wet => (2, ["car", "drv"]),
+        :u_wet => (length(d.machines) + length(d.competitors), vcat(d.machines, d.competitors)),
+        :σ0_wet => (1, nothing), :τ_wws => (1, nothing),
+        :z_wet => wcw === nothing ? (0, nothing) : (length(wcw.chassis.prev), wcw.chassis.names),
+        :τ_wetc => (1, nothing), :u_wetc => (length(cond.wetcars), d.machines[cond.wetcars]),
+        :τ_wetd => (1, nothing), :u_wetd => (length(d.competitors), d.competitors),
+        :τ_wr => (1, nothing), :u_wr => (length(cond.wetraces), d.races[cond.wetraces]),
+        :τ_dinc1 => (1, nothing), :u_dinc1 => (length(d.competitors), d.competitors),
+        # the other laps (`alllaps`, #128), last in the model
+        :μ_x => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
+        :τ_x => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
+        :u_x => (length(d.group_type), d.group_label),
+        :ν_x => (length(d.group_type), d.group_label),
+        :σ_x => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
+        :a_qx => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
+        :a_lx => (length(OTHER_TYPES(d)), [string(LAP_TYPES[t]) for t in OTHER_TYPES(d)]),
+        :a_πi => (1, nothing), :a_λi => (1, nothing), :a_ρi => (1, nothing), :δ_λi => (1, nothing),
+        :τ_inc => (1, nothing), :u_inc => (length(d.competitors), d.competitors),
+    ]
+)
 
 # Inverse-metric entries for blocks a warm start's old fit doesn't have (career
 # slopes or car development added to a fit without them), on the sampler's scale
@@ -2196,20 +2406,22 @@ lap_layout(d::LapData; tyres::Bool = true, slopes::Bool = false, dev::Bool = fal
 # global step size (the first slopes fit warmed up at ~197 s per iteration with
 # u_slope at 0.5, #12), while one too small only slows that direction until
 # adaptation corrects it.
-const LAP_WARM_DEFAULT = Dict(:τ_slope => 0.01, :u_slope => 0.01, :τ_dev => 0.01, :u_dev => 0.01, :β => 1e-4,
-                              :η => 1e-4, :τ_td => 0.01, :u_td => 0.01, :τ_tm => 0.01, :u_tm => 0.01,
-                              :γ1 => 0.01, :τ_sd => 0.01, :u_sd => 0.01, :τ_sc => 0.01, :u_sc => 0.01, :g1 => 1e-3,
-                              :σ1 => 1e-3, :a_π1 => 0.01, :a_λ1 => 0.01, :τ_age => 0.01, :e_age => 0.01,
-                              :τ_cx => 0.01, :u_cx => 0.01, :β_track_π => 0.01, :β_track_λ => 0.01,
-                              :τ_dinc => 0.01, :u_dinc => 0.01, :τ_ch => 0.01, :σ0_ch => 0.01, :z_ch => 0.01,
-                              :τ_en => 0.01, :σ0_en => 0.01, :z_en => 0.01, :δ_own => 0.01, :δ_reg => 0.01,
-                              :β_works => 1e-3, :τ_dinc1 => 0.01, :u_dinc1 => 0.01, :a_ρ => 0.01, :δ_λ2 => 0.01,
-                              :τ_cr => 0.01, :τ_co => 0.01, :xs_cr => 0.01, :xt_cr => 0.01, :η_tr => 1e-4, :β_fp => 1e-4,
-                              :τ_fp => 0.01, :u_fp => 0.01, :κ_fp => 1e-3, :τ_sh => 0.01, :u_sh => 0.01,
-                              :z_cond => 1e-3, :τ_wet => 0.01, :u_wet => 0.01,
-                              :σ0_wet => 0.01, :τ_wws => 0.01, :z_wet => 0.01, :τ_wetd => 0.01, :u_wetd => 0.01,
-                              :τ_wetc => 0.01, :u_wetc => 0.01,
-                              :τ_wr => 0.01, :u_wr => 0.01, :τ_rd => 0.01, :u_rd => 0.01)
+const LAP_WARM_DEFAULT = Dict(
+    :τ_slope => 0.01, :u_slope => 0.01, :τ_dev => 0.01, :u_dev => 0.01, :β => 1.0e-4,
+    :η => 1.0e-4, :τ_td => 0.01, :u_td => 0.01, :τ_tm => 0.01, :u_tm => 0.01,
+    :γ1 => 0.01, :τ_sd => 0.01, :u_sd => 0.01, :τ_sc => 0.01, :u_sc => 0.01, :g1 => 1.0e-3,
+    :σ1 => 1.0e-3, :a_π1 => 0.01, :a_λ1 => 0.01, :τ_age => 0.01, :e_age => 0.01,
+    :τ_cx => 0.01, :u_cx => 0.01, :β_track_π => 0.01, :β_track_λ => 0.01,
+    :τ_dinc => 0.01, :u_dinc => 0.01, :τ_ch => 0.01, :σ0_ch => 0.01, :z_ch => 0.01,
+    :τ_en => 0.01, :σ0_en => 0.01, :z_en => 0.01, :δ_own => 0.01, :δ_reg => 0.01,
+    :β_works => 1.0e-3, :τ_dinc1 => 0.01, :u_dinc1 => 0.01, :a_ρ => 0.01, :δ_λ2 => 0.01,
+    :τ_cr => 0.01, :τ_co => 0.01, :xs_cr => 0.01, :xt_cr => 0.01, :η_tr => 1.0e-4, :β_fp => 1.0e-4,
+    :τ_fp => 0.01, :u_fp => 0.01, :κ_fp => 1.0e-3, :τ_sh => 0.01, :u_sh => 0.01,
+    :z_cond => 1.0e-3, :τ_wet => 0.01, :u_wet => 0.01,
+    :σ0_wet => 0.01, :τ_wws => 0.01, :z_wet => 0.01, :τ_wetd => 0.01, :u_wetd => 0.01,
+    :τ_wetc => 0.01, :u_wetc => 0.01,
+    :τ_wr => 0.01, :u_wr => 0.01, :τ_rd => 0.01, :u_rd => 0.01
+)
 
 """
     lap_warm_start(state, d_old::LapData, d_new::LapData; tyres_old = true, tyres_new = tyres_old,
@@ -2234,34 +2446,40 @@ has the tyre terms and career slopes (`lap_effects`); a block the old fit
 doesn't have starts from `LAP_WARM_DEFAULT`; `missing_old` names blocks its flags would
 give it but it predates (e.g. `(:κ_fp,)` for a #113 fit from before that term).
 """
-function lap_warm_start(state, d_old::LapData, d_new::LapData; tyres_old::Bool = true, tyres_new::Bool = tyres_old,
-                        slopes_old::Bool = false, slopes_new::Bool = slopes_old,
-                        dev_old::Bool = false, dev_new::Bool = dev_old, lead_old::Bool = false,
-                        lead_new::Bool = lead_old, tyre_mgmt_old::Bool = false, tyre_mgmt_new::Bool = tyre_mgmt_old,
-                        starts_old::Bool = false, starts_new::Bool = starts_old, age_old::Bool = false,
-                        age_new::Bool = age_old, circuits_old::Bool = false, circuits_new::Bool = circuits_old,
-                        track_old::Bool = false, track_new::Bool = track_old, dinc_old::Bool = false,
-                        dinc_new::Bool = dinc_old, walk_old::Bool = false, walk_new::Bool = walk_old,
-                        works_old::Bool = false, works_new::Bool = works_old, big_old::Bool = false,
-                        big_new::Bool = big_old, rwalk_old::Bool = false, rwalk_new::Bool = rwalk_old,
-                        sdrv_old::Bool = true, sdrv_new::Bool = sdrv_old, dinc1_old::Bool = false,
-                        dinc1_new::Bool = dinc1_old, ctx_old = LapContext(), ctx_new = ctx_old, missing_old = (),
-                        cond_old = LapConditions(), cond_new = cond_old, rwrel_old::Bool = false, rwrel_new::Bool = rwrel_old,
-                        age_order_old::Int = 1, age_order_new::Int = age_order_old)
+function lap_warm_start(
+        state, d_old::LapData, d_new::LapData; tyres_old::Bool = true, tyres_new::Bool = tyres_old,
+        slopes_old::Bool = false, slopes_new::Bool = slopes_old,
+        dev_old::Bool = false, dev_new::Bool = dev_old, lead_old::Bool = false,
+        lead_new::Bool = lead_old, tyre_mgmt_old::Bool = false, tyre_mgmt_new::Bool = tyre_mgmt_old,
+        starts_old::Bool = false, starts_new::Bool = starts_old, age_old::Bool = false,
+        age_new::Bool = age_old, circuits_old::Bool = false, circuits_new::Bool = circuits_old,
+        track_old::Bool = false, track_new::Bool = track_old, dinc_old::Bool = false,
+        dinc_new::Bool = dinc_old, walk_old::Bool = false, walk_new::Bool = walk_old,
+        works_old::Bool = false, works_new::Bool = works_old, big_old::Bool = false,
+        big_new::Bool = big_old, rwalk_old::Bool = false, rwalk_new::Bool = rwalk_old,
+        sdrv_old::Bool = true, sdrv_new::Bool = sdrv_old, dinc1_old::Bool = false,
+        dinc1_new::Bool = dinc1_old, ctx_old = LapContext(), ctx_new = ctx_old, missing_old = (),
+        cond_old = LapConditions(), cond_new = cond_old, rwrel_old::Bool = false, rwrel_new::Bool = rwrel_old,
+        age_order_old::Int = 1, age_order_new::Int = age_order_old
+    )
     ad = lap_adapted(state)
     Mo = ad.Minv
-    lo = lap_layout(d_old; tyres = tyres_old, slopes = slopes_old, dev = dev_old, lead = lead_old, tyre_mgmt = tyre_mgmt_old,
-                    starts = starts_old, age = age_old, circuits = circuits_old, track = track_old, dinc = dinc_old,
-                    walk = walk_old, works = works_old, big = big_old, rwalk = rwalk_old, sdrv = sdrv_old, dinc1 = dinc1_old,
-                    ctx = ctx_old, cond = cond_old, rwrel = rwrel_old, age_order = age_order_old)
+    lo = lap_layout(
+        d_old; tyres = tyres_old, slopes = slopes_old, dev = dev_old, lead = lead_old, tyre_mgmt = tyre_mgmt_old,
+        starts = starts_old, age = age_old, circuits = circuits_old, track = track_old, dinc = dinc_old,
+        walk = walk_old, works = works_old, big = big_old, rwalk = rwalk_old, sdrv = sdrv_old, dinc1 = dinc1_old,
+        ctx = ctx_old, cond = cond_old, rwrel = rwrel_old, age_order = age_order_old
+    )
     lo = filter(p -> first(p) ∉ missing_old, lo)
-    ln = lap_layout(d_new; tyres = tyres_new, slopes = slopes_new, dev = dev_new, lead = lead_new, tyre_mgmt = tyre_mgmt_new,
-                    starts = starts_new, age = age_new, circuits = circuits_new, track = track_new, dinc = dinc_new,
-                    walk = walk_new, works = works_new, big = big_new, rwalk = rwalk_new, sdrv = sdrv_new, dinc1 = dinc1_new,
-                    ctx = ctx_new, cond = cond_new, rwrel = rwrel_new, age_order = age_order_new)
+    ln = lap_layout(
+        d_new; tyres = tyres_new, slopes = slopes_new, dev = dev_new, lead = lead_new, tyre_mgmt = tyre_mgmt_new,
+        starts = starts_new, age = age_new, circuits = circuits_new, track = track_new, dinc = dinc_new,
+        walk = walk_new, works = works_new, big = big_new, rwalk = rwalk_new, sdrv = sdrv_new, dinc1 = dinc1_new,
+        ctx = ctx_new, cond = cond_new, rwrel = rwrel_new, age_order = age_order_new
+    )
     sum(first(last(p)) for p in lo) == length(Mo) || throw(DimensionMismatch("state does not match d_old"))
     scale = length(d_old.y) / length(d_new.y)
-    old = Dict{Symbol,Tuple{UnitRange{Int},Any}}()
+    old = Dict{Symbol, Tuple{UnitRange{Int}, Any}}()
     io = 0
     for (name, (no, labels_old)) in lo
         old[name] = ((io + 1):(io + no), labels_old)
@@ -2321,8 +2539,12 @@ lap_warm_sampler(Minv::BlockInvMetric, ϵ::Real; δ::Real = 0.8) = block_nuts(Mi
 function lap_warm_sampler(Minv::AbstractVector, ϵ::Real; δ::Real = 0.8)
     metric = AdvancedHMC.DiagEuclideanMetric(Vector{Float64}(Minv))
     integrator = AdvancedHMC.Leapfrog(Float64(ϵ))
-    κ = AdvancedHMC.HMCKernel(AdvancedHMC.Trajectory{AdvancedHMC.MultinomialTS}(integrator,
-                                                                               AdvancedHMC.GeneralisedNoUTurn()))
+    κ = AdvancedHMC.HMCKernel(
+        AdvancedHMC.Trajectory{AdvancedHMC.MultinomialTS}(
+            integrator,
+            AdvancedHMC.GeneralisedNoUTurn()
+        )
+    )
     adaptor = AdvancedHMC.StanHMCAdaptor(AdvancedHMC.MassMatrixAdaptor(metric), AdvancedHMC.StepSizeAdaptor(δ, integrator))
     return externalsampler(AdvancedHMC.HMCSampler(κ, metric, adaptor); adtype = gap_sampler().adtype)
 end

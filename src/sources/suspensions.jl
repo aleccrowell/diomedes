@@ -42,8 +42,10 @@ function suspension_ms(car_laps)
     cars = [v for v in car_laps if !isempty(v)]
     isempty(cars) && return 0.0
     L = maximum(length, cars)
-    excess = [sum((t - m for t in v if t > SUSPENSION_FACTOR * m); init = 0.0)
-              for v in cars if length(v) >= 0.9L for m in (median(v),)]
+    excess = [
+        sum((t - m for t in v if t > SUSPENSION_FACTOR * m); init = 0.0)
+            for v in cars if length(v) >= 0.9L for m in (median(v),)
+    ]
     return isempty(excess) ? 0.0 : median(excess)
 end
 

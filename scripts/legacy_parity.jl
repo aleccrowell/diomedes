@@ -27,24 +27,30 @@ d = prepare(results)
 println(d); flush(stdout)
 
 @assert length(d) == nrow(legacy) "row count: julia $(length(d)) vs legacy $(nrow(legacy))"
-j = innerjoin(d.rows, select(legacy, :event_id, :driverRef, :z_score);
-              on = [:event_id, :competitor_id => :driverRef])
+j = innerjoin(
+    d.rows, select(legacy, :event_id, :driverRef, :z_score);
+    on = [:event_id, :competitor_id => :driverRef]
+)
 @assert nrow(j) == nrow(legacy) "only $(nrow(j)) of $(nrow(legacy)) legacy rows matched"
 maxdiff = maximum(abs.(j.z .- j.z_score))
-@assert maxdiff < 1e-9 "z-scores differ by up to $maxdiff"
+@assert maxdiff < 1.0e-9 "z-scores differ by up to $maxdiff"
 @assert length(d.machines) == length(unique(legacy.cyd))
 @assert length(d.competitors) == length(unique(legacy.dd))
 println("data parity OK: $(nrow(j)) rows, max |Δz| = $maxdiff"); flush(stdout)
 
 ensemble = get(ENV, "DIOMEDES_ENSEMBLE", "serial") == "threads" ? MCMCThreads() : MCMCSerial()
-t_fit = @elapsed chain = fit_effects(d; σ_y = 1.0, n_samples = 1000, n_chains = 4, ensemble,
-                                     progress = false, progress_log = stdout)
+t_fit = @elapsed chain = fit_effects(
+    d; σ_y = 1.0, n_samples = 1000, n_chains = 4, ensemble,
+    progress = false, progress_log = stdout
+)
 println("fit: 4 chains, $(nameof(typeof(ensemble))), $(round(t_fit / 60; digits = 2)) min")
 for k in (:σ_comp, :σ_mach)
     println("$k: posterior mean $(round(mean(chain[k]); digits = 3)), sd $(round(std(chain[k]); digits = 3))")
 end
-println("divergences: ", count(identity, chain[:numerical_error]),
-        ", mean tree depth: ", round(mean(chain[:tree_depth]); digits = 2))
+println(
+    "divergences: ", count(identity, chain[:numerical_error]),
+    ", mean tree depth: ", round(mean(chain[:tree_depth]); digits = 2)
+)
 println("convergence: ", convergence_summary(chain))
 eff = effects_table(chain, d)
 mkpath("output")

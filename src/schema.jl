@@ -17,29 +17,29 @@ per competitor per timed stage (an F1 race, a WRC special stage). Every
 `DataSource` returns it from `fetch_results`; see `validate_results`.
 """
 const RESULT_SCHEMA = [
-    :series        => String,                   # "f1", "wrc", "erc", ...
-    :season        => Int,
-    :round         => Int,
-    :event_id      => String,                   # unique within series
-    :event_name    => String,
-    :event_date    => Union{Missing,Date},      # race / rally start date
-    :stage_id      => String,                   # unique within event
+    :series => String,                   # "f1", "wrc", "erc", ...
+    :season => Int,
+    :round => Int,
+    :event_id => String,                   # unique within series
+    :event_name => String,
+    :event_date => Union{Missing, Date},      # race / rally start date
+    :stage_id => String,                   # unique within event
     :competitor_id => String,                   # driver; stable across seasons
     :competitor_name => String,                 # display name
-    :competitor_birth => Union{Missing,Date},   # date of birth (for age effects)
-    :codriver_id   => Union{Missing,String},    # rallying only
-    :machine_id    => String,                   # constructor / vehicle model
-    :class         => Union{Missing,String},    # e.g. "Rally1", "Rally2"
-    :manufacturer  => Union{Missing,String},    # rallying: car maker (e.g. "Toyota"); missing in F1
-    :entrant       => Union{Missing,String},    # rallying: entering team (works or privateer); missing in F1
-    :time_ms       => Union{Missing,Float64},   # official stage/race time; missing if not timed
-    :suspended_ms  => Union{Missing,Float64},   # red-flag suspension included in time_ms (per race); missing = unknown
-    :own_time_ms   => Union{Missing,Float64},   # a car that didn't finish on the lead lap (lapped, retired, disqualified): its elapsed time over the laps it completed, if the source has it
-    :position      => Union{Missing,Int},
-    :grid          => Union{Missing,Int},       # starting grid slot (circuit racing); 0 = pit lane; missing if unknown
-    :laps          => Union{Missing,Int},       # laps completed (circuit racing); missing for rally stages
-    :status        => String,                   # source status text ("Finished", "+1 Lap", "DNF", ...)
-    :classified    => Bool,                     # counted as a finisher by the series
+    :competitor_birth => Union{Missing, Date},   # date of birth (for age effects)
+    :codriver_id => Union{Missing, String},    # rallying only
+    :machine_id => String,                   # constructor / vehicle model
+    :class => Union{Missing, String},    # e.g. "Rally1", "Rally2"
+    :manufacturer => Union{Missing, String},    # rallying: car maker (e.g. "Toyota"); missing in F1
+    :entrant => Union{Missing, String},    # rallying: entering team (works or privateer); missing in F1
+    :time_ms => Union{Missing, Float64},   # official stage/race time; missing if not timed
+    :suspended_ms => Union{Missing, Float64},   # red-flag suspension included in time_ms (per race); missing = unknown
+    :own_time_ms => Union{Missing, Float64},   # a car that didn't finish on the lead lap (lapped, retired, disqualified): its elapsed time over the laps it completed, if the source has it
+    :position => Union{Missing, Int},
+    :grid => Union{Missing, Int},       # starting grid slot (circuit racing); 0 = pit lane; missing if unknown
+    :laps => Union{Missing, Int},       # laps completed (circuit racing); missing for rally stages
+    :status => String,                   # source status text ("Finished", "+1 Lap", "DNF", ...)
+    :classified => Bool,                     # counted as a finisher by the series
 ]
 
 """
@@ -65,13 +65,13 @@ Lap times, as `column => element type` pairs: one row per car per lap
 (`fetch_laps`). Ids match `RESULT_SCHEMA`'s.
 """
 const LAP_SCHEMA = [
-    :series        => String,
-    :season        => Int,
-    :event_id      => String,
+    :series => String,
+    :season => Int,
+    :event_id => String,
     :competitor_id => String,
-    :lap           => Int,                      # lap number, from 1
-    :time_ms       => Float64,                  # lap time
-    :position      => Union{Missing,Int},       # running position at the end of the lap
+    :lap => Int,                      # lap number, from 1
+    :time_ms => Float64,                  # lap time
+    :position => Union{Missing, Int},       # running position at the end of the lap
 ]
 """
     PIT_SCHEMA
@@ -80,12 +80,12 @@ Pit stops, as `column => element type` pairs: one row per stop, with the in-lap
 (`fetch_pit_stops`). Ids match `RESULT_SCHEMA`'s.
 """
 const PIT_SCHEMA = [
-    :series        => String,
-    :season        => Int,
-    :event_id      => String,
+    :series => String,
+    :season => Int,
+    :event_id => String,
     :competitor_id => String,
-    :lap           => Int,                      # lap the car entered the pits on (its in-lap)
-    :duration_ms   => Union{Missing,Float64},   # time in the pit lane
+    :lap => Int,                      # lap the car entered the pits on (its in-lap)
+    :duration_ms => Union{Missing, Float64},   # time in the pit lane
 ]
 
 """

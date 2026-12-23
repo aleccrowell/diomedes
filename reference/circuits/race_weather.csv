@@ -1169,3 +1169,5 @@ season,round,circuit_id,race,date,local_start,utc_start,start_source,timezone,te
 2026,19,rodriguez,Mexico City Grand Prix,2026-11-01,14:00,2026-11-01T20:00Z,jolpica UTC,America/Mexico_City,24.6,0.1,23.67,24.23,24.4,24.03,2.34,0.1
 2026,20,interlagos,Brazilian Grand Prix,2026-11-08,14:00,2026-11-08T17:00Z,jolpica UTC,America/Sao_Paulo,16.33,0.8,16.13,16.3,16.07,15.8,1.59,0.3
 2026,21,vegas,Las Vegas Grand Prix,2026-11-22,20:00,2026-11-22T04:00Z,jolpica UTC,America/Los_Angeles,9.83,0,10.77,10.27,9.3,8.9,1.46,0.0
+2026,22,losail,Qatar Grand Prix,2026-11-29,19:00,2026-11-29T16:00Z,jolpica UTC,Asia/Qatar,23.87,0,24.63,24.3,23.3,22.73,1.4,0.0
+2026,23,yas_marina,Abu Dhabi Grand Prix,2026-12-06,17:00,2026-12-06T13:00Z,jolpica UTC,Asia/Dubai,24.57,0,26.37,25.43,23.9,23.4,1.46,0.0

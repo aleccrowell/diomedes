@@ -28,8 +28,10 @@ minlaps = parse(Int, opt("minlaps", "0"))
 j = innerjoin(select(race, :id, :name, :mean => :r, :sd => :sr), select(laps, :id, :mean => :l, :sd => :sl, :laps); on = :id)
 filter!(row -> row.laps >= minlaps, j)
 n = nrow(j)
-println("drivers in both: $n (laps ≥ $minlaps); raw corr(race, lap) = $(round(cor(j.r, j.l); digits = 3)), ",
-        "OLS slope of lap on race = $(round(cov(j.r, j.l) / var(j.r); digits = 3))")
+println(
+    "drivers in both: $n (laps ≥ $minlaps); raw corr(race, lap) = $(round(cor(j.r, j.l); digits = 3)), ",
+    "OLS slope of lap on race = $(round(cov(j.r, j.l) / var(j.r); digits = 3))"
+)
 
 @model function shared(r, sr, l, sl)
     n = length(r)
@@ -51,8 +53,10 @@ m = shared(j.r, j.sr, j.l, j.sl)
 ch = sample(Xoshiro(128), m, NUTS(1000, 0.9), MCMCThreads(), 1000, 4; progress = false)
 for p in (:σ_a, :τ_r, :τ_l, :λ, :c)
     x = Array(ch[p])
-    @printf("%-4s %.3f ± %.3f  (90%% %.3f to %.3f; R-hat %.3f, ESS %.0f)\n", p, mean(x), std(x),
-            quantile(vec(x), 0.05), quantile(vec(x), 0.95), MDT.rhat(reshape(x, size(x)..., 1))[1], MDT.ess(reshape(x, size(x)..., 1))[1])
+    @printf(
+        "%-4s %.3f ± %.3f  (90%% %.3f to %.3f; R-hat %.3f, ESS %.0f)\n", p, mean(x), std(x),
+        quantile(vec(x), 0.05), quantile(vec(x), 0.95), MDT.rhat(reshape(x, size(x)..., 1))[1], MDT.ess(reshape(x, size(x)..., 1))[1]
+    )
 end
 divs = sum(Array(ch[:numerical_error]))
 println("divergences: $divs")
@@ -65,7 +69,9 @@ j.shift = j.a_mean .- j.r
 sort!(j, :shift)
 println("\nlargest moves of shared ability against the race model's effect (race scale, negative = faster):")
 for row in eachrow(vcat(first(j, 5), last(j, 5)))
-    @printf("  %-22s race %+.2f ± %.2f, lap %+.2f ± %.2f (%5d laps) → shared %+.2f ± %.2f (shift %+.2f)\n",
-            row.name, row.r, row.sr, row.l, row.sl, row.laps, row.a_mean, row.a_sd, row.shift)
+    @printf(
+        "  %-22s race %+.2f ± %.2f, lap %+.2f ± %.2f (%5d laps) → shared %+.2f ± %.2f (shift %+.2f)\n",
+        row.name, row.r, row.sr, row.l, row.sl, row.laps, row.a_mean, row.a_sd, row.shift
+    )
 end
 @printf("\nsd shrink: race sd median %.3f → shared %.3f\n", median(j.sr), median(j.a_sd))

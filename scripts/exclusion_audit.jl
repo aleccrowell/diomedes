@@ -46,9 +46,12 @@ function table(by)
     for gdf in groupby(sort(df, by), by)
         n = nrow(gdf)
         @printf("%-10s%7d", string(gdf[1, by]), n)
-        for c in classes; @printf("%16.1f%%", 100count(==(c), gdf.class) / n); end
+        for c in classes
+            @printf("%16.1f%%", 100count(==(c), gdf.class) / n)
+        end
         println()
     end
+    return
 end
 println("$(nrow(df)) starts in $(length(unique(df.event_id))) races; used $(count(in((:timed, :lapped, :partial)), df.class))")
 table(:condition); table(:decade)
@@ -65,8 +68,10 @@ println("\nraces dropped whole ($(nrow(dropped))): ", join(["$(r.event_id) $(r.e
 dropped_share(gdf) = mean(.!in.(gdf.class, Ref((:timed, :lapped, :partial))))
 # (car-seasons: the site's total effects; gap_fit.jl's machine_effects.csv is only the residual
 # part in a fit with walks, #141)
-for (col, f, lab) in ((:competitor_id, "output/gap_$(mode)_pl_dur_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc_competitor_effects.csv", "drivers"),
-                      (:machine_key, "docs/src/assets/data/joint/cars.csv", "car-seasons"))   # the joint fit's (#174)
+for (col, f, lab) in (
+        (:competitor_id, "output/gap_$(mode)_pl_dur_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc_competitor_effects.csv", "drivers"),
+        (:machine_key, "docs/src/assets/data/joint/cars.csv", "car-seasons"),
+    )   # the joint fit's (#174)
     col === :machine_key && (df.machine_key = [string(r.machine_id, "_", r.season) for r in eachrow(df)])
     isfile(f) || (println("\n(no $f: skipping $lab)"); continue)
     eff = CSV.read(f, DataFrame; stringtype = String)
@@ -74,8 +79,10 @@ for (col, f, lab) in ((:competitor_id, "output/gap_$(mode)_pl_dur_rw_kappa_age_b
     s = combine(groupby(df, col), nrow => :starts, AsTable(:) => (t -> dropped_share(DataFrame(t))) => :dropped)
     j = innerjoin(s, select(eff, :label => col, :mean); on = col)
     j = j[j.starts .>= 20, :]
-    @printf("\n%s with ≥ 20 starts (%d): corr(dropped share, effect) %.3f (positive: slower ones lose more rows)\n",
-            lab, nrow(j), cor(j.dropped, j.mean))
+    @printf(
+        "\n%s with ≥ 20 starts (%d): corr(dropped share, effect) %.3f (positive: slower ones lose more rows)\n",
+        lab, nrow(j), cor(j.dropped, j.mean)
+    )
     for (lo, hi) in ((-Inf, -0.5), (-0.5, 0.0), (0.0, 0.5), (0.5, Inf))
         x = j[(j.mean .>= lo) .& (j.mean .< hi), :]
         nrow(x) > 0 && @printf("  effect in [%5.1f, %5.1f): %4d, mean dropped share %.1f %%\n", lo, hi, nrow(x), 100mean(x.dropped))
@@ -90,7 +97,9 @@ rr.cause = [ismissing(r.laps) ? :laps_unknown : Diomedes.retirement_cause(r.stat
 rr.condition = [get(cond, e, "unknown") for e in rr.event_id]
 for gdf in groupby(sort(rr, :condition), :condition)
     n = nrow(gdf)
-    @printf("  %-8s %6d starts: unknown laps %4.1f %%, non-start %4.1f %%, excluded %4.1f %%; kept with unknown cause %4.1f %%\n",
-            gdf.condition[1], n, 100count(==(:laps_unknown), gdf.cause) / n, 100count(==(:nonstart), gdf.cause) / n,
-            100count(==(:excluded), gdf.cause) / n, 100count(==(:unknown), gdf.cause) / n)
+    @printf(
+        "  %-8s %6d starts: unknown laps %4.1f %%, non-start %4.1f %%, excluded %4.1f %%; kept with unknown cause %4.1f %%\n",
+        gdf.condition[1], n, 100count(==(:laps_unknown), gdf.cause) / n, 100count(==(:nonstart), gdf.cause) / n,
+        100count(==(:excluded), gdf.cause) / n, 100count(==(:unknown), gdf.cause) / n
+    )
 end

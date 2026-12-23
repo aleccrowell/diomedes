@@ -33,32 +33,42 @@ end
 
 function LapTraffic(d::LapData, laps::AbstractDataFrame)
     # per race: line crossings (time s, car, laps completed), in time order
-    at = Dict{Tuple{String,String,Int},NTuple{6,Float64}}()      # (event, car, laps done) => gaps
+    at = Dict{Tuple{String, String, Int}, NTuple{6, Float64}}()      # (event, car, laps done) => gaps
     for ev in groupby(laps, :event_id)
-        cross = Tuple{Float64,String,Int}[]
+        cross = Tuple{Float64, String, Int}[]
         for car in groupby(ev, :competitor_id)
             car = sort(car, :lap)
             car.lap == 1:nrow(car) || continue
             append!(cross, zip(cumsum(car.time_ms) ./ 1000, car.competitor_id, car.lap))
         end
         sort!(cross)
-        bylap = Dict{Int,Vector{Int}}()                              # laps done => crossings, in time order
-        for (i, (_, _, l)) in enumerate(cross); push!(get!(bylap, l, Int[]), i); end
+        bylap = Dict{Int, Vector{Int}}()                              # laps done => crossings, in time order
+        for (i, (_, _, l)) in enumerate(cross)
+            push!(get!(bylap, l, Int[]), i)
+        end
         e = first(ev.event_id)
         for (l, idx) in bylap, (p, i) in enumerate(idx)
             t, c, _ = cross[i]
             j = i - 1
-            while j >= 1 && cross[j][2] == c; j -= 1; end
+            while j >= 1 && cross[j][2] == c
+                j -= 1
+            end
             k = i + 1
-            while k <= length(cross) && cross[k][2] == c; k += 1; end
-            at[(e, c, l)] = (j >= 1 ? t - cross[j][1] : Inf, k <= length(cross) ? cross[k][1] - t : Inf,
-                             j >= 1 ? cross[j][3] - l : 0, k <= length(cross) ? cross[k][3] - l : 0,
-                             p > 1 ? t - cross[idx[p - 1]][1] : Inf, p < length(idx) ? cross[idx[p + 1]][1] - t : Inf)
+            while k <= length(cross) && cross[k][2] == c
+                k += 1
+            end
+            at[(e, c, l)] = (
+                j >= 1 ? t - cross[j][1] : Inf, k <= length(cross) ? cross[k][1] - t : Inf,
+                j >= 1 ? cross[j][3] - l : 0, k <= length(cross) ? cross[k][3] - l : 0,
+                p > 1 ? t - cross[idx[p - 1]][1] : Inf, p < length(idx) ? cross[idx[p + 1]][1] - t : Inf,
+            )
         end
     end
     g = [get(at, (r.event_id, r.competitor_id, r.lap - 1), (Inf, Inf, 0, 0, Inf, Inf)) for r in eachrow(d.rows)]
-    return LapTraffic([x[1] for x in g], [x[2] for x in g], [Int(x[3]) for x in g], [Int(x[4]) for x in g],
-                      [x[5] for x in g], [x[6] for x in g])
+    return LapTraffic(
+        [x[1] for x in g], [x[2] for x in g], [Int(x[3]) for x in g], [Int(x[4]) for x in g],
+        [x[5] for x in g], [x[6] for x in g]
+    )
 end
 
 """
@@ -81,7 +91,7 @@ function field_pace(d::LapData; window::Int = 2, min_cars::Int = 5)
         laps = d.rows.lap[js]
         ys = d.y[js]
         med = Dict(l => median(ys[laps .== l]) for l in unique(laps) if count(==(l), laps) >= min_cars)
-        sm = Dict{Int,Float64}()
+        sm = Dict{Int, Float64}()
         for l in unique(laps)
             v = [med[k] for k in (l - window):(l + window) if haskey(med, k)]
             isempty(v) || (sm[l] = mean(v))

@@ -46,7 +46,7 @@ t4_cdf(x) = (s = x / sqrt(4 + x^2); 1 / 2 + 3s / 4 - s^3 / 4)
 function logdiffcdf_std(n::StudentTNoise, a, b)
     if a >= 0                       # upper tail
         la, lb = n.ν == 4 ? (t4_logccdf(a), t4_logccdf(b)) :
-                            (tdistlogccdf(n.ν, a), tdistlogccdf(n.ν, b))
+            (tdistlogccdf(n.ν, a), tdistlogccdf(n.ν, b))
         return la + log1mexp(lb - la)
     elseif b <= 0                   # lower tail, by symmetry
         return logdiffcdf_std(n, -b, -a)

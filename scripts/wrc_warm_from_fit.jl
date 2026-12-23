@@ -12,17 +12,21 @@ include("gap_data.jl")
 data, old, new = ARGS[1], ARGS[2], ARGS[3]
 _, g = gap_data(data)
 build(name) = let s = model_spec(name)
-    paceloss_effects(g; loss_duration = s.loss_duration, era = s.era, pace_scale = s.pace_scale, age = s.age,
-                     big_loss = s.big_loss, slopes = s.slopes, dev = s.dev, centred_drivers = s.centred_drivers,
-                     driver_ν = s.driver_ν, race_hier = s.race_hier, race_mean = s.race_mean, circ = s.circ,
-                     track = s.track, dinc = s.dinc, durc = s.durc, rgam = s.rgam, surf = s.surf, road = s.road,
-                     km = s.km, roadw = s.roadw, jdrv = s.jdrv)
+    paceloss_effects(
+        g; loss_duration = s.loss_duration, era = s.era, pace_scale = s.pace_scale, age = s.age,
+        big_loss = s.big_loss, slopes = s.slopes, dev = s.dev, centred_drivers = s.centred_drivers,
+        driver_ν = s.driver_ν, race_hier = s.race_hier, race_mean = s.race_mean, circ = s.circ,
+        track = s.track, dinc = s.dinc, durc = s.durc, rgam = s.rgam, surf = s.surf, road = s.road,
+        km = s.km, roadw = s.roadw, jdrv = s.jdrv
+    )
 end
 m_old, m_new = build(old), build(new)
 names_old, names_new = Diomedes.model_param_names(model_spec(old)), Diomedes.model_param_names(model_spec(new))
 chains = gap_chain_list(data, old)
-fresh = Diomedes.paceloss_init_values(g, m_new; roadw = model_spec(new).roadw, surf = model_spec(new).surf,
-                                      rgam = model_spec(new).rgam, jdrv = model_spec(new).jdrv)   # new variables' shapes
+fresh = Diomedes.paceloss_init_values(
+    g, m_new; roadw = model_spec(new).roadw, surf = model_spec(new).surf,
+    rgam = model_spec(new).rgam, jdrv = model_spec(new).jdrv
+)   # new variables' shapes
 s_old, s_new = model_spec(old), model_spec(new)
 races, comps = vcat(g.t_race, g.c_race), vcat(g.t_comp, g.c_comp)
 # dinc → jdrv (#190): the old loss offsets seed the routine offsets (c's at 0, so o = τ_o·u_o exactly), and each

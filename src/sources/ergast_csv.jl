@@ -41,22 +41,22 @@ function fetch_results(src::ErgastCSV, seasons::AbstractVector{<:Integer})
         round = Int.(df.round),
         event_id = string.(df.year, "-", lpad.(df.round, 2, '0')),
         event_name = String.(df.name),
-        event_date = Vector{Union{Missing,Date}}(maybedate.(df.date)),
+        event_date = Vector{Union{Missing, Date}}(maybedate.(df.date)),
         stage_id = "race",
         competitor_id = String.(df.driverRef),
         competitor_name = string.(df.forename, " ", df.surname),
-        competitor_birth = Vector{Union{Missing,Date}}(maybedate.(df.dob)),
-        codriver_id = Vector{Union{Missing,String}}(missing, nrow(df)),
+        competitor_birth = Vector{Union{Missing, Date}}(maybedate.(df.dob)),
+        codriver_id = Vector{Union{Missing, String}}(missing, nrow(df)),
         machine_id = String.(df.constructorRef),
-        class = Vector{Union{Missing,String}}(missing, nrow(df)),
-        manufacturer = Vector{Union{Missing,String}}(missing, nrow(df)),
-        entrant = Vector{Union{Missing,String}}(missing, nrow(df)),
-        time_ms = Vector{Union{Missing,Float64}}(maybefloat.(df.milliseconds)),
-        suspended_ms = Vector{Union{Missing,Float64}}([get(susp, id, missing) for id in df.raceId]),
-        own_time_ms = Vector{Union{Missing,Float64}}(missing, nrow(df)),
-        position = Vector{Union{Missing,Int}}(maybeint.(df.position)),
-        grid = Vector{Union{Missing,Int}}(maybeint.(df.grid)),
-        laps = Vector{Union{Missing,Int}}(maybeint.(df.laps)),
+        class = Vector{Union{Missing, String}}(missing, nrow(df)),
+        manufacturer = Vector{Union{Missing, String}}(missing, nrow(df)),
+        entrant = Vector{Union{Missing, String}}(missing, nrow(df)),
+        time_ms = Vector{Union{Missing, Float64}}(maybefloat.(df.milliseconds)),
+        suspended_ms = Vector{Union{Missing, Float64}}([get(susp, id, missing) for id in df.raceId]),
+        own_time_ms = Vector{Union{Missing, Float64}}(missing, nrow(df)),
+        position = Vector{Union{Missing, Int}}(maybeint.(df.position)),
+        grid = Vector{Union{Missing, Int}}(maybeint.(df.grid)),
+        laps = Vector{Union{Missing, Int}}(maybeint.(df.laps)),
         status = String.(df.status),
         classified = .!ismissing.(df.position),
     )
@@ -66,11 +66,11 @@ end
 # Suspended time per raceId from lap_times.csv, for races with lap data.
 function ergast_suspensions(dir, race_ids)
     path = joinpath(dir, "lap_times.csv")
-    isfile(path) || return Dict{Int,Float64}()
+    isfile(path) || return Dict{Int, Float64}()
     lt = CSV.read(path, DataFrame; select = [:raceId, :driverId, :lap, :milliseconds])
     filter!(:raceId => in(race_ids), lt)
     sort!(lt, [:raceId, :driverId, :lap])
-    out = Dict{Int,Float64}()
+    out = Dict{Int, Float64}()
     for g in groupby(lt, :raceId)
         out[first(g.raceId)] = suspension_ms([Float64.(c.milliseconds) for c in groupby(g, :driverId)])
     end
@@ -89,27 +89,39 @@ end
 
 function fetch_laps(src::ErgastCSV, seasons::AbstractVector{<:Integer})
     races, drivers = ergast_event_ids(src, seasons)
-    lt = CSV.read(joinpath(src.dir, "lap_times.csv"), DataFrame; missingstring = "\\N",
-                  select = [:raceId, :driverId, :lap, :position, :milliseconds])
+    lt = CSV.read(
+        joinpath(src.dir, "lap_times.csv"), DataFrame; missingstring = "\\N",
+        select = [:raceId, :driverId, :lap, :position, :milliseconds]
+    )
     df = innerjoin(innerjoin(lt, races; on = :raceId), drivers; on = :driverId)
     sort!(df, [:year, :round, :driverRef, :lap])
-    return validate_schema(DataFrame(series = "f1", season = Int.(df.year),
-                                     event_id = string.(df.year, "-", lpad.(df.round, 2, '0')),
-                                     competitor_id = String.(df.driverRef), lap = Int.(df.lap),
-                                     time_ms = Float64.(df.milliseconds),
-                                     position = Vector{Union{Missing,Int}}(maybeint.(df.position))),
-                           LAP_SCHEMA, "laps")
+    return validate_schema(
+        DataFrame(
+            series = "f1", season = Int.(df.year),
+            event_id = string.(df.year, "-", lpad.(df.round, 2, '0')),
+            competitor_id = String.(df.driverRef), lap = Int.(df.lap),
+            time_ms = Float64.(df.milliseconds),
+            position = Vector{Union{Missing, Int}}(maybeint.(df.position))
+        ),
+        LAP_SCHEMA, "laps"
+    )
 end
 
 function fetch_pit_stops(src::ErgastCSV, seasons::AbstractVector{<:Integer})
     races, drivers = ergast_event_ids(src, seasons)
-    ps = CSV.read(joinpath(src.dir, "pit_stops.csv"), DataFrame; missingstring = "\\N",
-                  select = [:raceId, :driverId, :lap, :milliseconds])
+    ps = CSV.read(
+        joinpath(src.dir, "pit_stops.csv"), DataFrame; missingstring = "\\N",
+        select = [:raceId, :driverId, :lap, :milliseconds]
+    )
     df = innerjoin(innerjoin(ps, races; on = :raceId), drivers; on = :driverId)
     sort!(df, [:year, :round, :driverRef, :lap])
-    return validate_schema(DataFrame(series = "f1", season = Int.(df.year),
-                                     event_id = string.(df.year, "-", lpad.(df.round, 2, '0')),
-                                     competitor_id = String.(df.driverRef), lap = Int.(df.lap),
-                                     duration_ms = Vector{Union{Missing,Float64}}(maybefloat.(df.milliseconds))),
-                           PIT_SCHEMA, "pit stops")
+    return validate_schema(
+        DataFrame(
+            series = "f1", season = Int.(df.year),
+            event_id = string.(df.year, "-", lpad.(df.round, 2, '0')),
+            competitor_id = String.(df.driverRef), lap = Int.(df.lap),
+            duration_ms = Vector{Union{Missing, Float64}}(maybefloat.(df.milliseconds))
+        ),
+        PIT_SCHEMA, "pit stops"
+    )
 end

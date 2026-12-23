@@ -61,21 +61,25 @@
 
 using Diomedes, CSV, DataFrames, Dates, JSON3, Serialization, Statistics, Turing
 using Diomedes: draw, model_param_names, rw_path, season_counts, sum_to_zero, sum_to_zero_by, CareerRows, driver_offsets,
-                 walk_offsets
+    walk_offsets
 using LogExpFunctions: logistic, logit
 import MCMCDiagnosticTools
 
 
 const OUT = joinpath(@__DIR__, "..", "docs", "src", "assets", "data")
 r4(x) = round.(x; digits = 4)
-round_floats!(df) = (for c in names(df); eltype(df[!, c]) <: Union{Missing,AbstractFloat} && (df[!, c] = r4(df[!, c])); end; df)
+round_floats!(df) = (
+    for c in names(df)
+        eltype(df[!, c]) <: Union{Missing, AbstractFloat} && (df[!, c] = r4(df[!, c]))
+    end; df
+)
 export_commit() = try
     strip(read(`git -C $(@__DIR__) rev-parse --short HEAD`, String))
 catch
     "unknown"
 end
 function write_manifest(dir, m)
-    open(joinpath(dir, "manifest.json"), "w") do io
+    return open(joinpath(dir, "manifest.json"), "w") do io
         JSON3.pretty(io, merge(m, (; export_commit = export_commit(), date = string(today()))))
     end
 end
@@ -96,7 +100,7 @@ end
 function log_convergence(path)
     lines = readlines(path)
     i = findfirst(l -> startswith(l, "convergence"), lines)
-    groups = Dict{String,Any}()
+    groups = Dict{String, Any}()
     for l in lines[(i + 1):end]
         # labels may run into the R-hat (e.g. "tyre (drv)1.031  188")
         m = match(r"^(.*?[^\s\d.])\s*([\d.]+)\s+([\d.]+)\s*$", l)
@@ -104,20 +108,26 @@ function log_convergence(path)
         groups[strip(m[1])] = (; max_rhat = parse(Float64, m[2]), min_ess = parse(Float64, m[3]))
     end
     d = something(match(r"divergences: (\d+)", join(lines, "\n")), (nothing, "missing"))
-    return (; max_rhat = maximum(v.max_rhat for v in values(groups)), min_ess = minimum(v.min_ess for v in values(groups)),
-            divergences = d[1] === nothing ? missing : parse(Int, d[1]), groups)
+    return (;
+        max_rhat = maximum(v.max_rhat for v in values(groups)), min_ess = minimum(v.min_ess for v in values(groups)),
+        divergences = d[1] === nothing ? missing : parse(Int, d[1]), groups,
+    )
 end
 
 include("gap_data.jl")
 
 # the loss scalars that define a mode, on readable scales (#64)
 function loss_quantities(chain, spec)
-    q = [("sigma", "Pace noise σ (%)", vec(chain[:σ])),
-         ("pi_base", "Routine-loss probability", logistic.(vec(chain[:a_π]))),
-         ("lambda_base", "Routine-loss mean (%)", exp.(vec(chain[:a_λ])))]
+    q = [
+        ("sigma", "Pace noise σ (%)", vec(chain[:σ])),
+        ("pi_base", "Routine-loss probability", logistic.(vec(chain[:a_π]))),
+        ("lambda_base", "Routine-loss mean (%)", exp.(vec(chain[:a_λ]))),
+    ]
     if spec.big_loss
-        push!(q, ("rho", "Big-loss share of incidents", logistic.(vec(chain[:a_ρ]))),
-              ("lambda_big", "Big-loss mean (%)", exp.(vec(chain[:a_λ]) .+ vec(chain[:δ_λ2]))))
+        push!(
+            q, ("rho", "Big-loss share of incidents", logistic.(vec(chain[:a_ρ]))),
+            ("lambda_big", "Big-loss mean (%)", exp.(vec(chain[:a_λ]) .+ vec(chain[:δ_λ2])))
+        )
     end
     return q
 end
@@ -164,16 +174,22 @@ function export_modes(chs, g, spec, model, outdir)
             Λ[k, :] = θ.a_λ .+ sλ .+ rw_path(θ.τ_λ_rw .* θ.e_λ_rw)
             Kp[k, :] = rw_path(Diomedes.kappa_steps(θ))
         end
-        append!(sm, DataFrame(mode = m, kept = m in kept, season = seasons,
-                              pi_mean = vec(mean(logistic.(P); dims = 1)), pi_q05 = logistic.(q(P, 0.05)), pi_q95 = logistic.(q(P, 0.95)),
-                              lambda_mean = vec(mean(exp.(Λ); dims = 1)), lambda_q05 = exp.(q(Λ, 0.05)), lambda_q95 = exp.(q(Λ, 0.95)),
-                              kappa_mean = vec(mean(exp.(Kp); dims = 1)), kappa_q05 = exp.(q(Kp, 0.05)), kappa_q95 = exp.(q(Kp, 0.95))))
+        append!(
+            sm, DataFrame(
+                mode = m, kept = m in kept, season = seasons,
+                pi_mean = vec(mean(logistic.(P); dims = 1)), pi_q05 = logistic.(q(P, 0.05)), pi_q95 = logistic.(q(P, 0.95)),
+                lambda_mean = vec(mean(exp.(Λ); dims = 1)), lambda_q05 = exp.(q(Λ, 0.05)), lambda_q95 = exp.(q(Λ, 0.95)),
+                kappa_mean = vec(mean(exp.(Kp); dims = 1)), kappa_q05 = exp.(q(Kp, 0.05)), kappa_q95 = exp.(q(Kp, 0.95))
+            )
+        )
     end
     CSV.write(joinpath(outdir, "seasons_by_mode.csv"), round_floats!(sm))
 
     # the loss scalars per chain, on readable scales
-    mt = DataFrame(chain = Int[], mode = String[], kept = Bool[], quantity = String[], label = String[],
-                   mean = Float64[], q05 = Float64[], q95 = Float64[])
+    mt = DataFrame(
+        chain = Int[], mode = String[], kept = Bool[], quantity = String[], label = String[],
+        mean = Float64[], q05 = Float64[], q95 = Float64[]
+    )
     for c in 1:nc, (key, label, x) in loss_quantities(chs[c], spec)
         push!(mt, (c, modes[c], modes[c] in kept, key, label, mean(x), quantile(x, 0.05), quantile(x, 0.95)))
     end
@@ -185,21 +201,33 @@ function export_modes(chs, g, spec, model, outdir)
     function agree(a, b)
         j = innerjoin(select(a, :label, :mean, :sd), select(b, :label, :mean => :mb); on = :label)
         d = abs.(j.mean .- j.mb)
-        (; corr = round(cor(j.mean, j.mb); digits = 4), max_diff = round(maximum(d); digits = 3),
-         max_diff_sd = round(maximum(d ./ j.sd); digits = 2))
+        return (;
+            corr = round(cor(j.mean, j.mb); digits = 4), max_diff = round(maximum(d); digits = 3),
+            max_diff_sd = round(maximum(d ./ j.sd); digits = 2),
+        )
     end
-    effects_by_mode = [(; modes = "$(ref) vs $(m)", drivers = agree(eff[ref].competitors, eff[m].competitors),
-                        cars = agree(eff[ref].machines, eff[m].machines)) for m in labels if m != ref]
+    effects_by_mode = [
+        (;
+            modes = "$(ref) vs $(m)", drivers = agree(eff[ref].competitors, eff[m].competitors),
+            cars = agree(eff[ref].machines, eff[m].machines),
+        ) for m in labels if m != ref
+    ]
     rconv(v) = (; max_rhat = round(v.max_rhat; digits = 3), min_ess = round(v.min_ess; digits = 1))
-    info = [(; label = m, chains = idx(m), draws = ni * length(idx(m)), kept = m in kept,
-             mean_logjoint = round(lj[m]; digits = 1),
-             mean_loglikelihood = round(mean(mean(vec(chs[c][:loglikelihood])) for c in idx(m)); digits = 1),
-             loss = NamedTuple(Symbol(k) => round(mean(x); digits = 4) for (k, _, x) in loss_quantities(reduce(hcat, chs[idx(m)]), spec)),
-             # convergence within the mode (needs two chains)
-             convergence = length(idx(m)) < 2 ? missing :
-                           rconv(identified_convergence(reduce(hcat, chs[idx(m)]), g, model).overall)) for m in labels]
-    return (; modes = info, kept, kept_chains = findall(in(kept), modes), effects_by_mode,
-            drop_nats = MODE_DROP_NATS)
+    info = [
+        (;
+            label = m, chains = idx(m), draws = ni * length(idx(m)), kept = m in kept,
+            mean_logjoint = round(lj[m]; digits = 1),
+            mean_loglikelihood = round(mean(mean(vec(chs[c][:loglikelihood])) for c in idx(m)); digits = 1),
+            loss = NamedTuple(Symbol(k) => round(mean(x); digits = 4) for (k, _, x) in loss_quantities(reduce(hcat, chs[idx(m)]), spec)),
+            # convergence within the mode (needs two chains)
+            convergence = length(idx(m)) < 2 ? missing :
+                rconv(identified_convergence(reduce(hcat, chs[idx(m)]), g, model).overall),
+        ) for m in labels
+    ]
+    return (;
+        modes = info, kept, kept_chains = findall(in(kept), modes), effects_by_mode,
+        drop_nats = MODE_DROP_NATS,
+    )
 end
 
 function export_race(model, source)
@@ -255,7 +283,9 @@ function export_race(model, source)
     IP = dinc ? zeros(ndraw, nd) : nothing
     function carpart(x, rowstate, κr)
         v = zeros(nm)
-        for (r, m) in enumerate(machs); v[m] += κr[rowrace[r]] * x[rowstate[r]]; end
+        for (r, m) in enumerate(machs)
+            v[m] += κr[rowrace[r]] * x[rowstate[r]]
+        end
         return sum_to_zero_by(v ./ nrows_m, g.mach_season, sc)
     end
     let k = 0
@@ -296,10 +326,12 @@ function export_race(model, source)
     comps = vcat(g.t_comp, g.c_comp)
     racerow_season = vcat(g.race_season[g.t_race], g.race_season[g.c_race])
     dname = Dict(r.competitor_id => r.competitor_name for r in eachrow(res))
-    dt = DataFrame(id = g.competitors, name = [dname[c] for c in g.competitors],
-                   rows = [count(==(d), comps) for d in eachindex(g.competitors)],
-                   first_season = [minimum(racerow_season[comps .== d]) for d in eachindex(g.competitors)],
-                   last_season = [maximum(racerow_season[comps .== d]) for d in eachindex(g.competitors)])
+    dt = DataFrame(
+        id = g.competitors, name = [dname[c] for c in g.competitors],
+        rows = [count(==(d), comps) for d in eachindex(g.competitors)],
+        first_season = [minimum(racerow_season[comps .== d]) for d in eachindex(g.competitors)],
+        last_season = [maximum(racerow_season[comps .== d]) for d in eachindex(g.competitors)]
+    )
     # per-level columns go on while rows are still in g.competitors order (SL's
     # columns); the join then keeps the left order
     if spec.slopes
@@ -315,20 +347,32 @@ function export_race(model, source)
     dt = leftjoin(dt, select(eff.competitors, :label => :id, :mean, :sd, :q05, :q95); on = :id, order = :left)
     sort!(dt, :mean)
     select!(dt, :id, :name, :rows, :first_season, :last_season, :mean, :sd, :q05, :q95, Not([:id, :name, :rows, :first_season, :last_season, :mean, :sd, :q05, :q95]))
-    for c in (:mean, :sd, :q05, :q95, (spec.slopes ? (:slope_mean, :slope_sd) : ())...,
-              (dinc ? (:incident_mean, :incident_q05, :incident_q95, :pace_part_mean, :incident_part_mean, :incident_part_q05,
-                       :incident_part_q95, :overall_mean, :overall_q05, :overall_q95) : ())...)
+    for c in (
+            :mean, :sd, :q05, :q95, (spec.slopes ? (:slope_mean, :slope_sd) : ())...,
+            (
+                dinc ? (
+                        :incident_mean, :incident_q05, :incident_q95, :pace_part_mean, :incident_part_mean, :incident_part_q05,
+                        :incident_part_q95, :overall_mean, :overall_q05, :overall_q95,
+                    ) : ()
+            )...,
+        )
         dt[!, c] = r4(dt[!, c])
     end
     CSV.write(joinpath(outdir, "drivers.csv"), dt)
 
     # car-seasons (per-draw residuals; with walks the effect is residual + chassis + engine)
-    Bm = reduce(vcat, [sum_to_zero_by(Diomedes.car_residuals(draw(chain, pnames, i, c), cov), g.mach_season, sc)'
-                       for c in 1:nc for i in 1:ni])                    # loop order: i within c
+    Bm = reduce(
+        vcat, [
+            sum_to_zero_by(Diomedes.car_residuals(draw(chain, pnames, i, c), cov), g.mach_season, sc)'
+                for c in 1:nc for i in 1:ni
+        ]
+    )                    # loop order: i within c
     TOT = spec.walk ? Bm .+ CH .+ EN : Bm                                     # draws × cars
     works && (TOT = TOT .+ WK)
-    ct = DataFrame(id = g.machines, season = [seasons[s] for s in g.mach_season],
-                   rows = [count(==(m), machs) for m in eachindex(g.machines)])
+    ct = DataFrame(
+        id = g.machines, season = [seasons[s] for s in g.mach_season],
+        rows = [count(==(m), machs) for m in eachindex(g.machines)]
+    )
     ct.constructor = [replace(m, Regex("_$(s)\$") => "") for (m, s) in zip(ct.id, ct.season)]
     if spec.dev                                   # g.machines order, as DV's columns
         ct.dev_mean, ct.dev_sd = vec(mean(DV; dims = 1)), vec(std(DV; dims = 1))
@@ -348,19 +392,27 @@ function export_race(model, source)
         ct = leftjoin(ct, select(eff.machines, :label => :id, :mean, :sd, :q05, :q95); on = :id, order = :left)
     end
     sort!(ct, [:season, :mean])
-    for c in (:mean, :sd, :q05, :q95, (spec.dev ? (:dev_mean, :dev_sd) : ())...,
-              (spec.walk ? (:chassis_mean, :engine_mean, :residual_mean) : ())..., (works ? (:works_mean,) : ())...,
-              (spec.circ ? Tuple(Symbol(n, s) for n in cov.circuits.x_names for s in ("_mean", "_sd")) : ())...)
+    for c in (
+            :mean, :sd, :q05, :q95, (spec.dev ? (:dev_mean, :dev_sd) : ())...,
+            (spec.walk ? (:chassis_mean, :engine_mean, :residual_mean) : ())..., (works ? (:works_mean,) : ())...,
+            (spec.circ ? Tuple(Symbol(n, s) for n in cov.circuits.x_names for s in ("_mean", "_sd")) : ())...,
+        )
         ct[!, c] = r4(ct[!, c])
     end
-    CSV.write(joinpath(outdir, "cars.csv"), select(ct, :id, :constructor, :season, :rows, :mean, :sd, :q05, :q95,
-                                                     Not([:id, :constructor, :season, :rows, :mean, :sd, :q05, :q95])))
+    CSV.write(
+        joinpath(outdir, "cars.csv"), select(
+            ct, :id, :constructor, :season, :rows, :mean, :sd, :q05, :q95,
+            Not([:id, :constructor, :season, :rows, :mean, :sd, :q05, :q95])
+        )
+    )
 
     # seasons
-    st = DataFrame(season = seasons, races = [count(==(s), g.race_season) for s in seasons],
-                   pi_mean = vec(mean(logistic.(lp); dims = 1)), pi_q05 = logistic.(q(lp, 0.05)), pi_q95 = logistic.(q(lp, 0.95)),
-                   lambda_mean = vec(mean(exp.(ll); dims = 1)), lambda_q05 = exp.(q(ll, 0.05)), lambda_q95 = exp.(q(ll, 0.95)),
-                   kappa_mean = vec(mean(exp.(lk); dims = 1)), kappa_q05 = exp.(q(lk, 0.05)), kappa_q95 = exp.(q(lk, 0.95)))
+    st = DataFrame(
+        season = seasons, races = [count(==(s), g.race_season) for s in seasons],
+        pi_mean = vec(mean(logistic.(lp); dims = 1)), pi_q05 = logistic.(q(lp, 0.05)), pi_q95 = logistic.(q(lp, 0.95)),
+        lambda_mean = vec(mean(exp.(ll); dims = 1)), lambda_q05 = exp.(q(ll, 0.05)), lambda_q95 = exp.(q(ll, 0.95)),
+        kappa_mean = vec(mean(exp.(lk); dims = 1)), kappa_q05 = exp.(q(lk, 0.05)), kappa_q95 = exp.(q(lk, 0.95))
+    )
     for c in names(st)[3:end]
         st[!, c] = r4(st[!, c])
     end
@@ -370,8 +422,10 @@ function export_race(model, source)
     if spec.track
         names_t = cov.circuits.track_names
         labels = Dict(:tight => "Walls (tight score 1 vs 0)", :mixed => "Mixed race (vs dry)", :wet => "Wet race (vs dry)")
-        tt = DataFrame(term = string.(names_t), label = [labels[n] for n in names_t],
-                       share = r4(vec(mean(cov.circuits.track; dims = 1))))
+        tt = DataFrame(
+            term = string.(names_t), label = [labels[n] for n in names_t],
+            share = r4(vec(mean(cov.circuits.track; dims = 1)))
+        )
         for (j, (col, off)) in enumerate(((:pi_odds, 0), (:lambda_mult, 3)))
             E = exp.(TR[:, off .+ (1:3)])
             tt[!, Symbol(col, "_mean")] = r4(vec(mean(E; dims = 1)))
@@ -383,9 +437,13 @@ function export_race(model, source)
 
     # age curve
     if spec.age
-        CSV.write(joinpath(outdir, "age_curve.csv"),
-                  DataFrame(age = g.age_years, rows = Int.(g.age_rows), mean = r4(vec(mean(AC; dims = 1))),
-                            q05 = r4(q(AC, 0.05)), q95 = r4(q(AC, 0.95))))
+        CSV.write(
+            joinpath(outdir, "age_curve.csv"),
+            DataFrame(
+                age = g.age_years, rows = Int.(g.age_rows), mean = r4(vec(mean(AC; dims = 1))),
+                q05 = r4(q(AC, 0.05)), q95 = r4(q(AC, 0.95))
+            )
+        )
     end
 
     # chassis and engine walks (#95)
@@ -393,9 +451,13 @@ function export_race(model, source)
         wt = DataFrame()
         for (family, ws, W) in (("chassis", cw.chassis, WC), ("engine", cw.engine, WE))
             parts = split.(ws.names)
-            append!(wt, DataFrame(family = family, walk = first.(parts), season = parse.(Int, last.(parts)),
-                                  mean = r4(vec(mean(W; dims = 1))), q05 = r4(q(W, 0.05)), q95 = r4(q(W, 0.95)),
-                                  own_change = Bool.(ws.own), reg_change = Bool.(ws.reg)))
+            append!(
+                wt, DataFrame(
+                    family = family, walk = first.(parts), season = parse.(Int, last.(parts)),
+                    mean = r4(vec(mean(W; dims = 1))), q05 = r4(q(W, 0.05)), q95 = r4(q(W, 0.95)),
+                    own_change = Bool.(ws.own), reg_change = Bool.(ws.reg)
+                )
+            )
         end
         CSV.write(joinpath(outdir, "walks.csv"), wt)
     end
@@ -430,11 +492,13 @@ function export_race(model, source)
         return R
     end
     R = ranks(dinc ? A .+ IP : A)
-    rt = DataFrame(id = g.competitors[elig], name = [dname[c] for c in g.competitors[elig]], rows = nrows[elig],
-                   p_top1 = r4(vec(mean(R .== 1; dims = 1))), p_top3 = r4(vec(mean(R .<= 3; dims = 1))),
-                   p_top10 = r4(vec(mean(R .<= 10; dims = 1))),
-                   rank_median = [median(c) for c in eachcol(R)],
-                   rank_q05 = [quantile(c, 0.05) for c in eachcol(R)], rank_q95 = [quantile(c, 0.95) for c in eachcol(R)])
+    rt = DataFrame(
+        id = g.competitors[elig], name = [dname[c] for c in g.competitors[elig]], rows = nrows[elig],
+        p_top1 = r4(vec(mean(R .== 1; dims = 1))), p_top3 = r4(vec(mean(R .<= 3; dims = 1))),
+        p_top10 = r4(vec(mean(R .<= 10; dims = 1))),
+        rank_median = [median(c) for c in eachcol(R)],
+        rank_q05 = [quantile(c, 0.05) for c in eachcol(R)], rank_q95 = [quantile(c, 0.95) for c in eachcol(R)]
+    )
     if dinc
         Rp = ranks(A)
         rt.p_top1_pace, rt.p_top3_pace = r4(vec(mean(Rp .== 1; dims = 1))), r4(vec(mean(Rp .<= 3; dims = 1)))
@@ -445,15 +509,17 @@ function export_race(model, source)
 
     # driver and car parts of each driver-season's pace (that season's % units)
     rowseason = vcat(g.race_season[g.t_race], g.race_season[g.c_race])
-    dm = Dict{Tuple{Int,Int},Int}()
+    dm = Dict{Tuple{Int, Int}, Int}()
     for (d, m) in zip(comps, machs)
         dm[(d, m)] = get(dm, (d, m), 0) + 1
     end
     qs(x) = (r4(mean(x)), r4(quantile(x, 0.05)), r4(quantile(x, 0.95)))
-    ds = DataFrame(driver = String[], name = String[], season = Int[], car = String[], constructor = String[], rows = Int[],
-                   driver_mean = Float64[], driver_q05 = Float64[], driver_q95 = Float64[],
-                   car_mean = Float64[], car_q05 = Float64[], car_q95 = Float64[],
-                   total_mean = Float64[], total_q05 = Float64[], total_q95 = Float64[])
+    ds = DataFrame(
+        driver = String[], name = String[], season = Int[], car = String[], constructor = String[], rows = Int[],
+        driver_mean = Float64[], driver_q05 = Float64[], driver_q95 = Float64[],
+        car_mean = Float64[], car_q05 = Float64[], car_q95 = Float64[],
+        total_mean = Float64[], total_q05 = Float64[], total_q95 = Float64[]
+    )
     # career terms (age curve, slopes) for each driver-season: their mean over the
     # pair's rows, per draw, so the driver part is that season's driver pace
     keys_dm = collect(keys(dm))
@@ -475,8 +541,12 @@ function export_race(model, source)
         si = g.mach_season[m]
         dpart = K[:, si] .* (A[:, d] .+ H[:, pj])
         cpart = TOT[:, m]
-        push!(ds, (g.competitors[d], dname[g.competitors[d]], seasons[si], g.machines[m], ct.constructor[findfirst(==(g.machines[m]), ct.id)], n,
-                   qs(dpart)..., qs(cpart)..., qs(dpart .+ cpart)...))
+        push!(
+            ds, (
+                g.competitors[d], dname[g.competitors[d]], seasons[si], g.machines[m], ct.constructor[findfirst(==(g.machines[m]), ct.id)], n,
+                qs(dpart)..., qs(cpart)..., qs(dpart .+ cpart)...,
+            )
+        )
     end
     sort!(ds, [:name, :season, :car])
     CSV.write(joinpath(outdir, "driver_seasons.csv"), ds)
@@ -491,40 +561,66 @@ function export_race(model, source)
         "gaps from their own times from 2023)" * (jol[3] === nothing ? "" : ", plus retirements from 1996 as partial gaps")
     nlap_exact = hasproperty(g.rows, :lapped_exact) ? count(g.rows.lapped_exact) : 0
     npartial = hasproperty(g.rows, :partial) ? count(Bool.(g.rows.partial)) : 0
-    manifest = (; model, fit, chains = nc, draws_per_chain = ni, chains_fitted = length(chs), chains_used = mi.kept_chains, data,
-                rows = (; timed = length(g.y) - npartial - nlap_exact, lapped = length(g.lo), lapped_exact = nlap_exact,
-                        partial = npartial),
-                convergence = (; rconv(ic.overall)..., divergences = count(identity, chain[:numerical_error]),
-                               groups = NamedTuple(k => (; rconv(v)..., v.worst) for (k, v) in pairs(ic) if k !== :overall)),
-                modes = mi.modes, kept_modes = mi.kept, effects_by_mode = mi.effects_by_mode,
-                circuits = spec.circ || spec.track ?
-                    (; covariates = string.(cov.circuits.x_names),
-                     covariate_sd = r4(vec(std(cov.circuits.x_raw; dims = 1))),
-                     tau_cx = spec.circ ? [(; mean = r4(mean(x)), q05 = r4(quantile(x, 0.05)), q95 = r4(quantile(x, 0.95)))
-                                           for x in eachrow(stack(vec(chain[:τ_cx])))] : missing,
-                     seasons_note = "π and λ by season are for a dry race at a circuit of average tightness") : missing,
-                walks = spec.walk ?
-                    (; units = "% of race time in average-season units",
-                     NamedTuple(Symbol(lbl) => (; mean = r4(mean(x)), q05 = r4(quantile(x, 0.05)), q95 = r4(quantile(x, 0.95)))
-                                for (lbl, x) in (("chassis_step", vec(chain[:τ_ch])), ("chassis_first", vec(chain[:σ0_ch])),
-                                                 ("engine_step", vec(chain[:τ_en])), ("engine_first", vec(chain[:σ0_en])),
-                                                 ("residual_sd", vec(chain[:σ_mach])),
-                                                 ("ownership_multiplier", exp.(vec(chain[:δ_own]))),
-                                                 ("regulation_multiplier", exp.(vec(chain[:δ_reg])))))...,
-                     states = (; chassis = length(cw.chassis.prev), engine = length(cw.engine.prev))) : missing,
-                works = works ? (; units = "% of race time in average-season units (negative = faster)",
-                                 beta = (; mean = r4(mean(vec(chain[:β_works]))), q05 = r4(quantile(vec(chain[:β_works]), 0.05)),
-                                         q95 = r4(quantile(vec(chain[:β_works]), 0.95))),
-                                 rows = Int(sum(cw.row_works))) : missing,
-                driver_incidents = dinc ? (; units = "logit scale, offsets on the incident probability",
-                                           tau = (; mean = r4(mean(vec(chain[:τ_dinc]))), q05 = r4(quantile(vec(chain[:τ_dinc]), 0.05)),
-                                                  q95 = r4(quantile(vec(chain[:τ_dinc]), 0.95)))) : missing,
-                exported_by = "scripts/export_site.jl race")
+    manifest = (;
+        model, fit, chains = nc, draws_per_chain = ni, chains_fitted = length(chs), chains_used = mi.kept_chains, data,
+        rows = (;
+            timed = length(g.y) - npartial - nlap_exact, lapped = length(g.lo), lapped_exact = nlap_exact,
+            partial = npartial,
+        ),
+        convergence = (;
+            rconv(ic.overall)..., divergences = count(identity, chain[:numerical_error]),
+            groups = NamedTuple(k => (; rconv(v)..., v.worst) for (k, v) in pairs(ic) if k !== :overall),
+        ),
+        modes = mi.modes, kept_modes = mi.kept, effects_by_mode = mi.effects_by_mode,
+        circuits = spec.circ || spec.track ?
+            (;
+                covariates = string.(cov.circuits.x_names),
+                covariate_sd = r4(vec(std(cov.circuits.x_raw; dims = 1))),
+                tau_cx = spec.circ ? [
+                    (; mean = r4(mean(x)), q05 = r4(quantile(x, 0.05)), q95 = r4(quantile(x, 0.95)))
+                    for x in eachrow(stack(vec(chain[:τ_cx])))
+                ] : missing,
+                seasons_note = "π and λ by season are for a dry race at a circuit of average tightness",
+            ) : missing,
+        walks = spec.walk ?
+            (;
+                units = "% of race time in average-season units",
+                NamedTuple(
+                    Symbol(lbl) => (; mean = r4(mean(x)), q05 = r4(quantile(x, 0.05)), q95 = r4(quantile(x, 0.95)))
+                    for (lbl, x) in (
+                        ("chassis_step", vec(chain[:τ_ch])), ("chassis_first", vec(chain[:σ0_ch])),
+                        ("engine_step", vec(chain[:τ_en])), ("engine_first", vec(chain[:σ0_en])),
+                        ("residual_sd", vec(chain[:σ_mach])),
+                        ("ownership_multiplier", exp.(vec(chain[:δ_own]))),
+                        ("regulation_multiplier", exp.(vec(chain[:δ_reg]))),
+                    )
+                )...,
+                states = (; chassis = length(cw.chassis.prev), engine = length(cw.engine.prev)),
+            ) : missing,
+        works = works ? (;
+                units = "% of race time in average-season units (negative = faster)",
+                beta = (;
+                    mean = r4(mean(vec(chain[:β_works]))), q05 = r4(quantile(vec(chain[:β_works]), 0.05)),
+                    q95 = r4(quantile(vec(chain[:β_works]), 0.95)),
+                ),
+                rows = Int(sum(cw.row_works)),
+            ) : missing,
+        driver_incidents = dinc ? (;
+                units = "logit scale, offsets on the incident probability",
+                tau = (;
+                    mean = r4(mean(vec(chain[:τ_dinc]))), q05 = r4(quantile(vec(chain[:τ_dinc]), 0.05)),
+                    q95 = r4(quantile(vec(chain[:τ_dinc]), 0.95)),
+                ),
+            ) : missing,
+        exported_by = "scripts/export_site.jl race",
+    )
     write_manifest(outdir, manifest)
-    println("wrote $(outdir): $(nrow(dt)) drivers, $(nrow(ct)) car-seasons, $(nrow(st)) seasons; ",
-            "$(nc) chains × $(ni) draws; R-hat $(manifest.convergence.max_rhat), min ESS $(manifest.convergence.min_ess); ",
-            "modes $(join(["$(m.label) (chains $(join(m.chains, ", ")), mean log density $(m.mean_logjoint))" for m in mi.modes], ", ")); ",
-            "kept $(join(mi.kept, ", "))")
+    return println(
+        "wrote $(outdir): $(nrow(dt)) drivers, $(nrow(ct)) car-seasons, $(nrow(st)) seasons; ",
+        "$(nc) chains × $(ni) draws; R-hat $(manifest.convergence.max_rhat), min ESS $(manifest.convergence.min_ess); ",
+        "modes $(join(["$(m.label) (chains $(join(m.chains, ", ")), mean log density $(m.mean_logjoint))" for m in mi.modes], ", ")); ",
+        "kept $(join(mi.kept, ", "))"
+    )
 end
 
 function export_retire(pre)
@@ -533,23 +629,33 @@ function export_retire(pre)
     cars = round_floats!(CSV.read("output/$(pre)_cars.csv", DataFrame))
     cars.constructor = [replace(m, Regex("_$(s)\$") => "") for (m, s) in zip(cars.machine, cars.season)]
     CSV.write(joinpath(dir, "cars.csv"), select(cars, :machine => :id, :constructor, Not([:machine, :constructor])))
-    CSV.write(joinpath(dir, "drivers.csv"), select(round_floats!(CSV.read("output/$(pre)_drivers.csv", DataFrame)),
-                                                   :driver => :id, Not(:driver)))
+    CSV.write(
+        joinpath(dir, "drivers.csv"), select(
+            round_floats!(CSV.read("output/$(pre)_drivers.csv", DataFrame)),
+            :driver => :id, Not(:driver)
+        )
+    )
     CSV.write(joinpath(dir, "seasons.csv"), round_floats!(CSV.read("output/$(pre)_seasons.csv", DataFrame)))
     log = "output/$(pre)_combine.txt"
     jol = match(r"jolpica(\d{4})-(\d{4})", pre)
     src = jol === nothing ? "F1 1950–2019 (Ergast CSV)" :
-          "F1 $(jol[1])–$(jol[2]) (Jolpica API; retirements with no recorded cause count under the total hazard)"
-    write_manifest(dir, (; model = "retirement_effects (competing risks: mechanical, incident, collision)",
-                         fit = pre, data = src * ": " * inner(first(readlines(log))), convergence = log_convergence(log),
-                         exported_by = "scripts/export_site.jl retire"))
-    println("wrote $dir")
+        "F1 $(jol[1])–$(jol[2]) (Jolpica API; retirements with no recorded cause count under the total hazard)"
+    write_manifest(
+        dir, (;
+            model = "retirement_effects (competing risks: mechanical, incident, collision)",
+            fit = pre, data = src * ": " * inner(first(readlines(log))), convergence = log_convergence(log),
+            exported_by = "scripts/export_site.jl retire",
+        )
+    )
+    return println("wrote $dir")
 end
 
 # The lap fit's chains (checkpoint blocks, one file per 100 draws, #62/#73)
 function lap_chains(tag)
-    chain_files(k) = sort(filter(f -> occursin(Regex("^$(tag)_chain$(k)_block\\d+\\.jls\$"), f), readdir("output")),
-                          by = f -> parse(Int, match(r"_block(\d+)\.jls$", f)[1]))
+    chain_files(k) = sort(
+        filter(f -> occursin(Regex("^$(tag)_chain$(k)_block\\d+\\.jls\$"), f), readdir("output")),
+        by = f -> parse(Int, match(r"_block(\d+)\.jls$", f)[1])
+    )
     ks = [k for k in 1:8 if !isempty(chain_files(k))]
     return [reduce(vcat, [Diomedes.block_chain(joinpath("output", f)) for f in chain_files(k)]) for k in ks]
 end
@@ -567,35 +673,49 @@ function export_lap_modes(tag, dir)
     lj = Dict(m => mean(mean(vec(chs[c][:logjoint])) for c in idx(m)) for m in labels)
     best = maximum(values(lj))
     kept = [m for m in labels if lj[m] > best - MODE_DROP_NATS]
-    quantities(c) = [("tau_delta", "Spread of per-race lap-time trends (τ_δ)", vec(c[:τ_δ])),
-                     ("sigma", "Lap noise σ (%)", vec(c[:σ])),
-                     ("pi_base", "Lost-time lap probability", logistic.(vec(c[:a_π]))),
-                     ("lambda_base", "Lost-time lap mean (%)", exp.(vec(c[:a_λ])))]
-    mt = DataFrame(chain = Int[], mode = String[], kept = Bool[], quantity = String[], label = String[],
-                   mean = Float64[], q05 = Float64[], q95 = Float64[])
+    quantities(c) = [
+        ("tau_delta", "Spread of per-race lap-time trends (τ_δ)", vec(c[:τ_δ])),
+        ("sigma", "Lap noise σ (%)", vec(c[:σ])),
+        ("pi_base", "Lost-time lap probability", logistic.(vec(c[:a_π]))),
+        ("lambda_base", "Lost-time lap mean (%)", exp.(vec(c[:a_λ]))),
+    ]
+    mt = DataFrame(
+        chain = Int[], mode = String[], kept = Bool[], quantity = String[], label = String[],
+        mean = Float64[], q05 = Float64[], q95 = Float64[]
+    )
     for c in eachindex(chs), (key, label, x) in quantities(chs[c])
         push!(mt, (c, modes[c], modes[c] in kept, key, label, mean(x), quantile(x, 0.05), quantile(x, 0.95)))
     end
     CSV.write(joinpath(dir, "modes.csv"), round_floats!(mt))
     # do the effects depend on the mode?
     ref = labels[argmax([lj[m] for m in labels])]
-    tables = (drivers = :driver, cars = :machine, tyremgmt_drivers = :driver, tyremgmt_cars = :machine,
-              starts_drivers = :driver, starts_cars = :machine)
+    tables = (
+        drivers = :driver, cars = :machine, tyremgmt_drivers = :driver, tyremgmt_cars = :machine,
+        starts_drivers = :driver, starts_cars = :machine,
+    )
     function agree(t, key, a, b)
         fa, fb = "output/$(tag)_mode$(a)_$(t).csv", "output/$(tag)_mode$(b)_$(t).csv"
         (isfile(fa) && isfile(fb)) || return missing
         j = innerjoin(select(CSV.read(fa, DataFrame), key, :mean, :sd), select(CSV.read(fb, DataFrame), key, :mean => :mb); on = key)
         d = abs.(j.mean .- j.mb)
-        (; n = nrow(j), corr = round(cor(j.mean, j.mb); digits = 4), max_diff = round(maximum(d); digits = 3),
-         median_diff_sd = round(median(d ./ j.sd); digits = 2), max_diff_sd = round(maximum(d ./ j.sd); digits = 2))
+        return (;
+            n = nrow(j), corr = round(cor(j.mean, j.mb); digits = 4), max_diff = round(maximum(d); digits = 3),
+            median_diff_sd = round(median(d ./ j.sd); digits = 2), max_diff_sd = round(maximum(d ./ j.sd); digits = 2),
+        )
     end
-    effects_by_mode = [(; modes = "$(ref) vs $(m)", NamedTuple(t => agree(t, k, ref, m) for (t, k) in pairs(tables))...)
-                       for m in labels if m != ref]
+    effects_by_mode = [
+        (; modes = "$(ref) vs $(m)", NamedTuple(t => agree(t, k, ref, m) for (t, k) in pairs(tables))...)
+            for m in labels if m != ref
+    ]
     mlog(m) = "output/$(tag)_mode$(m)_combine.txt"
-    info = [(; label = m, chains = idx(m), draws = sum(length(vec(chs[c][:logjoint])) for c in idx(m)), kept = m in kept,
-             mean_logjoint = round(lj[m]; digits = 1),
-             scalars = NamedTuple(Symbol(k) => round(mean(x); digits = 4) for (k, _, x) in quantities(reduce(hcat, chs[idx(m)]))),
-             convergence = isfile(mlog(m)) ? log_convergence(mlog(m)) : missing) for m in labels]
+    info = [
+        (;
+            label = m, chains = idx(m), draws = sum(length(vec(chs[c][:logjoint])) for c in idx(m)), kept = m in kept,
+            mean_logjoint = round(lj[m]; digits = 1),
+            scalars = NamedTuple(Symbol(k) => round(mean(x); digits = 4) for (k, _, x) in quantities(reduce(hcat, chs[idx(m)]))),
+            convergence = isfile(mlog(m)) ? log_convergence(mlog(m)) : missing,
+        ) for m in labels
+    ]
     return (; modes = info, kept, effects_by_mode, drop_nats = MODE_DROP_NATS)
 end
 
@@ -610,10 +730,22 @@ function export_laps(tag; source = nothing)
     rename!(c, :machine => :id)
     # career slopes and in-season development, if the fit has them (#12)
     sl, dv = "output/$(tag)_slopes.csv", "output/$(tag)_dev.csv"
-    isfile(sl) && (d = leftjoin(d, select(round_floats!(CSV.read(sl, DataFrame)), :driver => :id, :first_season, :last_season,
-                                          :mean => :slope_mean, :sd => :slope_sd); on = :id, order = :left))
-    isfile(dv) && (c = leftjoin(c, select(round_floats!(CSV.read(dv, DataFrame)), :machine => :id, :mean => :dev_mean,
-                                          :sd => :dev_sd); on = :id, order = :left))
+    isfile(sl) && (
+        d = leftjoin(
+            d, select(
+                round_floats!(CSV.read(sl, DataFrame)), :driver => :id, :first_season, :last_season,
+                :mean => :slope_mean, :sd => :slope_sd
+            ); on = :id, order = :left
+        )
+    )
+    isfile(dv) && (
+        c = leftjoin(
+            c, select(
+                round_floats!(CSV.read(dv, DataFrame)), :machine => :id, :mean => :dev_mean,
+                :sd => :dev_sd
+            ); on = :id, order = :left
+        )
+    )
     # tyre management and starts, if the fit has them (#66)
     for (t, cols) in (("tyremgmt", (:tyre_mean, :tyre_sd)), ("starts", (:start_mean, :start_sd)))
         fd, fc = "output/$(tag)_$(t)_drivers.csv", "output/$(tag)_$(t)_cars.csv"
@@ -621,16 +753,32 @@ function export_laps(tag; source = nothing)
         # (a fit without driver start effects, `nostartdrv`, writes zeros: left out)
         fdt = isfile(fd) ? CSV.read(fd, DataFrame) : nothing
         fdt !== nothing && !all(iszero, fdt.mean) &&
-            (d = leftjoin(d, select(round_floats!(fdt), :driver => :id, extra..., :mean => cols[1], :sd => cols[2]);
-                          on = :id, order = :left))
-        isfile(fc) && (c = leftjoin(c, select(round_floats!(CSV.read(fc, DataFrame)), :machine => :id,
-                                              (t == "starts" ? [:starts] : Symbol[])...,
-                                              :mean => cols[1], :sd => cols[2]); on = :id, order = :left))
+            (
+            d = leftjoin(
+                d, select(round_floats!(fdt), :driver => :id, extra..., :mean => cols[1], :sd => cols[2]);
+                on = :id, order = :left
+            )
+        )
+        isfile(fc) && (
+            c = leftjoin(
+                c, select(
+                    round_floats!(CSV.read(fc, DataFrame)), :machine => :id,
+                    (t == "starts" ? [:starts] : Symbol[])...,
+                    :mean => cols[1], :sd => cols[2]
+                ); on = :id, order = :left
+            )
+        )
     end
     # car-season circuit slopes (#14), if the fit has them: % per sd of each covariate
     cx = "output/$(tag)_circuits.csv"
-    isfile(cx) && (c = leftjoin(c, select(round_floats!(CSV.read(cx, DataFrame)), :machine => :id,
-                                          r"^(speed|street|temp)_(mean|sd)$"); on = :id, order = :left))
+    isfile(cx) && (
+        c = leftjoin(
+            c, select(
+                round_floats!(CSV.read(cx, DataFrame)), :machine => :id,
+                r"^(speed|street|temp)_(mean|sd)$"
+            ); on = :id, order = :left
+        )
+    )
     CSV.write(joinpath(dir, "drivers.csv"), d)
     CSV.write(joinpath(dir, "cars.csv"), c)
     # maximum pace and consistency (#113) and incident proneness (#108), if the fit has them
@@ -645,52 +793,70 @@ function export_laps(tag; source = nothing)
     ys = match(r"^laps_(\d{4})-(\d{4})", tag)
     long = ys !== nothing && parse(Int, ys[2]) - parse(Int, ys[1]) >= 10
     isfile(ac) && long ? CSV.write(joinpath(dir, "age_curve.csv"), round_floats!(CSV.read(ac, DataFrame))) :
-                         rm(joinpath(dir, "age_curve.csv"); force = true)
+        rm(joinpath(dir, "age_curve.csv"); force = true)
     # the same levels in the race model (export `race` first)
     race = joinpath(OUT, "race")
     rd = CSV.read(joinpath(race, "drivers.csv"), DataFrame)
     rc = CSV.read(joinpath(race, "cars.csv"), DataFrame)
-    CSV.write(joinpath(dir, "vs_race_drivers.csv"),
-              innerjoin(select(d, :id, :name, :laps, :mean => :lap_mean, :sd => :lap_sd),
-                        select(rd, :id, :mean => :race_mean, :sd => :race_sd); on = :id))
-    CSV.write(joinpath(dir, "vs_race_cars.csv"),
-              innerjoin(select(c, :id, :laps, :mean => :lap_mean, :sd => :lap_sd),
-                        select(rc, :id, :constructor, :season, :mean => :race_mean, :sd => :race_sd); on = :id))
+    CSV.write(
+        joinpath(dir, "vs_race_drivers.csv"),
+        innerjoin(
+            select(d, :id, :name, :laps, :mean => :lap_mean, :sd => :lap_sd),
+            select(rd, :id, :mean => :race_mean, :sd => :race_sd); on = :id
+        )
+    )
+    CSV.write(
+        joinpath(dir, "vs_race_cars.csv"),
+        innerjoin(
+            select(c, :id, :laps, :mean => :lap_mean, :sd => :lap_sd),
+            select(rc, :id, :constructor, :season, :mean => :race_mean, :sd => :race_sd); on = :id
+        )
+    )
     log = "output/$(tag)_combine.txt"
     m = match(r"^laps_(\d{4})-(\d{4})_(recorded|inferred)((?:_[a-z0-9]+)*)$", tag)
     m === nothing && error("not a lap fit tag: $tag")
     first_y, last_y = parse(Int, m[1]), parse(Int, m[2])
     src = source == "jolpica" ? "Jolpica lap times" :
-          last_y <= 2019 ? "Ergast lap times" : first_y > 2019 ? "Jolpica lap times" : "Ergast lap times to 2019, Jolpica from 2020"
+        last_y <= 2019 ? "Ergast lap times" : first_y > 2019 ? "Jolpica lap times" : "Ergast lap times to 2019, Jolpica from 2020"
     # the tag's term suffixes (scripts/lap_fit.jl), in tag order
     sfx = split(m[4], "_"; keepempty = false)
-    term_names = Dict("slopes" => "career slopes", "dev" => "in-season development", "lead" => "lead laps",
-                      "tyremgmt" => "tyre management", "starts" => "starts", "age" => "age curve", "circ" => "circuit slopes",
-                      "track" => "track terms", "dinc" => "incident proneness", "walk" => "chassis and engine walks",
-                      "works" => "works term", "big" => "big losses", "rwalk" => "race-level chassis walk",
-                      "nostartdrv" => "no driver start effects", "dinc1" => "lap-1 incident proneness",
-                      "traffic" => "traffic", "fpace" => "field pace", "short" => "peak pace and shortfall",
-                      "keepslow" => "slow laps kept", "probe" => "probe",
-                      # per-lap conditions and tyres (#116, #124, #151)
-                      "rwrel" => "race walk relative to drivers", "cond" => "per-lap conditions", "wetdrv" => "drivers' wet skill",
-                      "wetall" => "car-season wet effects", "wetallg" => "car-season wet effects", "wetrace" => "race wet offsets",
-                      "racedeg" => "per-race stint slopes", "racedegc" => "per-race stint slopes", "tyreage" => "true tyre age",
-                      "pitfix" => "reconciled pit stops", "keepwet" => "wet laps kept")
+    term_names = Dict(
+        "slopes" => "career slopes", "dev" => "in-season development", "lead" => "lead laps",
+        "tyremgmt" => "tyre management", "starts" => "starts", "age" => "age curve", "circ" => "circuit slopes",
+        "track" => "track terms", "dinc" => "incident proneness", "walk" => "chassis and engine walks",
+        "works" => "works term", "big" => "big losses", "rwalk" => "race-level chassis walk",
+        "nostartdrv" => "no driver start effects", "dinc1" => "lap-1 incident proneness",
+        "traffic" => "traffic", "fpace" => "field pace", "short" => "peak pace and shortfall",
+        "keepslow" => "slow laps kept", "probe" => "probe",
+        # per-lap conditions and tyres (#116, #124, #151)
+        "rwrel" => "race walk relative to drivers", "cond" => "per-lap conditions", "wetdrv" => "drivers' wet skill",
+        "wetall" => "car-season wet effects", "wetallg" => "car-season wet effects", "wetrace" => "race wet offsets",
+        "racedeg" => "per-race stint slopes", "racedegc" => "per-race stint slopes", "tyreage" => "true tyre age",
+        "pitfix" => "reconciled pit stops", "keepwet" => "wet laps kept"
+    )
     tname(s) = (m2 = match(r"^agemin(\d+)$", s); m2 === nothing ? get(term_names, s, nothing) : "age bins of ≥ $(m2[1]) drivers")
     unknown = filter(s -> s != "notyres" && tname(s) === nothing, sfx)
     isempty(unknown) || error("unknown tag suffix(es) in $tag: $(join(unknown, ", "))")
     terms = join(unique(["notyres" in sfx ? String[] : ["stint age"]; [tname(s) for s in sfx if s != "notyres"]]), ", ")
     modes = export_lap_modes(tag, dir)
-    write_manifest(dir, (; model = "lap_effects" * (isempty(terms) ? "" : " ($(terms))"), fit = tag,
-                         data = "F1 $(first_y)–$(last_y) clean laps ($(src), $(m[3]) pit stops" *
-                                ("pitfix" in sfx ? ", reconciled with the timing data" : "") * "): " * inner(lap_log_line(log, "LapData(")),
-                         race_model = JSON3.read(read(joinpath(race, "manifest.json"), String)).model,
-                         convergence = log_convergence(log),
-                         (modes === nothing ? (;) : (; modes = modes.modes, kept_modes = modes.kept,
-                                                     effects_by_mode = modes.effects_by_mode,
-                                                     mode_drop_nats = modes.drop_nats))...,
-                         exported_by = "scripts/export_site.jl laps"))
-    println("wrote $dir")
+    write_manifest(
+        dir, (;
+            model = "lap_effects" * (isempty(terms) ? "" : " ($(terms))"), fit = tag,
+            data = "F1 $(first_y)–$(last_y) clean laps ($(src), $(m[3]) pit stops" *
+                ("pitfix" in sfx ? ", reconciled with the timing data" : "") * "): " * inner(lap_log_line(log, "LapData(")),
+            race_model = JSON3.read(read(joinpath(race, "manifest.json"), String)).model,
+            convergence = log_convergence(log),
+            (
+                modes === nothing ? (;) : (;
+                        modes = modes.modes, kept_modes = modes.kept,
+                        effects_by_mode = modes.effects_by_mode,
+                        mode_drop_nats = modes.drop_nats,
+                    )
+            )...,
+            exported_by = "scripts/export_site.jl laps",
+        )
+    )
+    return println("wrote $dir")
 end
 
 # laps_conditions: the per-lap conditions terms (#116) of a 2021-on lap fit with `cond`
@@ -716,17 +882,20 @@ const COND_LABELS = [
     ("cond[κ_rain_λ]", "shortfall", "Rain falling, on how far laps fall short", "log"),
     ("τ_wetd", "wet skill", "Spread of drivers' wet-tyre deviations", "% of lap time"),
     ("β_fp", "field pace", "Field-pace slope", "per % of field pace"),
-    ("σ", "noise", "Lap noise σ", "% of lap time")]
+    ("σ", "noise", "Lap noise σ", "% of lap time"),
+]
 # in some fits only: the car-seasons' wet spread (`wetshr`, `wetall`, `wetallg`), the races' (`wetrace`)
 # and the spread of the races' stint slopes (`racedeg`, `racedegc`)
-const COND_LABELS_OPT = [("τ_wetc", "wet skill", "Spread of car-seasons' wet-tyre deviations", "% of lap time"),
-                         ("τ_wr", "wet skill", "Spread of races' wet-tyre offsets", "% of lap time"),
-                         ("τ_rd", "stint", "Spread of races' own stint slopes", "% per 10 laps")]
+const COND_LABELS_OPT = [
+    ("τ_wetc", "wet skill", "Spread of car-seasons' wet-tyre deviations", "% of lap time"),
+    ("τ_wr", "wet skill", "Spread of races' wet-tyre offsets", "% of lap time"),
+    ("τ_rd", "stint", "Spread of races' own stint slopes", "% per 10 laps"),
+]
 function export_laps_conditions(tag)
     dir = joinpath(OUT, "laps_conditions")
     mkpath(dir)
     log = "output/$(tag)_combine.txt"
-    sc = Dict{String,Tuple{Float64,Float64}}()
+    sc = Dict{String, Tuple{Float64, Float64}}()
     for l in readlines(log)
         m = match(r"^(\S+?)\s*(-?[\d.]+(?:e-?\d+)?) ± ([\d.]+(?:e-?\d+)?)\s*$", l)
         m === nothing || (sc[m[1]] = (parse(Float64, m[2]), parse(Float64, m[3])))
@@ -734,9 +903,17 @@ function export_laps_conditions(tag)
     missing_terms = [k for (k, _, _, _) in COND_LABELS if !haskey(sc, k)]
     isempty(missing_terms) || error("not in $log: $(join(missing_terms, ", ")) (a fit with cond, short and wetdrv or wetshr?)")
     labels = vcat(COND_LABELS, filter(l -> haskey(sc, l[1]), COND_LABELS_OPT))
-    CSV.write(joinpath(dir, "conditions.csv"),
-              DataFrame([(; term = k, group = g, label = lab, unit = u, mean = round(sc[k][1]; digits = 4),
-                            sd = round(sc[k][2]; digits = 4)) for (k, g, lab, u) in labels]))
+    CSV.write(
+        joinpath(dir, "conditions.csv"),
+        DataFrame(
+            [
+                (;
+                    term = k, group = g, label = lab, unit = u, mean = round(sc[k][1]; digits = 4),
+                    sd = round(sc[k][2]; digits = 4),
+                ) for (k, g, lab, u) in labels
+            ]
+        )
+    )
     w = round_floats!(CSV.read("output/$(tag)_wet_drivers.csv", DataFrame))
     CSV.write(joinpath(dir, "wet_drivers.csv"), rename!(w, :driver => :id))
     # car-seasons' wet deviations, when the fit has them (`wetshr`: only those it fitted, the rest are 0 by design)
@@ -772,15 +949,19 @@ function export_laps_conditions(tag)
     m === nothing && error("not a lap fit tag: $tag")
     # the combine log opens with the data line and the conditions line; with `pitfix` a pit-stop line comes first
     dataline, condline = lap_log_line(log, "LapData("), lap_log_line(log, "LapConditions(")
-    write_manifest(dir, (; model = "lap_effects with per-lap conditions (compound, track temperature, rain) and wet-tyre deviations" *
-                                 (isfile(wc) ? " of drivers and car-seasons" : " of drivers") * (isfile(wr) ? ", with each wet race's offset" : ""),
-                         fit = tag,
-                         data = "F1 $(m[1])–$(m[2]) clean laps (Jolpica lap times, $(m[3]) pit stops), conditions from FastF1 (2021–2022) and OpenF1 (2023 on): " *
-                                inner(dataline),
-                         conditions = strip(condline),
-                         convergence = log_convergence(log),
-                         exported_by = "scripts/export_site.jl laps_conditions"))
-    println("wrote $dir")
+    write_manifest(
+        dir, (;
+            model = "lap_effects with per-lap conditions (compound, track temperature, rain) and wet-tyre deviations" *
+                (isfile(wc) ? " of drivers and car-seasons" : " of drivers") * (isfile(wr) ? ", with each wet race's offset" : ""),
+            fit = tag,
+            data = "F1 $(m[1])–$(m[2]) clean laps (Jolpica lap times, $(m[3]) pit stops), conditions from FastF1 (2021–2022) and OpenF1 (2023 on): " *
+                inner(dataline),
+            conditions = strip(condline),
+            convergence = log_convergence(log),
+            exported_by = "scripts/export_site.jl laps_conditions",
+        )
+    )
+    return println("wrote $dir")
 end
 
 function export_wrc(model; data = "wrc2018-2026")
@@ -829,7 +1010,7 @@ function export_wrc(model; data = "wrc2018-2026")
         pos = Dict(string(id) => j for (j, id) in enumerate(g.competitors))
         j = [pos[string(id)] for id in dr.id]
         mn(X) = r4(vec(mean(X; dims = 1))[j])
-        @assert maximum(abs.(vec(mean(PA; dims = 1))[j] .- dr.mean)) < 1e-3     # the same driver effects
+        @assert maximum(abs.(vec(mean(PA; dims = 1))[j] .- dr.mean)) < 1.0e-3     # the same driver effects
         dr.pace_part_mean = dr.mean                                              # the F1 tables' name for it
         dr.incident_mean = mn(OI)
         dr.incident_part_mean, dr.incident_part_q05, dr.incident_part_q95 = mn(IP), r4(qs(IP, 0.05)[j]), r4(qs(IP, 0.95)[j])
@@ -845,19 +1026,29 @@ function export_wrc(model; data = "wrc2018-2026")
     c = round_floats!(CSV.read("output/$(tag)_machine_effects.csv", DataFrame))
     m = [match(r"^(.*) (\S+)_(\d{4})$", l) for l in c.label]          # "Toyota Rally1_2024"
     c.manufacturer, c.tier, c.season = [x[1] for x in m], [x[2] for x in m], [parse(Int, x[3]) for x in m]
-    CSV.write(joinpath(dir, "cars.csv"), select(c, :label => :id, :manufacturer, :tier, :season, :mean, :sd, :q05, :q95,
-                                                 :n_obs => :stage_times))
+    CSV.write(
+        joinpath(dir, "cars.csv"), select(
+            c, :label => :id, :manufacturer, :tier, :season, :mean, :sd, :q05, :q95,
+            :n_obs => :stage_times
+        )
+    )
     # surface slopes (#82): each driver's and car-season's pace on tarmac, snow and in Monte Carlo's winter
     # conditions against its own pace elsewhere. Covariates are centred per driver and car-season, so a slope is
     # informed only by stage times both on that surface and off it; the rest are the prior and are left out.
     sf = "output/$(tag)_surface_effects.csv"
     if isfile(sf)
         s = round_floats!(CSV.read(sf, DataFrame; types = Dict(:label => String)))
-        total = merge(Dict(("driver", string(l)) => n for (l, n) in zip(d.label, d.n_obs)),
-                      Dict(("car", string(l)) => n for (l, n) in zip(c.label, c.n_obs)))
+        total = merge(
+            Dict(("driver", string(l)) => n for (l, n) in zip(d.label, d.n_obs)),
+            Dict(("car", string(l)) => n for (l, n) in zip(c.label, c.n_obs))
+        )
         s = filter(r -> 0 < r.n_obs < total[(r.kind, r.label)], s)
-        CSV.write(joinpath(dir, "surface.csv"), select(s, :kind, :label => :id, :name, :surface, :mean, :sd, :q05, :q95,
-                                                       :n_obs => :stage_times))
+        CSV.write(
+            joinpath(dir, "surface.csv"), select(
+                s, :kind, :label => :id, :name, :surface, :mean, :sd, :q05, :q95,
+                :n_obs => :stage_times
+            )
+        )
     end
     # road position: the walk over start-place bins by surface (`roadw`, #182), or the log-linear slope (`road`)
     rw, rf = "output/$(tag)_road_walk_effects.csv", "output/$(tag)_road_effects.csv"
@@ -869,16 +1060,24 @@ function export_wrc(model; data = "wrc2018-2026")
     # convergence of the identified quantities, by group, from the saved chains (#181)
     ic = identified_convergence(chain, g, model)
     rconv(v) = (; max_rhat = round(v.max_rhat; digits = 3), min_ess = round(v.min_ess; digits = 1))
-    write_manifest(dir, (; model, fit = tag, chains = nc, draws_per_chain = ni,
-                         data = "WRC 2018–2026 driven stage times (organiser-assigned times and super specials left out), " *
-                                "top two tiers (Rally1 incl. WRC, Rally2 incl. R5), wrc.com timing API; " *
-                                "surfaces from reference/wrc/",
-                         rows = (; stage_times = length(g.y), drivers = length(g.competitors), car_seasons = length(g.machines),
-                                 stages = length(g.races), rallies = length(unique(g.rows.event_id))),
-                         convergence = (; rconv(ic.overall)..., divergences = count(identity, chain[:numerical_error]),
-                                        groups = NamedTuple(k => (; rconv(v)..., v.worst) for (k, v) in pairs(ic) if k !== :overall)),
-                         exported_by = "scripts/export_site.jl wrc"))
-    println("wrote $dir")
+    write_manifest(
+        dir, (;
+            model, fit = tag, chains = nc, draws_per_chain = ni,
+            data = "WRC 2018–2026 driven stage times (organiser-assigned times and super specials left out), " *
+                "top two tiers (Rally1 incl. WRC, Rally2 incl. R5), wrc.com timing API; " *
+                "surfaces from reference/wrc/",
+            rows = (;
+                stage_times = length(g.y), drivers = length(g.competitors), car_seasons = length(g.machines),
+                stages = length(g.races), rallies = length(unique(g.rows.event_id)),
+            ),
+            convergence = (;
+                rconv(ic.overall)..., divergences = count(identity, chain[:numerical_error]),
+                groups = NamedTuple(k => (; rconv(v)..., v.worst) for (k, v) in pairs(ic) if k !== :overall),
+            ),
+            exported_by = "scripts/export_site.jl wrc",
+        )
+    )
+    return println("wrote $dir")
 end
 
 include("joint_setup.jl")

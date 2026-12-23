@@ -22,8 +22,10 @@ println("new data: ", g_new); flush(stdout)
 old_chain = reduce(hcat, [rehash_chain!(deserialize(joinpath(olddir, "gap_wrc2018-2025_$(old_model)_chain$k.jls"))) for k in 1:4])
 new_chain = gap_chains("wrc2018-2026", new_model)
 
-rows(g) = DataFrame(race = g.races[vcat(g.t_race, g.c_race)], driver = g.competitors[vcat(g.t_comp, g.c_comp)],
-                    season = g.race_season[vcat(g.t_race, g.c_race)])
+rows(g) = DataFrame(
+    race = g.races[vcat(g.t_race, g.c_race)], driver = g.competitors[vcat(g.t_comp, g.c_comp)],
+    season = g.race_season[vcat(g.t_race, g.c_race)]
+)
 function loo_rows(chain, g, model)
     t = @elapsed r = loo(pointwise_loglik(chain, g, model))
     d = rows(g)
@@ -33,12 +35,16 @@ function loo_rows(chain, g, model)
     return d
 end
 a, b = loo_rows(old_chain, g_old, old_model), loo_rows(new_chain, g_new, new_model)
-j = innerjoin(rename(a, :k => :k_a, :elpd => :elpd_a), select(rename(b, :k => :k_b, :elpd => :elpd_b), Not(:season));
-              on = [:race, :driver])
+j = innerjoin(
+    rename(a, :k => :k_a, :elpd => :elpd_a), select(rename(b, :k => :k_b, :elpd => :elpd_b), Not(:season));
+    on = [:race, :driver]
+)
 CSV.write("output/wrc_loo_rows.csv", j)
 d = j.elpd_b .- j.elpd_a
-show_gain(lbl, m) = @printf("%-30s rows %6d  Δelpd (new − old) %8.1f  se %6.1f  per row %.4f\n", lbl, sum(m), sum(d[m]),
-                            sqrt(sum(m)) * std(d[m]), mean(d[m]))
+show_gain(lbl, m) = @printf(
+    "%-30s rows %6d  Δelpd (new − old) %8.1f  se %6.1f  per row %.4f\n", lbl, sum(m), sum(d[m]),
+    sqrt(sum(m)) * std(d[m]), mean(d[m])
+)
 ok = (j.k_a .<= 0.7) .& (j.k_b .<= 0.7)
 println("shared rows: $(nrow(j)) (old $(nrow(a)), new $(nrow(b)))")
 show_gain("shared rows", trues(nrow(j)))

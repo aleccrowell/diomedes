@@ -46,12 +46,18 @@ function JointDrivers(g::GapData, d::LapData)
     pos = Dict(c => i for (i, c) in enumerate(ids))
     ri, li = [pos[c] for c in g.competitors], [pos[c] for c in d.competitors]
     both = sort(intersect(ri, li))
-    sel(idx, n) = (S = zeros(length(idx), n); for (r, i) in enumerate(idx); S[r, i] = 1.0; end; S)
+    sel(idx, n) = (
+        S = zeros(length(idx), n); for (r, i) in enumerate(idx)
+            S[r, i] = 1.0
+        end; S
+    )
     Sr, Sl = sel(ri, length(ids)), sel(li, length(ids))
     return JointDrivers(ids, ri, li, both, Sr, Sl, Sr[:, both], Sl[:, both])
 end
-Base.show(io::IO, jd::JointDrivers) = print(io, "JointDrivers($(length(jd.ids)) drivers: $(length(jd.race_idx)) race, ",
-                                              "$(length(jd.lap_idx)) lap, $(length(jd.both)) in both)")
+Base.show(io::IO, jd::JointDrivers) = print(
+    io, "JointDrivers($(length(jd.ids)) drivers: $(length(jd.race_idx)) race, ",
+    "$(length(jd.lap_idx)) lap, $(length(jd.both)) in both)"
+)
 
 """
     joint_ages(rm, lm, jd::JointDrivers) -> (rm, lm, lapage)
@@ -84,7 +90,9 @@ function joint_ages(rm, lm, jd::JointDrivers)
         s[i] += yrs[k]; w[i] += 1
     end
     nraces = zeros(length(d.competitors))    # lap seasons: weighted by the driver's races with laps
-    for (c, r) in unique(zip(d.comp, d.race)); nraces[c] += 1; end
+    for (c, r) in unique(zip(d.comp, d.race))
+        nraces[c] += 1
+    end
     for c in eachindex(d.competitors)
         isnan(d.comp_age[c]) && continue
         i = jd.lap_idx[c]
@@ -92,8 +100,18 @@ function joint_ages(rm, lm, jd::JointDrivers)
     end
     ref = s ./ max.(w, 1)
     agec_r = [rows.known[k] * (yrs[k] - ref[jd.race_idx[rows.comp[k]]]) / 10 for k in eachindex(rows.comp)]
-    rm2 = paceloss_effects(values(merge(rm.args, (; career_rows = (; rows = CareerRows(rows.bin, rows.known, rows.comp, agec_r),
-                                                                    slopes = cr.slopes))))...)
+    rm2 = paceloss_effects(
+        values(
+            merge(
+                rm.args, (;
+                    career_rows = (;
+                        rows = CareerRows(rows.bin, rows.known, rows.comp, agec_r),
+                        slopes = cr.slopes,
+                    ),
+                )
+            )
+        )...
+    )
     # the lap model's agec is (season age - its own centre) / 10: moved to the shared centre where the age is known
     agec_l = [d.abin[j] > 0 ? d.agec[j] + (d.comp_age[d.comp[j]] - ref[jd.lap_idx[d.comp[j]]]) / 10 : 0.0 for j in eachindex(d.y)]
     lm2 = lap_effects(values(merge(lm.args, (; d = @set(d.agec = agec_l))))...)
@@ -106,19 +124,39 @@ end
 # the submodels with their driver terms given: rebuilt from the stored arguments (a DynamicPPL
 # Model can't be updated in place)
 race_given(rm, a, fage, sl, oi = nothing) =
-    paceloss_effects(values(merge(rm.args, (; ext = merge(rm.args.ext, (; drivers = a, fage, slopes = sl),
-                                                          oi === nothing ? (;) : (; dinc_off = oi)))))...)
+    paceloss_effects(
+    values(
+        merge(
+            rm.args, (;
+                ext = merge(
+                    rm.args.ext, (; drivers = a, fage, slopes = sl),
+                    oi === nothing ? (;) : (; dinc_off = oi)
+                ),
+            )
+        )
+    )...
+)
 lap_given(lm, a, sl, fage, oi = nothing) =
-    lap_effects(values(merge(lm.args, (; drv = a, sl_ext = sl, fage_ext = fage),
-                             oi === nothing ? (;) : (; dinc_ext = oi)))...)
+    lap_effects(
+    values(
+        merge(
+            lm.args, (; drv = a, sl_ext = sl, fage_ext = fage),
+            oi === nothing ? (;) : (; dinc_ext = oi)
+        )
+    )...
+)
 
 # whether the two parts share the drivers' incident offsets: the race part with `dinc`, the lap
 # part with the race model's incident process (`lap_effects(…; incident = true)`); one without
 # the other would leave the term defined differently in the two parts (#128)
 function joint_incident(rm, lm)
     r, l = rm.args.ext.dinc, lm.args.inc !== nothing
-    r == l || throw(ArgumentError("the joint model shares the incident offsets: the race part needs dinc and the lap part " *
-                                  "incident = true, or neither (race dinc = $r, lap incident = $l)"))
+    r == l || throw(
+        ArgumentError(
+            "the joint model shares the incident offsets: the race part needs dinc and the lap part " *
+                "incident = true, or neither (race dinc = $r, lap incident = $l)"
+        )
+    )
     return r
 end
 
@@ -209,8 +247,10 @@ model's parameters: a fit's draw via `draw_params`, or `paceloss_init_values`).
 joint_init(race_draw::NamedTuple, lap_draw::NamedTuple, jd::JointDrivers; incident::Bool = false, dev::Symbol = :lap) =
     InitFromParams(joint_init_values(race_draw, lap_draw, jd; incident, dev))
 "The values behind `joint_init`, as a nested NamedTuple."
-function joint_init_values(race_draw::NamedTuple, lap_draw::NamedTuple, jd::JointDrivers; incident::Bool = false,
-                           dev::Symbol = :lap)
+function joint_init_values(
+        race_draw::NamedTuple, lap_draw::NamedTuple, jd::JointDrivers; incident::Bool = false,
+        dev::Symbol = :lap
+    )
     σ_a = race_draw.σ_comp
     ar = σ_a .* (race_draw.z_comp .- mean(race_draw.z_comp))
     al = lap_draw.a_comp .- mean(lap_draw.a_comp)
@@ -229,8 +269,10 @@ function joint_init_values(race_draw::NamedTuple, lap_draw::NamedTuple, jd::Join
     # the age curve from the race draw; each driver's slope from the race draw, 0 for lap-only drivers
     u = zeros(length(jd.ids))
     u[jd.race_idx] .= race_draw.u_slope .- mean(race_draw.u_slope)
-    base = (; σ_a, a, (dev === :both ? (; τ_r = 0.1, δ_r = zeros(length(jd.both))) : (;))..., τ_l, δ_l = dl,
-            τ_age = race_draw.τ_age, e_age = race_draw.e_age, τ_slope = race_draw.τ_slope, u_slope = u)
+    base = (;
+        σ_a, a, (dev === :both ? (; τ_r = 0.1, δ_r = zeros(length(jd.both))) : (;))..., τ_l, δ_l = dl,
+        τ_age = race_draw.τ_age, e_age = race_draw.e_age, τ_slope = race_draw.τ_slope, u_slope = u,
+    )
     if incident
         ui = zeros(length(jd.ids))
         ui[jd.race_idx] .= race_draw.u_dinc .- mean(race_draw.u_dinc)
@@ -249,7 +291,7 @@ effects: a ← a + δ_race (their race effect) and δ_lap ← δ_lap - δ_race; 
 function joint_restart_values(draw::NamedTuple, jd::JointDrivers)
     a = copy(draw.a)
     a[jd.both] .+= draw.δ_r
-    top, race, lap = Pair{Symbol,Any}[], Pair{Symbol,Any}[], Pair{Symbol,Any}[]
+    top, race, lap = Pair{Symbol, Any}[], Pair{Symbol, Any}[], Pair{Symbol, Any}[]
     for (k, v) in pairs(draw)
         n = string(k)
         if startswith(n, "race.")
@@ -272,7 +314,7 @@ chain: flat keys, the submodels' as `race.x` and `lap.x`), regrouped. The other 
 re-typed laps, #170).
 """
 function joint_resume_values(draw::NamedTuple; lap::NamedTuple = (;))
-    top, race, lp = Pair{Symbol,Any}[], Pair{Symbol,Any}[], Pair{Symbol,Any}[]
+    top, race, lp = Pair{Symbol, Any}[], Pair{Symbol, Any}[], Pair{Symbol, Any}[]
     for (k, v) in pairs(draw)
         n = string(k)
         if startswith(n, "race.")
@@ -307,7 +349,7 @@ end
 function varranges(model)
     DPPL = Turing.DynamicPPL
     vi = DPPL.link!!(DPPL.VarInfo(model), model)
-    out, pos = Dict{String,UnitRange{Int}}(), 0
+    out, pos = Dict{String, UnitRange{Int}}(), 0
     for vn in keys(vi)
         n = length(DPPL.getindex_internal(vi, vn))
         out[string(vn)] = (pos + 1):(pos + n); pos += n
@@ -328,8 +370,10 @@ A diagonal inverse metric for the joint model `jm`, for warm-up to start from:
   name (a variable of another length takes its block's median); else `default`.
 - **Shared terms:** `default`, as a race fit's cold start.
 """
-function joint_warm_metric(jm, lm_std, lap_Minv::AbstractVector; default::Real = 1.0, other::Real = 0.01,
-                           race = nothing)
+function joint_warm_metric(
+        jm, lm_std, lap_Minv::AbstractVector; default::Real = 1.0, other::Real = 0.01,
+        race = nothing
+    )
     jr, n = varranges(jm)
     lr, nl = varranges(lm_std)
     nl == length(lap_Minv) || throw(DimensionMismatch("lap_Minv has $(length(lap_Minv)) entries, the lap model $nl"))
@@ -356,8 +400,10 @@ function _race_warm!(M, jr, rm_fit, race_Minv::AbstractVector)
     nr == length(race_Minv) || throw(DimensionMismatch("race_Minv has $(length(race_Minv)) entries, the race model $nr"))
     # the shared terms that replace the race model's own: the age curve, the slopes, the incident
     # offsets (its dinc) and the drivers' spread
-    shared = Dict("τ_age" => "τ_age", "e_age" => "e_age", "τ_slope" => "τ_slope", "u_slope" => "u_slope",
-                  "τ_inc" => "τ_dinc", "u_inc" => "u_dinc", "σ_a" => "σ_comp")
+    shared = Dict(
+        "τ_age" => "τ_age", "e_age" => "e_age", "τ_slope" => "τ_slope", "u_slope" => "u_slope",
+        "τ_inc" => "τ_dinc", "u_inc" => "u_dinc", "σ_a" => "σ_comp"
+    )
     for (name, r) in jr
         k = startswith(name, "race.") ? name[6:end] : get(shared, name, nothing)
         (k === nothing || !haskey(rr, k)) && continue

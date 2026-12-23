@@ -1,0 +1,24 @@
+name: Format
+
+# Fails when a Julia file isn't formatted as Runic would write it. To fix:
+#   julia --project=@runic -e 'using Pkg; Pkg.add("Runic")'      (once)
+#   julia --project=@runic -m Runic --inplace src test scripts docs
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  runic:
+    name: Runic
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.13'
+      - uses: julia-actions/cache@v2
+      - uses: fredrikekre/runic-action@v1
+        with:
+          version: '1'

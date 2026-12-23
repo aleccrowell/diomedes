@@ -75,8 +75,10 @@ mutable struct BlockCovAdaptor <: AdvancedHMC.Adaptation.MassMatrixAdaptor
     current::BlockInvMetric
 end
 function BlockCovAdaptor(M0::BlockInvMetric)
-    return BlockCovAdaptor(M0.idx, AdvancedHMC.WelfordVar{Float64}((length(M0),); var = copy(M0.diag)),
-                           AdvancedHMC.WelfordCov{Float64}((length(M0.idx),); cov = copy(M0.block)), M0)
+    return BlockCovAdaptor(
+        M0.idx, AdvancedHMC.WelfordVar{Float64}((length(M0),); var = copy(M0.diag)),
+        AdvancedHMC.WelfordCov{Float64}((length(M0.idx),); cov = copy(M0.block)), M0
+    )
 end
 Base.show(io::IO, a::BlockCovAdaptor) = print(io, "BlockCovAdaptor(dense over $(length(a.idx)))")
 AdvancedHMC.Adaptation.getM⁻¹(a::BlockCovAdaptor) = a.current
@@ -97,8 +99,10 @@ function Base.push!(a::BlockCovAdaptor, θ::AbstractVector{<:AbstractFloat})
 end
 function AdvancedHMC.Adaptation.update!(a::BlockCovAdaptor)
     a.var.n >= a.var.n_min || return nothing
-    a.current = BlockInvMetric(AdvancedHMC.Adaptation.get_estimation(a.var), a.idx,
-                               AdvancedHMC.Adaptation.get_estimation(a.cov))
+    a.current = BlockInvMetric(
+        AdvancedHMC.Adaptation.get_estimation(a.var), a.idx,
+        AdvancedHMC.Adaptation.get_estimation(a.cov)
+    )
     return nothing
 end
 
@@ -115,7 +119,7 @@ function block_nuts(M0::BlockInvMetric, ϵ::Real; δ::Real = 0.8, adapt::Bool = 
     integrator = AdvancedHMC.Leapfrog(Float64(ϵ))
     κ = AdvancedHMC.HMCKernel(AdvancedHMC.Trajectory{AdvancedHMC.MultinomialTS}(integrator, AdvancedHMC.GeneralisedNoUTurn()))
     adaptor = adapt ? AdvancedHMC.StanHMCAdaptor(BlockCovAdaptor(M0), AdvancedHMC.StepSizeAdaptor(δ, integrator)) :
-              AdvancedHMC.NoAdaptation()
+        AdvancedHMC.NoAdaptation()
     return externalsampler(AdvancedHMC.HMCSampler(κ, metric, adaptor); adtype = gap_sampler().adtype)
 end
 

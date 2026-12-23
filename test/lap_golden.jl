@@ -10,10 +10,14 @@ using DataFrames, Dates
 
 function lap_golden_data()
     drivers = ["d$i" for i in 1:6]
-    rows = DataFrame(series = String[], season = Int[], event_id = String[], competitor_id = String[],
-                     machine_id = String[], grid = Int[], competitor_birth = Date[], event_date = Date[])
-    lt = DataFrame(series = String[], season = Int[], event_id = String[], competitor_id = String[], lap = Int[],
-                   time_ms = Float64[], position = Union{Missing,Int}[])
+    rows = DataFrame(
+        series = String[], season = Int[], event_id = String[], competitor_id = String[],
+        machine_id = String[], grid = Int[], competitor_birth = Date[], event_date = Date[]
+    )
+    lt = DataFrame(
+        series = String[], season = Int[], event_id = String[], competitor_id = String[], lap = Int[],
+        time_ms = Float64[], position = Union{Missing, Int}[]
+    )
     for (si, s) in enumerate((2021, 2022)), r in 1:2
         e = "$s-0$r"
         for (i, c) in enumerate(drivers)
@@ -38,10 +42,12 @@ lap_golden_x(n) = [0.3 * sin(0.37k + 0.2) + 0.05 * cos(1.1k) for k in 1:n]
 
 # lap conditions: the second race of each season wet from lap 10 for drivers 1–3, rain on lap 12
 function lap_golden_conditions(d, lt)
-    cond = DataFrame(event_id = String[], driver_number = Int[], lap = Int[], compound = Union{Missing,String}[],
-                     lap_time_ms = Union{Missing,Float64}[], track_temp = Union{Missing,Float64}[],
-                     rainfall = Union{Missing,Float64}[])
-    nums = Dict{Tuple{String,Int},String}()
+    cond = DataFrame(
+        event_id = String[], driver_number = Int[], lap = Int[], compound = Union{Missing, String}[],
+        lap_time_ms = Union{Missing, Float64}[], track_temp = Union{Missing, Float64}[],
+        rainfall = Union{Missing, Float64}[]
+    )
+    nums = Dict{Tuple{String, Int}, String}()
     for r in eachrow(lt)
         i = parse(Int, r.competitor_id[2:end])
         nums[(r.event_id, 10 + i)] = r.competitor_id
@@ -49,8 +55,10 @@ function lap_golden_conditions(d, lt)
         comp = wet ? (i == 1 ? "WET" : "INTERMEDIATE") : (r.lap > 12 ? "HARD" : "MEDIUM")
         push!(cond, (r.event_id, 10 + i, r.lap, comp, r.time_ms, 30.0 + 3 * sin(r.lap + i), r.lap == 12 ? 1.0 : 0.0))
     end
-    return LapConditions(d, cond, nums; wetdev = true, wetcar = true, wetmin = 1, wetglobal = true, wetrace = true,
-                         racedeg = true, racedegc = true, tyreage = true)
+    return LapConditions(
+        d, cond, nums; wetdev = true, wetcar = true, wetmin = 1, wetglobal = true, wetrace = true,
+        racedeg = true, racedegc = true, tyreage = true
+    )
 end
 
 # the variants: (name, model flags, context)
@@ -58,20 +66,22 @@ function lap_golden_variants(d, lt)
     c = LapContext(d, lt; traffic = true)
     fp = [0.4 * sin(0.9j) for j in eachindex(d.y)]
     cs = LapContext(c.tbin, c.tnames, fp, true, true, true)
-    return [("plain", (;), LapContext()),
-            ("big_dinc", (; big = true, dinc = true), LapContext()),
-            ("starts_slopes_age", (; starts = true, slopes = true, age = true, tyre_mgmt = true, lead = true), LapContext()),
-            ("traffic", (; dinc = true, starts = true), c),
-            ("short_fpace", (; starts = true, slopes = true), cs),
-            ("short_cond", (; starts = true, slopes = true, dinc = true, cond = lap_golden_conditions(d, lt)), cs),
-            ("short_cond_big", (; starts = true, dinc = true, big = true, cond = lap_golden_conditions(d, lt)), cs)]
+    return [
+        ("plain", (;), LapContext()),
+        ("big_dinc", (; big = true, dinc = true), LapContext()),
+        ("starts_slopes_age", (; starts = true, slopes = true, age = true, tyre_mgmt = true, lead = true), LapContext()),
+        ("traffic", (; dinc = true, starts = true), c),
+        ("short_fpace", (; starts = true, slopes = true), cs),
+        ("short_cond", (; starts = true, slopes = true, dinc = true, cond = lap_golden_conditions(d, lt)), cs),
+        ("short_cond_big", (; starts = true, dinc = true, big = true, cond = lap_golden_conditions(d, lt)), cs),
+    ]
 end
 
 # (name, dimension, log density, gradient) for each variant
 function lap_golden_values()
     lt, rows = lap_golden_data()
     d = prepare_laps(lt, rows; pits = :inferred)
-    out = Tuple{String,Int,Float64,Vector{Float64}}[]
+    out = Tuple{String, Int, Float64, Vector{Float64}}[]
     for (name, flags, cx) in lap_golden_variants(d, lt)
         m = lap_effects(d; flags..., ctx = cx)
         f = Turing.DynamicPPL.LogDensityFunction(m; adtype = Diomedes.gap_sampler().adtype)
@@ -88,7 +98,7 @@ function lap_golden_values()
 end
 
 function write_lap_golden(path, vals)
-    open(path, "w") do io
+    return open(path, "w") do io
         for (name, n, v, g) in vals
             println(io, join((name, n, repr(v), join(repr.(g), ",")), '\t'))
         end
@@ -96,7 +106,7 @@ function write_lap_golden(path, vals)
 end
 
 function read_lap_golden(path)
-    map(readlines(path)) do line
+    return map(readlines(path)) do line
         name, n, v, g = split(line, '\t')
         (String(name), parse(Int, n), parse(Float64, v), parse.(Float64, split(g, ',')))
     end

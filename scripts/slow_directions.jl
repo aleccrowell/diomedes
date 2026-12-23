@@ -27,9 +27,12 @@ function report(title, A, labels)
         @printf("direction %d: %.0f %% of the between-chain spread, R-hat %.3f, ESS %.0f\n", j, 100d.share, d.rhat, d.ess)
         println("   ", join([@sprintf("%s %+.2f", l, w) for (l, w) in d.loadings], ", "))
     end
+    return
 end
-report("all of " * join(groups, ", "), cat((cols[gr] for gr in groups)...; dims = 3),
-       vcat(([string(gr, ": ", label(gr, i)) for i in axes(cols[gr], 3)] for gr in groups)...))
+report(
+    "all of " * join(groups, ", "), cat((cols[gr] for gr in groups)...; dims = 3),
+    vcat(([string(gr, ": ", label(gr, i)) for i in axes(cols[gr], 3)] for gr in groups)...)
+)
 for gr in groups
     size(cols[gr], 3) > 1 && report(string(gr), cols[gr], [label(gr, i) for i in axes(cols[gr], 3)])
 end
@@ -40,10 +43,14 @@ labs = vcat(([string(gr, ": ", label(gr, i)) for i in axes(cols[gr], 3)] for gr 
 tr = slow_trends(A, labs; nperm = parse(Int, opt("nperm", "100")))
 isempty(tr) && println("no significant trends")
 for (j, t) in enumerate(tr)
-    @printf("trend %d: p %.2f, %.1f %% of the segment variance, %d members; between chains %.0f %% (p %.2f), lag-1 %.2f (p %.2f)%s\n",
-            j, t.p, 100t.share, length(t.members), 100t.between, t.p_between, t.lag1, t.p_drift,
-            min(t.p_between, t.p_drift) < 0.05 ? "  SLOW" : "")
+    @printf(
+        "trend %d: p %.2f, %.1f %% of the segment variance, %d members; between chains %.0f %% (p %.2f), lag-1 %.2f (p %.2f)%s\n",
+        j, t.p, 100t.share, length(t.members), 100t.between, t.p_between, t.lag1, t.p_drift,
+        min(t.p_between, t.p_drift) < 0.05 ? "  SLOW" : ""
+    )
     println("   ", join([@sprintf("%s %+.2f", l, r) for (l, r) in t.members[1:min(top, end)]], ", "))
-    grp = Dict{String,Int}(); for (l, _) in t.members; g = split(l, ":")[1]; grp[g] = get(grp, g, 0) + 1; end
+    grp = Dict{String, Int}(); for (l, _) in t.members
+        g = split(l, ":")[1]; grp[g] = get(grp, g, 0) + 1
+    end
     println("   by group: ", join(["$g $n" for (g, n) in sort(collect(grp); by = last, rev = true)], ", "))
 end

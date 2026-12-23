@@ -25,16 +25,22 @@ if length(θ0.γ) != length(g.races)
     length(old) == length(θ0.γ) || error("race count mismatch: $(length(θ0.γ)) vs $(length(g.races))")
     θ0 = merge(θ0, (; γ = θ0.γ[[findfirst(==(r), old) for r in g.races]]))
 end
-m = paceloss_effects(g; loss_duration = spec.loss_duration, era = spec.era, pace_scale = spec.pace_scale,
-                     age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, dev = spec.dev,
-                     centred_drivers = spec.centred_drivers, driver_ν = spec.driver_ν, race_hier = spec.race_hier,
-                     race_mean = spec.race_mean)
+m = paceloss_effects(
+    g; loss_duration = spec.loss_duration, era = spec.era, pace_scale = spec.pace_scale,
+    age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, dev = spec.dev,
+    centred_drivers = spec.centred_drivers, driver_ν = spec.driver_ν, race_hier = spec.race_hier,
+    race_mean = spec.race_mean
+)
 t0 = time()
-ch = Diomedes.run_nuts(m, [InitFromParams(θ0)]; n_samples = keep, n_chains = 1, ensemble = MCMCSerial(),
-                       sampler = NUTS(n_adapts, δ; adtype = Diomedes.gap_sampler().adtype), rng = Xoshiro(1),
-                       progress = false, progress_log = stdout, log_every = 50, nadapts = n_adapts,
-                       discard_adapt = true)
+ch = Diomedes.run_nuts(
+    m, [InitFromParams(θ0)]; n_samples = keep, n_chains = 1, ensemble = MCMCSerial(),
+    sampler = NUTS(n_adapts, δ; adtype = Diomedes.gap_sampler().adtype), rng = Xoshiro(1),
+    progress = false, progress_log = stdout, log_every = 50, nadapts = n_adapts,
+    discard_adapt = true
+)
 t = time() - t0
-@printf("δ %.2f: step size %.4f, tree depth %.2f, leapfrog steps %.0f, acceptance %.3f, divergences %d; %.0f s total\n",
-        δ, mean(ch[:step_size]), mean(ch[:tree_depth]), mean(ch[:n_steps]), mean(ch[:acceptance_rate]),
-        count(ch[:numerical_error] .> 0), t)
+@printf(
+    "δ %.2f: step size %.4f, tree depth %.2f, leapfrog steps %.0f, acceptance %.3f, divergences %d; %.0f s total\n",
+    δ, mean(ch[:step_size]), mean(ch[:tree_depth]), mean(ch[:n_steps]), mean(ch[:acceptance_rate]),
+    count(ch[:numerical_error] .> 0), t
+)

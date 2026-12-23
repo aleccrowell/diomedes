@@ -31,11 +31,13 @@ _, g = gap_data(mode; io = devnull)
 chain = gap_chains(mode, model_name)
 names = Diomedes.model_param_names(spec)
 spec = merge(spec, (; wlev = spec.wlev || aswlev, kc = spec.kc || askc, kst = spec.kst || askst, wst = spec.wst || aswst, wstc = spec.wstc || aswstc, wstl = spec.wstl || aswstl, wlevn = spec.wlevn || aswlevn))
-m = paceloss_effects(g; loss_duration = spec.loss_duration, era = spec.era, pace_scale = spec.pace_scale,
-                     age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, dev = spec.dev,
-                     centred_drivers = spec.centred_drivers, driver_ν = spec.driver_ν, race_hier = spec.race_hier,
-                     race_mean = spec.race_mean, circ = spec.circ, track = spec.track, walk = spec.walk,
-                     walk1 = spec.walk1, works = spec.works, dinc = spec.dinc, ncres = spec.ncres, wlev = spec.wlev, kc = spec.kc, kst = spec.kst, wst = spec.wst, wstc = spec.wstc, wstl = spec.wstl, wlevn = spec.wlevn)
+m = paceloss_effects(
+    g; loss_duration = spec.loss_duration, era = spec.era, pace_scale = spec.pace_scale,
+    age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, dev = spec.dev,
+    centred_drivers = spec.centred_drivers, driver_ν = spec.driver_ν, race_hier = spec.race_hier,
+    race_mean = spec.race_mean, circ = spec.circ, track = spec.track, walk = spec.walk,
+    walk1 = spec.walk1, works = spec.works, dinc = spec.dinc, ncres = spec.ncres, wlev = spec.wlev, kc = spec.kc, kst = spec.kst, wst = spec.wst, wstc = spec.wstc, wstl = spec.wstl, wlevn = spec.wlevn
+)
 
 # unconstrained coordinates of a draw: the model's linked VarInfo
 ni, nc = size(chain[:σ_comp])
@@ -68,7 +70,7 @@ length(labels) == length(xbar) || error("label count $(length(labels)) ≠ coord
 vi0 = DPPL.VarInfo(m, DPPL.InitFromParams(pt(Diomedes.draw(chain, names, 1, 1))), DPPL.LinkAll())
 f = DPPL.LogDensityFunction(m, DPPL.getlogjoint_internal, vi0; adtype = Diomedes.gap_sampler().adtype)
 grad(x) = LDP.logdensity_and_gradient(f, x)[2]
-h = 1e-3
+h = 1.0e-3
 Hv(v) = -s .* (grad(xbar .+ h .* s .* v) .- grad(xbar .- h .* s .* v)) ./ (2h)       # whitened −Hessian × v
 v = normalize(randn(rng, length(xbar)))
 λ = 0.0
@@ -78,8 +80,10 @@ for k in 1:iters
     global v = normalize(w)
     k % 10 == 0 && (@printf("  iter %d: λ = %.1f\n", k, λ); flush(stdout))
 end
-@printf("%s%s: %d coordinates; largest whitened curvature λ = %.1f, so step size ≤ ~%.4f\n",
-        model_name, isempty(as) ? "" : " (as $(join(as, "+")))", length(xbar), λ, 2 / sqrt(λ))
+@printf(
+    "%s%s: %d coordinates; largest whitened curvature λ = %.1f, so step size ≤ ~%.4f\n",
+    model_name, isempty(as) ? "" : " (as $(join(as, "+")))", length(xbar), λ, 2 / sqrt(λ)
+)
 println("largest weights in that direction:")
 for j in first(sortperm(abs.(v); rev = true), 15)
     @printf("  %-22s %+.3f   (posterior sd %.3g)\n", labels[j], v[j], s[j])

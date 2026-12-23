@@ -59,9 +59,11 @@ struct GapData
 end
 
 function Base.show(io::IO, g::GapData)
-    print(io, "GapData($(length(g.y)) timed + $(length(g.lo)) lapped obs, ",
-          "$(length(g.competitors)) competitors, $(length(g.machines)) machine-seasons, ",
-          "$(length(g.races)) races)")
+    return print(
+        io, "GapData($(length(g.y)) timed + $(length(g.lo)) lapped obs, ",
+        "$(length(g.competitors)) competitors, $(length(g.machines)) machine-seasons, ",
+        "$(length(g.races)) races)"
+    )
 end
 
 # a result over fewer laps than this has no racing pace in it (see prepare_gaps)
@@ -92,15 +94,17 @@ status (see `is_lapped_status`) that completed 2 ≤ l < L laps become intervals
 Everything else is dropped, as are races whose winner completed fewer than
 `MIN_RACE_LAPS` (3) laps.
 """
-function prepare_gaps(results::AbstractDataFrame; include_lapped::Bool = true,
-                      max_laps_down::Union{Nothing,Int} = nothing,
-                      machine_key = r -> string(r.machine_id, "_", r.season))
+function prepare_gaps(
+        results::AbstractDataFrame; include_lapped::Bool = true,
+        max_laps_down::Union{Nothing, Int} = nothing,
+        machine_key = r -> string(r.machine_id, "_", r.season)
+    )
     df = DataFrame(results)
     df.kind = fill(:drop, nrow(df))
-    df.winner_ms = Vector{Union{Missing,Float64}}(missing, nrow(df))
-    df.y = Vector{Union{Missing,Float64}}(missing, nrow(df))
-    df.lo = Vector{Union{Missing,Float64}}(missing, nrow(df))
-    df.hi = Vector{Union{Missing,Float64}}(missing, nrow(df))
+    df.winner_ms = Vector{Union{Missing, Float64}}(missing, nrow(df))
+    df.y = Vector{Union{Missing, Float64}}(missing, nrow(df))
+    df.lo = Vector{Union{Missing, Float64}}(missing, nrow(df))
+    df.hi = Vector{Union{Missing, Float64}}(missing, nrow(df))
     df.lapped_exact = falses(nrow(df))       # lapped car whose exact gap came from its own time
     # racing time: official time minus any red-flag suspension (same for every car)
     # (tables without the column, e.g. simulated ones, have no suspensions)
@@ -130,7 +134,7 @@ function prepare_gaps(results::AbstractDataFrame; include_lapped::Bool = true,
         for i in eachindex(g.kind)
             l = g.laps[i]
             if ismissing(g.time_ms[i]) && is_lapped_status(g.status[i]) && !ismissing(l) && 2 <= l < L &&
-               laps_down_agrees(g.status[i], L - l) && (max_laps_down === nothing || L - l <= max_laps_down)
+                    laps_down_agrees(g.status[i], L - l) && (max_laps_down === nothing || L - l <= max_laps_down)
                 own = hasproperty(g, :own_time_ms) ? g.own_time_ms[i] : missing
                 if ismissing(own)
                     g.kind[i] = :lapped
@@ -174,9 +178,11 @@ function prepare_gaps(results::AbstractDataFrame; include_lapped::Bool = true,
 
     # driver age in whole years at the event, binned (0 = unknown date of birth or event date)
     hasage = hasproperty(df, :competitor_birth) && hasproperty(df, :event_date)
-    ageyrs = [hasage && !ismissing(r.competitor_birth) && !ismissing(r.event_date) ?
-              floor(Int, Dates.value(r.event_date - r.competitor_birth) / 365.2425) : missing
-              for r in eachrow(df)]
+    ageyrs = [
+        hasage && !ismissing(r.competitor_birth) && !ismissing(r.event_date) ?
+            floor(Int, Dates.value(r.event_date - r.competitor_birth) / 365.2425) : missing
+            for r in eachrow(df)
+    ]
     known = collect(skipmissing(ageyrs))
     age_years = isempty(known) ? Int[] : collect(minimum(known):maximum(known))
     df.age_bin = [ismissing(a) ? 0 : a - first(age_years) + 1 for a in ageyrs]
@@ -185,12 +191,14 @@ function prepare_gaps(results::AbstractDataFrame; include_lapped::Bool = true,
     t = df[df.kind .== :timed, :]
     c = df[df.kind .== :lapped, :]
     idx(d, col, map) = [map[k] for k in d[!, col]]
-    return GapData(Float64.(t.y), idx(t, :competitor_id, ci), idx(t, :machine_key, mi),
-                   idx(t, :race_key, ri),
-                   Float64.(c.lo), Float64.(c.hi), idx(c, :competitor_id, ci),
-                   idx(c, :machine_key, mi), idx(c, :race_key, ri),
-                   mach_season, race_season, race_minutes, t.age_bin, c.age_bin, age_years, age_rows,
-                   comps, machs, races, df)
+    return GapData(
+        Float64.(t.y), idx(t, :competitor_id, ci), idx(t, :machine_key, mi),
+        idx(t, :race_key, ri),
+        Float64.(c.lo), Float64.(c.hi), idx(c, :competitor_id, ci),
+        idx(c, :machine_key, mi), idx(c, :race_key, ri),
+        mach_season, race_season, race_minutes, t.age_bin, c.age_bin, age_years, age_rows,
+        comps, machs, races, df
+    )
 end
 
 """
@@ -235,7 +243,9 @@ function PriorScale(g::GapData)
     y = vcat(g.y, (g.lo .+ g.hi) ./ 2)
     r = vcat(g.t_race, g.c_race)
     byrace = [Float64[] for _ in eachindex(g.races)]
-    for i in eachindex(y); push!(byrace[r[i]], y[i]); end
+    for i in eachindex(y)
+        push!(byrace[r[i]], y[i])
+    end
     med = [isempty(v) ? NaN : median(v) for v in byrace]
     s = median(abs.(y .- med[r]))
     return (; s = s > 0 ? s : 1.0, m = median(filter(!isnan, med)))
@@ -296,14 +306,20 @@ Sample `gap_effects`. Chains start with race intercepts at each race's mean
 timed gap and everything else near the prior centre (jittered per chain).
 Progress and ensemble options as in `fit_effects`.
 """
-function fit_gaps(g::GapData; noise::Noise = StudentTNoise(4), n_samples::Int = 1000, n_chains::Int = 1,
-                  ensemble = MCMCSerial(),
-                  sampler = gap_sampler(), rng = Random.default_rng(), progress::Bool = true,
-                  progress_log::Union{Nothing,IO} = nothing, log_every::Int = 100, kwargs...)
+function fit_gaps(
+        g::GapData; noise::Noise = StudentTNoise(4), n_samples::Int = 1000, n_chains::Int = 1,
+        ensemble = MCMCSerial(),
+        sampler = gap_sampler(), rng = Random.default_rng(), progress::Bool = true,
+        progress_log::Union{Nothing, IO} = nothing, log_every::Int = 100, kwargs...
+    )
     adtype = hasproperty(sampler, :adtype) ? sampler.adtype : nothing
     adtype isa AutoReverseDiff && adtype.compile &&
-        throw(ArgumentError("gap_effects needs uncompiled ReverseDiff (see gap_sampler); " *
-                            "a compiled tape gives stale gradients for its custom rule"))
+        throw(
+        ArgumentError(
+            "gap_effects needs uncompiled ReverseDiff (see gap_sampler); " *
+                "a compiled tape gives stale gradients for its custom rule"
+        )
+    )
     race_mean = zeros(length(g.races))
     for r in eachindex(race_mean)
         ys = g.y[g.t_race .== r]
@@ -311,13 +327,21 @@ function fit_gaps(g::GapData; noise::Noise = StudentTNoise(4), n_samples::Int = 
     end
     ps = PriorScale(g)
     scale() = (0.3 + 0.4 * rand(rng)) * ps.s          # start scales at the dataset's gap scale (#30)
-    inits = [InitFromParams((; σ_comp = scale(), σ_mach = scale(), σ_y = scale(),
-                             z_comp = 0.1 .* randn(rng, length(g.competitors)),
-                             z_mach = 0.1 .* randn(rng, length(g.machines)),
-                             γ = race_mean .+ 0.1 .* randn(rng, length(race_mean))))
-             for _ in 1:n_chains]
-    return run_nuts(gap_effects(g; noise, prior_scale = ps), inits; n_samples, n_chains, ensemble, sampler, rng,
-                    progress, progress_log, log_every, kwargs...)
+    inits = [
+        InitFromParams(
+            (;
+                σ_comp = scale(), σ_mach = scale(), σ_y = scale(),
+                z_comp = 0.1 .* randn(rng, length(g.competitors)),
+                z_mach = 0.1 .* randn(rng, length(g.machines)),
+                γ = race_mean .+ 0.1 .* randn(rng, length(race_mean)),
+            )
+        )
+            for _ in 1:n_chains
+    ]
+    return run_nuts(
+        gap_effects(g; noise, prior_scale = ps), inits; n_samples, n_chains, ensemble, sampler, rng,
+        progress, progress_log, log_every, kwargs...
+    )
 end
 
 """
@@ -339,7 +363,7 @@ function gap_effects_table(chain, g::GapData)
     if "z_res" in pnames
         ms = LossCovariates(g).mach_season
         steps = "l_κ" in pnames ? [diff(l) for l in vec(chain[:l_κ])] :
-                "s_κ" in pnames ? vec(chain[:s_κ]) : [t .* e for (t, e) in zip(vec(chain[:τ_κ]), vec(chain[:e_κ]))]
+            "s_κ" in pnames ? vec(chain[:s_κ]) : [t .* e for (t, e) in zip(vec(chain[:τ_κ]), vec(chain[:e_κ]))]
         K = reduce(vcat, [exp.(rw_path(st))[ms]' for st in steps])
         bdraws = vec(chain[:σ_mach]) .* K .* draws(:z_res)
     else

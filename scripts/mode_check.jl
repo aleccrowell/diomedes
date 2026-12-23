@@ -29,15 +29,19 @@ spec.race_mean && (θ0 = (; θ0..., μ_γ = mean(θ0.γ)))
 println("$model from $start (seed $seed): σ = $(θ0.σ), a_π = $(θ0.a_π)"); flush(stdout)
 
 _, g = gap_data(mode)
-m = paceloss_effects(g; loss_duration = spec.loss_duration, era = spec.era, pace_scale = spec.pace_scale,
-                     age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, dev = spec.dev,
-                     centred_drivers = spec.centred_drivers, driver_ν = spec.driver_ν, race_hier = spec.race_hier,
-                     race_mean = spec.race_mean)
+m = paceloss_effects(
+    g; loss_duration = spec.loss_duration, era = spec.era, pace_scale = spec.pace_scale,
+    age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, dev = spec.dev,
+    centred_drivers = spec.centred_drivers, driver_ν = spec.driver_ν, race_hier = spec.race_hier,
+    race_mean = spec.race_mean
+)
 n_warm, n_keep = 500, 1000
-t = @elapsed ch = Diomedes.run_nuts(m, [InitFromParams(θ0)]; n_samples = n_warm + n_keep, n_chains = 1,
-                                    ensemble = MCMCSerial(), sampler = Diomedes.gap_sampler(), rng = Xoshiro(seed),
-                                    progress = false, progress_log = stdout, log_every = 50,
-                                    nadapts = n_warm, discard_adapt = false, discard_initial = 0)
+t = @elapsed ch = Diomedes.run_nuts(
+    m, [InitFromParams(θ0)]; n_samples = n_warm + n_keep, n_chains = 1,
+    ensemble = MCMCSerial(), sampler = Diomedes.gap_sampler(), rng = Xoshiro(seed),
+    progress = false, progress_log = stdout, log_every = 50,
+    nadapts = n_warm, discard_adapt = false, discard_initial = 0
+)
 mkpath("output")
 serialize("output/modecheck_$(mode)_$(model)_$(start)$(seed)_full.jls", ch)
 serialize("output/gap_$(mode)_$(model)_chain$(seed).jls", ch[iter = (n_warm + 1):(n_warm + n_keep)])

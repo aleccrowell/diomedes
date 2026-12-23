@@ -19,9 +19,11 @@ for kind in ("competitor", "machine")
     j.lapped_share = 1 .- j.n_obs ./ j.n_obs_1
     j.shift = j.mean_1 .- j.mean
     cols = kind == "competitor" ? [:name, :mean, :mean_1, :shift, :n_obs, :n_obs_1, :lapped_share] :
-                                  [:label, :mean, :mean_1, :shift, :n_obs, :n_obs_1, :lapped_share]
+        [:label, :mean, :mean_1, :shift, :n_obs, :n_obs_1, :lapped_share]
     println("   biggest shifts (mean = finishers-only, mean_1 = with lapped cars; % of race time):")
     show(first(sort(j, :shift; by = abs, rev = true)[:, cols], 8); allcols = true, eltypes = false)
-    println("\n   correlation of |shift| with lapped share: ",
-            round(cor(abs.(j.shift), j.lapped_share); digits = 3), "\n")
+    println(
+        "\n   correlation of |shift| with lapped share: ",
+        round(cor(abs.(j.shift), j.lapped_share); digits = 3), "\n"
+    )
 end

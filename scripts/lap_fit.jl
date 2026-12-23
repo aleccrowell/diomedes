@@ -136,9 +136,11 @@ blockarg = findfirst(a -> startswith(a, "block="), ARGS)
 n_block = blockarg === nothing ? (probe ? 25 : 100) : parse(Int, split(ARGS[blockarg], "=")[2])
 # Flags and key=value options may come anywhere; the rest are positional (#114: a flag
 # missing from this list was read as the chain count, and warm= had to be 5th).
-FLAGS = ("notyres", "slopes", "dev", "lead", "tyremgmt", "starts", "age", "circuits", "track", "dinc",
-         "walk", "works", "big", "keepslow", "keepwet", "rwalk", "rwrel", "rwrels", "nostartdrv", "dinc1", "notune", "probe",
-         "traffic", "fpace", "short", "cond", "wetdev", "wetwalk", "wetdrv", "wetshr", "wetall", "wetallg", "wetrace", "racedeg", "racedegc", "tyreage", "pitfix", "agerw2", "alllaps")
+FLAGS = (
+    "notyres", "slopes", "dev", "lead", "tyremgmt", "starts", "age", "circuits", "track", "dinc",
+    "walk", "works", "big", "keepslow", "keepwet", "rwalk", "rwrel", "rwrels", "nostartdrv", "dinc1", "notune", "probe",
+    "traffic", "fpace", "short", "cond", "wetdev", "wetwalk", "wetdrv", "wetshr", "wetall", "wetallg", "wetrace", "racedeg", "racedegc", "tyreage", "pitfix", "agerw2", "alllaps",
+)
 KEYS = ("delta", "step", "draws", "block", "warm", "warmfrom", "warmpits", "warmlast", "agemin", "n")
 optkey(a) = (i = findfirst('=', a); i === nothing ? nothing : a[1:prevind(a, i)])
 badkeys = [a for a in ARGS if optkey(a) !== nothing && optkey(a) ∉ KEYS]
@@ -149,7 +151,7 @@ args = filter(a -> a ∉ FLAGS && optkey(a) === nothing, ARGS)
 # is an unknown flag (e.g. a typo), which would otherwise silently drop a term
 length(args) >= 2 || error("usage: lap_fit.jl <first>-<last> <recorded|inferred> chain <k> | combine [<n>] [flags...]")
 let extra = get(args, 4, nothing) === nothing ? args[5:end] :
-            occursin(r"^\d+(,\d+)*$", args[4]) ? args[5:end] : args[4:end]
+        occursin(r"^\d+(,\d+)*$", args[4]) ? args[5:end] : args[4:end]
     isempty(extra) || error("unknown argument(s): $(join(extra, ", ")); flags: $(join(FLAGS, " "))")
 end
 m = match(r"^(\d{4})-(\d{4})$", args[1])
@@ -158,21 +160,23 @@ pits = Symbol(args[2])
 action = get(args, 3, "combine")
 # tag suffix of a set of terms: (tyres, slopes, dev, lead, tyre_mgmt, starts, age, circuits, track, dinc, walk, works, big)
 flag_sfx(f) = (f[1] ? "" : "_notyres") * (f[2] ? "_slopes" : "") * (f[3] ? "_dev" : "") * (f[4] ? "_lead" : "") *
-              (f[5] ? "_tyremgmt" : "") * (f[6] ? "_starts" : "") * (f[7] ? "_age" : "") * (f[8] ? "_circ" : "") *
-              (f[9] ? "_track" : "") * (f[10] ? "_dinc" : "") * (f[11] ? "_walk" : "") * (f[12] ? "_works" : "") *
-              (f[13] ? "_big" : "") * (f[14] ? "_rwalk" : "") * (f[15] ? "" : "_nostartdrv") * (f[16] ? "_dinc1" : "")
+    (f[5] ? "_tyremgmt" : "") * (f[6] ? "_starts" : "") * (f[7] ? "_age" : "") * (f[8] ? "_circ" : "") *
+    (f[9] ? "_track" : "") * (f[10] ? "_dinc" : "") * (f[11] ? "_walk" : "") * (f[12] ? "_works" : "") *
+    (f[13] ? "_big" : "") * (f[14] ? "_rwalk" : "") * (f[15] ? "" : "_nostartdrv") * (f[16] ? "_dinc1" : "")
 flags = (tyres, slopes, dev, lead, tyre_mgmt, starts, age, circuits, track, dinc, walk, works, big, rwalk, sdrv, dinc1)
 ctx_sfx = (traffic ? "_traffic" : "") * (fpace ? "_fpace" : "") * (short ? "_short" : "") *   # #113, after the others
-          (condf ? "_cond" : "") * (wetwalk ? "_wetwalk" : wetdrv ? "_wetdrv" : wetallg ? "_wetallg" : wetall ? "_wetall" : wetshr ? "_wetshr" : wetdev ? "_wetdev" : "") *
-          (wetrace ? "_wetrace" : "") * (racedegc ? "_racedegc" : racedeg ? "_racedeg" : "") * (tyreage ? "_tyreage" : "") * (pitfix ? "_pitfix" : "") * (agerw2 ? "_agerw2" : "") * (agemin > 0 ? "_agemin$(agemin)" : "") * (alllaps ? "_alllaps" : "")   # #116, #124, #151, #128
+    (condf ? "_cond" : "") * (wetwalk ? "_wetwalk" : wetdrv ? "_wetdrv" : wetallg ? "_wetallg" : wetall ? "_wetall" : wetshr ? "_wetshr" : wetdev ? "_wetdev" : "") *
+    (wetrace ? "_wetrace" : "") * (racedegc ? "_racedegc" : racedeg ? "_racedeg" : "") * (tyreage ? "_tyreage" : "") * (pitfix ? "_pitfix" : "") * (agerw2 ? "_agerw2" : "") * (agemin > 0 ? "_agemin$(agemin)" : "") * (alllaps ? "_alllaps" : "")   # #116, #124, #151, #128
 tag = "laps_$(args[1])_$(pits)" * flag_sfx(flags) * (rwrels ? "_rwrels" : rwrel ? "_rwrel" : "") * ctx_sfx * (keepslow ? "_keepslow" : "") * (keepwet ? "_keepwet" : "") * (probe ? "_probe" : "")
 # All seasons from the Jolpica API (#55: one source; its lap times match the Ergast
 # dump's on 1996–2019 but for 76 of 472,504 laps). Run scripts/fetch_jolpica.jl first
 # (laps_from=1996) so the responses are cached; `recorded` pit stops are fetched on
 # first use.
 jolpica = JolpicaF1()
-src_data(ss) = (res = fetch_results(jolpica, collect(ss)), laps = fetch_laps(jolpica, collect(ss)),
-                pits = pits === :recorded ? fetch_pit_stops(jolpica, collect(ss)) : nothing)
+src_data(ss) = (
+    res = fetch_results(jolpica, collect(ss)), laps = fetch_laps(jolpica, collect(ss)),
+    pits = pits === :recorded ? fetch_pit_stops(jolpica, collect(ss)) : nothing,
+)
 sd = src_data(seasons)
 res = sd.res
 circ = circuits || track ? circuit_table() : nothing
@@ -181,15 +185,19 @@ wetkeep = keepwet ? Diomedes.wet_green_laps(read_lap_conditions()) : nothing
 (pitfix && !(condf && pits === :recorded)) && error("pitfix needs cond and recorded pit stops")
 rec = pitfix ? reconcile_pit_stops(sd.pits, read_lap_conditions(), jolpica_driver_numbers(jolpica, collect(seasons))) : nothing
 pitfix && (println("pit stops reconciled (#151): ", rec.report); flush(stdout))
-d = prepare_laps(sd.laps, res; pits, pit_stops = pitfix ? rec.stops : sd.pits, circuits = circ, stoppage = !keepslow, keep_laps = wetkeep,
-                 age_min_drivers = agemin, alllaps)
+d = prepare_laps(
+    sd.laps, res; pits, pit_stops = pitfix ? rec.stops : sd.pits, circuits = circ, stoppage = !keepslow, keep_laps = wetkeep,
+    age_min_drivers = agemin, alllaps
+)
 alllaps && (println("other laps (#128): ", length(d.x_y), " in ", length(d.group_type), " groups"); flush(stdout))
 println(d); flush(stdout)
 ctx = traffic || fpace || short ? LapContext(d, sd.laps; traffic, fpace, short) : LapContext()
-cnd = condf ? LapConditions(d, read_lap_conditions(), jolpica_driver_numbers(jolpica, collect(seasons)); wetdev,
-                                   wetpool = wetwalk, wetcar = !wetdrv, wetmin = wetall ? 1 : wetshr ? Diomedes.WETSHR_MIN : 0, wetglobal = wetallg, wetrace, racedeg, racedegc, tyreage,
-                                   noage = pitfix ? rec.noage : Set{Tuple{String,String,Int}}()) :
-      LapConditions()
+cnd = condf ? LapConditions(
+        d, read_lap_conditions(), jolpica_driver_numbers(jolpica, collect(seasons)); wetdev,
+        wetpool = wetwalk, wetcar = !wetdrv, wetmin = wetall ? 1 : wetshr ? Diomedes.WETSHR_MIN : 0, wetglobal = wetallg, wetrace, racedeg, racedegc, tyreage,
+        noage = pitfix ? rec.noage : Set{Tuple{String, String, Int}}()
+    ) :
+    LapConditions()
 (racedeg || tyreage) && !condf && error("racedeg and tyreage need cond")
 condf && (println(cnd); flush(stdout))
 mkpath("output")
@@ -212,48 +220,62 @@ if action == "chain"
         wfile = joinpath("output", "$(wtag)_chain$(k)_warmstate.jls")
         isfile(wfile) || error("warmfrom: no $wfile")
         wseasons, wpits = parse(Int, wm[1]):parse(Int, wm[2]), Symbol(wm[3])
-        od = (res = fetch_results(jolpica, collect(wseasons)), laps = fetch_laps(jolpica, collect(wseasons)),
-              pits = wpits === :recorded ? fetch_pit_stops(jolpica, collect(wseasons)) : nothing)
+        od = (
+            res = fetch_results(jolpica, collect(wseasons)), laps = fetch_laps(jolpica, collect(wseasons)),
+            pits = wpits === :recorded ? fetch_pit_stops(jolpica, collect(wseasons)) : nothing,
+        )
         wl = optval("warmlast")            # the old fit's last race, when the cache has gained races since
         if wl !== nothing
             occursin(r"^\d{4}-\d{2}$", wl) || error("warmlast=: expected <season>-<round, 2 digits>, got $wl")
-            od = (res = filter(r -> r.event_id <= wl, od.res), laps = filter(r -> r.event_id <= wl, od.laps),
-                  pits = od.pits === nothing ? nothing : filter(r -> r.event_id <= wl, od.pits))
+            od = (
+                res = filter(r -> r.event_id <= wl, od.res), laps = filter(r -> r.event_id <= wl, od.laps),
+                pits = od.pits === nothing ? nothing : filter(r -> r.event_id <= wl, od.pits),
+            )
         end
         orec = occursin("_pitfix", wtag) ?
-               reconcile_pit_stops(od.pits, read_lap_conditions(), jolpica_driver_numbers(jolpica, collect(wseasons))) : nothing
+            reconcile_pit_stops(od.pits, read_lap_conditions(), jolpica_driver_numbers(jolpica, collect(wseasons))) : nothing
         orec === nothing || (od = (res = od.res, laps = od.laps, pits = orec.stops))
         wam = match(r"_agemin(\d+)", wtag)
-        d_old = prepare_laps(od.laps, od.res; pits = wpits, pit_stops = od.pits, circuits = circ,
-                             age_min_drivers = wam === nothing ? 0 : parse(Int, wam[1]),
-                             stoppage = !occursin("_keepslow", wtag),
-                             keep_laps = occursin("_keepwet", wtag) ? Diomedes.wet_green_laps(read_lap_conditions()) : nothing)
+        d_old = prepare_laps(
+            od.laps, od.res; pits = wpits, pit_stops = od.pits, circuits = circ,
+            age_min_drivers = wam === nothing ? 0 : parse(Int, wam[1]),
+            stoppage = !occursin("_keepslow", wtag),
+            keep_laps = occursin("_keepwet", wtag) ? Diomedes.wet_green_laps(read_lap_conditions()) : nothing
+        )
         ctx_old = traffic || fpace || short ? LapContext(d_old, od.laps; traffic, fpace, short) : LapContext()
         cond_old = condf && occursin("_cond", wtag) ?
-                   LapConditions(d_old, read_lap_conditions(), jolpica_driver_numbers(jolpica, collect(wseasons));
-                                 wetdev = occursin(r"_wet(dev|walk|drv|shr|all)", wtag), wetpool = occursin("_wetwalk", wtag),
-                                 wetcar = !occursin("_wetdrv", wtag),
-                                 wetmin = occursin("_wetall", wtag) ? 1 : occursin("_wetshr", wtag) ? Diomedes.WETSHR_MIN : 0,
-                                 wetglobal = occursin("_wetallg", wtag), wetrace = occursin("_wetrace", wtag),
-                                 racedeg = occursin("_racedeg", wtag), racedegc = occursin("_racedegc", wtag),
-                                 tyreage = occursin("_tyreage", wtag),
-                                 noage = orec === nothing ? Set{Tuple{String,String,Int}}() : orec.noage) :
-                   LapConditions()
+            LapConditions(
+                d_old, read_lap_conditions(), jolpica_driver_numbers(jolpica, collect(wseasons));
+                wetdev = occursin(r"_wet(dev|walk|drv|shr|all)", wtag), wetpool = occursin("_wetwalk", wtag),
+                wetcar = !occursin("_wetdrv", wtag),
+                wetmin = occursin("_wetall", wtag) ? 1 : occursin("_wetshr", wtag) ? Diomedes.WETSHR_MIN : 0,
+                wetglobal = occursin("_wetallg", wtag), wetrace = occursin("_wetrace", wtag),
+                racedeg = occursin("_racedeg", wtag), racedegc = occursin("_racedegc", wtag),
+                tyreage = occursin("_tyreage", wtag),
+                noage = orec === nothing ? Set{Tuple{String, String, Int}}() : orec.noage
+            ) :
+            LapConditions()
         # blocks the old fit predates: κ_fp (#113's field pace on the shortfall) came after probe 113b
         wst = deserialize(wfile)
-        nold = sum(first(last(p)) for p in Diomedes.lap_layout(d_old; tyres, slopes, dev, lead, tyre_mgmt, starts, age,
-                                                                circuits, track, dinc, walk, works, big, rwalk, sdrv, dinc1,
-                                                                ctx = ctx_old, cond = cond_old,
-                                                                rwk = rwalk ? RaceWalk(d_old) : nothing,
-                                                                rwrel = occursin("_rwrel", wtag),
-                                                                age_order = occursin("_agerw2", wtag) ? 2 : 1))
+        nold = sum(
+            first(last(p)) for p in Diomedes.lap_layout(
+                    d_old; tyres, slopes, dev, lead, tyre_mgmt, starts, age,
+                    circuits, track, dinc, walk, works, big, rwalk, sdrv, dinc1,
+                    ctx = ctx_old, cond = cond_old,
+                    rwk = rwalk ? RaceWalk(d_old) : nothing,
+                    rwrel = occursin("_rwrel", wtag),
+                    age_order = occursin("_agerw2", wtag) ? 2 : 1
+                )
+        )
         wmiss = fpace && length(Diomedes.lap_adapted(wst).Minv) == nold - 2 ? (:κ_fp,) : ()
-        ws = lap_warm_start(wst, d_old, d; tyres_old = tyres, slopes_old = slopes, dev_old = dev,
-                            lead_old = lead, tyre_mgmt_old = tyre_mgmt, starts_old = starts, age_old = age,
-                            circuits_old = circuits, track_old = track, dinc_old = dinc, walk_old = walk, works_old = works,
-                            big_old = big, rwalk_old = rwalk, sdrv_old = sdrv, dinc1_old = dinc1, ctx_old, ctx_new = ctx,
-                            missing_old = wmiss, cond_old, cond_new = cnd, rwrel_old = occursin("_rwrel", wtag),
-                            rwrel_new = rwrel, age_order_old = occursin("_agerw2", wtag) ? 2 : 1, age_order_new = age_order)
+        ws = lap_warm_start(
+            wst, d_old, d; tyres_old = tyres, slopes_old = slopes, dev_old = dev,
+            lead_old = lead, tyre_mgmt_old = tyre_mgmt, starts_old = starts, age_old = age,
+            circuits_old = circuits, track_old = track, dinc_old = dinc, walk_old = walk, works_old = works,
+            big_old = big, rwalk_old = rwalk, sdrv_old = sdrv, dinc1_old = dinc1, ctx_old, ctx_new = ctx,
+            missing_old = wmiss, cond_old, cond_new = cnd, rwrel_old = occursin("_rwrel", wtag),
+            rwrel_new = rwrel, age_order_old = occursin("_agerw2", wtag) ? 2 : 1, age_order_new = age_order
+        )
         n_adapts = 300
         println("warm start from $(basename(wfile)): step size $(round(ws.ϵ; sigdigits = 3))"); flush(stdout)
     end
@@ -267,15 +289,21 @@ if action == "chain"
         # age curve and circuit slopes; also without starts; also without the lead-lap and
         # tyre-management terms (#66); the plain fit (tyres, nothing else).
         # A fit with the same terms has adapted every block, so it is the best start.
-        chains_of(t) = sort(unique(parse(Int, m[1]) for f in readdir("output")
-                                   for m in (match(Regex("^$(t)_chain(\\d+)_(block|warmstate)"), f),) if m !== nothing))
+        chains_of(t) = sort(
+            unique(
+                parse(Int, m[1]) for f in readdir("output")
+                    for m in (match(Regex("^$(t)_chain(\\d+)_(block|warmstate)"), f),) if m !== nothing
+            )
+        )
         wpa = findfirst(a -> startswith(a, "warmpits="), ARGS)
         wpits = wpa === nothing ? pits : Symbol(split(ARGS[wpa], "=")[2])  # the old fit's pit mode, if different
         stem = "laps_$(warm[1])-$(warm[2])_$(wpits)"
         F4 = (false, false, false, false, false, false, true, false) # without the #108 terms
-        cf = [flags, (flags[1:8]..., F4...), (flags[1:6]..., false, false, F4...), (flags[1:5]..., false, false, false, F4...),
-              (flags[1:3]..., false, false, false, false, false, F4...),
-              (true, false, false, false, false, false, false, false, F4...)]
+        cf = [
+            flags, (flags[1:8]..., F4...), (flags[1:6]..., false, false, F4...), (flags[1:5]..., false, false, false, F4...),
+            (flags[1:3]..., false, false, false, false, false, F4...),
+            (true, false, false, false, false, false, false, false, F4...),
+        ]
         # the race walk replaces the development trends, so a fit with them is also a start (#108)
         rwalk && insert!(cf, 3, (flags[1:2]..., true, flags[4:8]..., F4...))
         cands = [(f, flag_sfx(f)) for f in cf]
@@ -297,29 +325,39 @@ if action == "chain"
             last_block = argmax(f -> parse(Int, match(r"_block(\d+)\.jls$", f)[1]), blocks)
             st = (b = Diomedes.read_block(joinpath("output", last_block)); (; Minv = b.Minv, ϵ = b.ϵ))
         end
-        od = (res = fetch_results(jolpica, collect(old_seasons)), laps = fetch_laps(jolpica, collect(old_seasons)),
-              pits = wpits === :recorded ? fetch_pit_stops(jolpica, collect(old_seasons)) : nothing)
-        d_old = prepare_laps(od.laps, od.res; pits = wpits, pit_stops = od.pits,
-                             circuits = old_flags[8] || old_flags[9] ? circuit_table() : nothing)
-        ws, n_adapts = lap_warm_start(st, d_old, d; tyres_old = old_flags[1], slopes_old = old_flags[2], dev_old = old_flags[3],
-                                      lead_old = old_flags[4], tyre_mgmt_old = old_flags[5], starts_old = old_flags[6],
-                                      age_old = old_flags[7], circuits_old = old_flags[8],
-                                      starts_new = starts, age_new = age, circuits_new = circuits,
-                                      tyres_new = tyres, slopes_new = slopes, dev_new = dev, lead_new = lead,
-                                      tyre_mgmt_new = tyre_mgmt, track_old = old_flags[9], dinc_old = old_flags[10],
-                                      walk_old = old_flags[11], works_old = old_flags[12], track_new = track,
-                                      dinc_new = dinc, walk_new = walk, works_new = works, big_old = old_flags[13],
-                                      big_new = big, rwalk_old = old_flags[14], rwalk_new = rwalk, sdrv_old = old_flags[15],
-                                      sdrv_new = sdrv, dinc1_old = old_flags[16], dinc1_new = dinc1, ctx_new = ctx,
-                                      cond_new = cnd, rwrel_new = rwrel, age_order_new = age_order), 300
+        od = (
+            res = fetch_results(jolpica, collect(old_seasons)), laps = fetch_laps(jolpica, collect(old_seasons)),
+            pits = wpits === :recorded ? fetch_pit_stops(jolpica, collect(old_seasons)) : nothing,
+        )
+        d_old = prepare_laps(
+            od.laps, od.res; pits = wpits, pit_stops = od.pits,
+            circuits = old_flags[8] || old_flags[9] ? circuit_table() : nothing
+        )
+        ws, n_adapts = lap_warm_start(
+                st, d_old, d; tyres_old = old_flags[1], slopes_old = old_flags[2], dev_old = old_flags[3],
+                lead_old = old_flags[4], tyre_mgmt_old = old_flags[5], starts_old = old_flags[6],
+                age_old = old_flags[7], circuits_old = old_flags[8],
+                starts_new = starts, age_new = age, circuits_new = circuits,
+                tyres_new = tyres, slopes_new = slopes, dev_new = dev, lead_new = lead,
+                tyre_mgmt_new = tyre_mgmt, track_old = old_flags[9], dinc_old = old_flags[10],
+                walk_old = old_flags[11], works_old = old_flags[12], track_new = track,
+                dinc_new = dinc, walk_new = walk, works_new = works, big_old = old_flags[13],
+                big_new = big, rwalk_old = old_flags[14], rwalk_new = rwalk, sdrv_old = old_flags[15],
+                sdrv_new = sdrv, dinc1_old = old_flags[16], dinc1_new = dinc1, ctx_new = ctx,
+                cond_new = cnd, rwrel_new = rwrel, age_order_new = age_order
+            ), 300
         println("warm start from $last_block: step size $(round(ws.ϵ; sigdigits = 3))"); flush(stdout)
         if ws_from !== nothing
             Minv = let M = copy(ws.Minv), o = 0
-                for (name, (n, _)) in Diomedes.lap_layout(d; tyres, slopes, dev, lead, tyre_mgmt, starts, age, circuits,
-                                                          track, dinc, walk, works, big, rwalk, sdrv, dinc1, ctx, cond = cnd,
-                                                          rwrel, age_order)
-                    name in (:η_tr, Diomedes.FPACE_PARAMS..., Diomedes.SHORT_PARAMS..., Diomedes.COND_PARAMS...,
-                             Diomedes.WETDEV_PARAMS...) &&
+                for (name, (n, _)) in Diomedes.lap_layout(
+                        d; tyres, slopes, dev, lead, tyre_mgmt, starts, age, circuits,
+                        track, dinc, walk, works, big, rwalk, sdrv, dinc1, ctx, cond = cnd,
+                        rwrel, age_order
+                    )
+                    name in (
+                        :η_tr, Diomedes.FPACE_PARAMS..., Diomedes.SHORT_PARAMS..., Diomedes.COND_PARAMS...,
+                        Diomedes.WETDEV_PARAMS...,
+                    ) &&
                         (M[(o + 1):(o + n)] .= ws_from.Minv[(o + 1):(o + n)])
                     o += n
                 end
@@ -329,20 +367,24 @@ if action == "chain"
             println("  with the #113 blocks' metric from the warmfrom fit"); flush(stdout)
         end
     end
-    t = @elapsed chain = fit_laps(d; rng = Xoshiro(k), checkpoint = "output/$(tag)_chain$(k)", seed = 1000k, n_samples = n_draws,
-                                  block = n_block, progress_log = stdout, warm_start = ws, n_adapts, tyres, slopes, dev, lead,
-                                  tyre_mgmt, starts, age, circuits, track, dinc, walk, works, big, rwalk, sdrv, dinc1, ctx,
-                                  cond = cnd, rwrel, rwrels, age_order, δ, tune_step, alllaps,
-                                  step_kw...)
+    t = @elapsed chain = fit_laps(
+        d; rng = Xoshiro(k), checkpoint = "output/$(tag)_chain$(k)", seed = 1000k, n_samples = n_draws,
+        block = n_block, progress_log = stdout, warm_start = ws, n_adapts, tyres, slopes, dev, lead,
+        tyre_mgmt, starts, age, circuits, track, dinc, walk, works, big, rwalk, sdrv, dinc1, ctx,
+        cond = cnd, rwrel, rwrels, age_order, δ, tune_step, alllaps,
+        step_kw...
+    )
     # adapted metric and step size, for warm starts of later fits (see above)
     try
         serialize("output/$(tag)_chain$(k)_warmstate.jls", Diomedes.checkpoint_adapted("output/$(tag)_chain$(k)"))
     catch err
         @warn "could not save the warm-start state" err
     end
-    println("chain $k: $(round(t / 60; digits = 1)) min, target acceptance $δ, mean leapfrog steps per draw ",
-            round(mean(chain[:n_steps]); digits = 1), ", step size ", round(mean(chain[:step_size]); sigdigits = 3),
-            ", divergences ", count(chain[:numerical_error] .> 0))
+    println(
+        "chain $k: $(round(t / 60; digits = 1)) min, target acceptance $δ, mean leapfrog steps per draw ",
+        round(mean(chain[:n_steps]); digits = 1), ", step size ", round(mean(chain[:step_size]); sigdigits = 3),
+        ", divergences ", count(chain[:numerical_error] .> 0)
+    )
     exit()
 end
 
@@ -361,8 +403,10 @@ chain = reduce(hcat, [load_blocks("output/$(tag)_chain$(k)") for k in ks])
 ni, nc = size(chain[:σ])
 mc = lap_mach_counts(d)
 function collect3(f)
-    A = Array{Float64,3}(undef, ni, nc, length(f(1, 1)))
-    for c in 1:nc, i in 1:ni; A[i, c, :] = f(i, c); end
+    A = Array{Float64, 3}(undef, ni, nc, length(f(1, 1)))
+    for c in 1:nc, i in 1:ni
+        A[i, c, :] = f(i, c)
+    end
     return A
 end
 drv = collect3((i, c) -> sum_to_zero(chain[:a_comp][i, c]))
@@ -387,8 +431,10 @@ function car_total(i, c)            # residual + chassis + engine (+ works), cen
     end
     b = sum_to_zero_by(chain[:b_mach][i, c], d.mach_season, mc)
     walk || return b
-    θw = (; τ_ch = chain[:τ_ch][i, c], σ0_ch = chain[:σ0_ch][i, c], z_ch = chain[:z_ch][i, c], τ_en = chain[:τ_en][i, c],
-          σ0_en = chain[:σ0_en][i, c], z_en = chain[:z_en][i, c], δ_own = chain[:δ_own][i, c], δ_reg = chain[:δ_reg][i, c])
+    θw = (;
+        τ_ch = chain[:τ_ch][i, c], σ0_ch = chain[:σ0_ch][i, c], z_ch = chain[:z_ch][i, c], τ_en = chain[:τ_en][i, c],
+        σ0_en = chain[:σ0_en][i, c], z_en = chain[:z_en][i, c], δ_own = chain[:δ_own][i, c], δ_reg = chain[:δ_reg][i, c],
+    )
     xc, xe = car_walk_states(θw, cwl)
     w = Diomedes.walk_offsets(xc, cwl.row_ch, xe, cwl.row_en)
     works && (w = w .+ chain[:β_works][i, c] .* cwl.row_works)
@@ -398,28 +444,34 @@ car = collect3(car_total)
 dincv = dinc ? collect3((i, c) -> career_slopes(chain[:τ_dinc][i, c], chain[:u_dinc][i, c])) : nothing   # τ·(u - mean u)
 dinc1v = dinc1 ? collect3((i, c) -> career_slopes(chain[:τ_dinc1][i, c], chain[:u_dinc1][i, c])) : nothing
 scal_names = rwalk ? (:σ_comp, :σ, :μ_γ, :μ_δ, :τ_δ, :a_π, :a_λ) : (:σ_comp, :σ_mach, :σ, :μ_γ, :μ_δ, :τ_δ, :a_π, :a_λ)
-scal = collect3((i, c) -> vcat([chain[s][i, c] for s in scal_names], tyres ? chain[:β][i, c] : Float64[],
-                                slopes ? [chain[:τ_slope][i, c]] : Float64[], dev ? [chain[:τ_dev][i, c]] : Float64[],
-                                lead ? chain[:η][i, c] : Float64[],
-                                tyre_mgmt ? [chain[:τ_td][i, c], chain[:τ_tm][i, c]] : Float64[],
-                                starts ? vcat(sdrv ? [chain[:τ_sd][i, c]] : Float64[], [chain[:τ_sc][i, c]], chain[:g1][i, c],
-                                              [chain[:σ1][i, c], chain[:a_π1][i, c], chain[:a_λ1][i, c]]) : Float64[],
-                                age ? [chain[:τ_age][i, c]] : Float64[], circuits ? chain[:τ_cx][i, c] : Float64[],
-                                track ? vcat(chain[:β_track_π][i, c], chain[:β_track_λ][i, c]) : Float64[],
-                                dinc ? [chain[:τ_dinc][i, c]] : Float64[], dinc1 ? [chain[:τ_dinc1][i, c]] : Float64[],
-                                walk ? [chain[s][i, c] for s in (:τ_ch, :σ0_ch, :τ_en, :σ0_en, :δ_own, :δ_reg)] : Float64[],
-                                rwalk ? [chain[s][i, c] for s in (:τ_cr, :τ_co, :σ0_ch, :δ_own, :δ_reg)] : Float64[],
-                                works ? [chain[:β_works][i, c]] : Float64[],
-                                big ? [chain[:a_ρ][i, c], chain[:δ_λ2][i, c]] : Float64[],
-                                traffic ? chain[:η_tr][i, c] : Float64[],
-                                fpace ? vcat([chain[:β_fp][i, c], chain[:τ_fp][i, c]], chain[:κ_fp][i, c]) : Float64[],
-                                short ? chain[:τ_sh][i, c] : Float64[],
-                                condf ? Diomedes.cond_sd(short) .* chain[:z_cond][i, c] : Float64[],
-                                wetwalk ? [chain[s][i, c] for s in (:σ0_wet, :τ_wws, :τ_wetd)] :
-                                wetdrv ? [chain[:τ_wetd][i, c]] :
-                                wetshr ? vcat([chain[:τ_wetc][i, c], chain[:τ_wetd][i, c]], wetrace ? [chain[:τ_wr][i, c]] : Float64[]) :
-                                wetdev ? chain[:τ_wet][i, c] : Float64[],
-                                racedeg ? [chain[:τ_rd][i, c]] : Float64[]))
+scal = collect3(
+    (i, c) -> vcat(
+        [chain[s][i, c] for s in scal_names], tyres ? chain[:β][i, c] : Float64[],
+        slopes ? [chain[:τ_slope][i, c]] : Float64[], dev ? [chain[:τ_dev][i, c]] : Float64[],
+        lead ? chain[:η][i, c] : Float64[],
+        tyre_mgmt ? [chain[:τ_td][i, c], chain[:τ_tm][i, c]] : Float64[],
+        starts ? vcat(
+                sdrv ? [chain[:τ_sd][i, c]] : Float64[], [chain[:τ_sc][i, c]], chain[:g1][i, c],
+                [chain[:σ1][i, c], chain[:a_π1][i, c], chain[:a_λ1][i, c]]
+            ) : Float64[],
+        age ? [chain[:τ_age][i, c]] : Float64[], circuits ? chain[:τ_cx][i, c] : Float64[],
+        track ? vcat(chain[:β_track_π][i, c], chain[:β_track_λ][i, c]) : Float64[],
+        dinc ? [chain[:τ_dinc][i, c]] : Float64[], dinc1 ? [chain[:τ_dinc1][i, c]] : Float64[],
+        walk ? [chain[s][i, c] for s in (:τ_ch, :σ0_ch, :τ_en, :σ0_en, :δ_own, :δ_reg)] : Float64[],
+        rwalk ? [chain[s][i, c] for s in (:τ_cr, :τ_co, :σ0_ch, :δ_own, :δ_reg)] : Float64[],
+        works ? [chain[:β_works][i, c]] : Float64[],
+        big ? [chain[:a_ρ][i, c], chain[:δ_λ2][i, c]] : Float64[],
+        traffic ? chain[:η_tr][i, c] : Float64[],
+        fpace ? vcat([chain[:β_fp][i, c], chain[:τ_fp][i, c]], chain[:κ_fp][i, c]) : Float64[],
+        short ? chain[:τ_sh][i, c] : Float64[],
+        condf ? Diomedes.cond_sd(short) .* chain[:z_cond][i, c] : Float64[],
+        wetwalk ? [chain[s][i, c] for s in (:σ0_wet, :τ_wws, :τ_wetd)] :
+            wetdrv ? [chain[:τ_wetd][i, c]] :
+            wetshr ? vcat([chain[:τ_wetc][i, c], chain[:τ_wetd][i, c]], wetrace ? [chain[:τ_wr][i, c]] : Float64[]) :
+            wetdev ? chain[:τ_wet][i, c] : Float64[],
+        racedeg ? [chain[:τ_rd][i, c]] : Float64[]
+    )
+)
 # #113: per driver at the base rates (no track terms, a car with zero offset): shortfall
 # frequency q, size λ, mean q·λ and sd λ·√(q(2 - q)), and the peak pace, the mean-pace
 # effect less the shortfall mean against the drivers' average (both in %, lower faster)
@@ -438,15 +490,27 @@ shd = short ? collect3(short_drv) : nothing
 shc = short ? collect3((i, c) -> shv(i, c)[(bsh .== 2) .| (bsh .== 4)]) : nothing
 # wet-tyre deviations (#116): car-seasons (centred within season), then drivers
 wcw = wetwalk ? CarWalks(d) : nothing
-wetv = wetwalk ? collect3((i, c) -> vcat(Diomedes.wet_car_walk(chain[:σ0_wet][i, c], chain[:τ_wws][i, c], chain[:z_wet][i, c], wcw),
-                                         chain[:τ_wetd][i, c] .* (chain[:u_wetd][i, c] .- mean(chain[:u_wetd][i, c])))) :
-       wetdrv ? collect3((i, c) -> vcat(zeros(length(d.machines)), chain[:τ_wetd][i, c] .* (chain[:u_wetd][i, c] .- mean(chain[:u_wetd][i, c])))) :
-       wetshr ? collect3((i, c) -> vcat(Diomedes.wet_scatter(chain[:τ_wetc][i, c] .*
-                                                             Diomedes.center_by(chain[:u_wetc][i, c], Diomedes.wet_car_groups(d, cnd)...),
-                                                             cnd.wetcars, length(d.machines)),
-                                        chain[:τ_wetd][i, c] .* (chain[:u_wetd][i, c] .- mean(chain[:u_wetd][i, c])))) :
-       wetdev ? collect3((i, c) -> chain[:τ_wet][i, c][Diomedes.wet_blocks(d)] .*
-                                   Diomedes.center_by(chain[:u_wet][i, c], Diomedes.wet_groups(d), Diomedes.wet_counts(d))) : nothing
+wetv = wetwalk ? collect3(
+        (i, c) -> vcat(
+            Diomedes.wet_car_walk(chain[:σ0_wet][i, c], chain[:τ_wws][i, c], chain[:z_wet][i, c], wcw),
+            chain[:τ_wetd][i, c] .* (chain[:u_wetd][i, c] .- mean(chain[:u_wetd][i, c]))
+        )
+    ) :
+    wetdrv ? collect3((i, c) -> vcat(zeros(length(d.machines)), chain[:τ_wetd][i, c] .* (chain[:u_wetd][i, c] .- mean(chain[:u_wetd][i, c])))) :
+    wetshr ? collect3(
+        (i, c) -> vcat(
+            Diomedes.wet_scatter(
+                chain[:τ_wetc][i, c] .*
+                Diomedes.center_by(chain[:u_wetc][i, c], Diomedes.wet_car_groups(d, cnd)...),
+                cnd.wetcars, length(d.machines)
+            ),
+            chain[:τ_wetd][i, c] .* (chain[:u_wetd][i, c] .- mean(chain[:u_wetd][i, c]))
+        )
+    ) :
+    wetdev ? collect3(
+        (i, c) -> chain[:τ_wet][i, c][Diomedes.wet_blocks(d)] .*
+        Diomedes.center_by(chain[:u_wet][i, c], Diomedes.wet_groups(d), Diomedes.wet_counts(d))
+    ) : nothing
 fpv = fpace ? collect3((i, c) -> chain[:τ_fp][i, c] .* sum_to_zero_by(chain[:u_fp][i, c], d.mach_season, mc)) : nothing
 sdv = starts && sdrv ? collect3((i, c) -> career_slopes(chain[:τ_sd][i, c], chain[:u_sd][i, c])) : nothing
 scv = starts ? collect3((i, c) -> chain[:τ_sc][i, c] .* sum_to_zero_by(chain[:u_sc][i, c], d.mach_season, mc)) : nothing
@@ -458,50 +522,76 @@ dvt = dev ? collect3((i, c) -> chain[:τ_dev][i, c] .* sum_to_zero_by(chain[:u_d
 agebasis = age ? AgeCurveBasis(d.age_years, d.age_rows; order = age_order) : nothing
 agev = age ? collect3((i, c) -> age_curve(chain[:τ_age][i, c], chain[:e_age][i, c], agebasis)) : nothing
 nmach, nk = length(d.machines), size(d.race_x, 2)
-cxv = circuits ? collect3((i, c) -> reduce(vcat, [chain[:τ_cx][i, c][k] .*
-                                                  sum_to_zero_by(chain[:u_cx][i, c][((k - 1) * nmach + 1):(k * nmach)],
-                                                                 d.mach_season, mc) for k in 1:nk])) : nothing
+cxv = circuits ? collect3(
+        (i, c) -> reduce(
+            vcat, [
+                chain[:τ_cx][i, c][k] .*
+                sum_to_zero_by(
+                    chain[:u_cx][i, c][((k - 1) * nmach + 1):(k * nmach)],
+                    d.mach_season, mc
+                ) for k in 1:nk
+            ]
+        )
+    ) : nothing
 println("\nconvergence (max R-hat, min bulk ESS):")
-for (name, A) in (("drivers", drv), ("cars", car), ("scalars", scal), (slopes ? (("slopes", slo),) : ())..., (dev ? (("dev", dvt),) : ())...,
-                  (tyre_mgmt ? (("tyre (drv)", tdv), ("tyre (car)", tmv)) : ())...,
-                  (starts && sdrv ? (("start (drv)", sdv),) : ())..., (starts ? (("start (car)", scv),) : ())...,
-                  (age ? (("age curve", agev),) : ())..., (circuits ? (("circuits", cxv),) : ())...,
-                  (dinc ? (("incidents", dincv),) : ())..., (dinc1 ? (("incid. lap1", dinc1v),) : ())...,
-                  (rwalk ? (("race walk", collect3(race_states)),) : ())...,
-                  (short ? (("short q", shd[:, :, 1:nd]), ("short λ", shd[:, :, (nd + 1):2nd]),
-                            ("peak", shd[:, :, (4nd + 1):5nd]), ("short car", shc)) : ())...,
-                  (fpace ? (("fpace car", fpv),) : ())...,
-                  (wetdev && !wetdrv ? (("wet car", wetv[:, :, wetshr ? cnd.wetcars : (1:nmach)]),) : ())...,
-                  (wetdev ? (("wet drv", wetv[:, :, (nmach + 1):end]),) : ())...)
-    println(rpad(name, 10), round(maximum(MCMCDiagnosticTools.rhat(A)); digits = 3), "  ",
-            round(Int, minimum(MCMCDiagnosticTools.ess(A))))
+for (name, A) in (
+        ("drivers", drv), ("cars", car), ("scalars", scal), (slopes ? (("slopes", slo),) : ())..., (dev ? (("dev", dvt),) : ())...,
+        (tyre_mgmt ? (("tyre (drv)", tdv), ("tyre (car)", tmv)) : ())...,
+        (starts && sdrv ? (("start (drv)", sdv),) : ())..., (starts ? (("start (car)", scv),) : ())...,
+        (age ? (("age curve", agev),) : ())..., (circuits ? (("circuits", cxv),) : ())...,
+        (dinc ? (("incidents", dincv),) : ())..., (dinc1 ? (("incid. lap1", dinc1v),) : ())...,
+        (rwalk ? (("race walk", collect3(race_states)),) : ())...,
+        (
+            short ? (
+                    ("short q", shd[:, :, 1:nd]), ("short λ", shd[:, :, (nd + 1):2nd]),
+                    ("peak", shd[:, :, (4nd + 1):5nd]), ("short car", shc),
+                ) : ()
+        )...,
+        (fpace ? (("fpace car", fpv),) : ())...,
+        (wetdev && !wetdrv ? (("wet car", wetv[:, :, wetshr ? cnd.wetcars : (1:nmach)]),) : ())...,
+        (wetdev ? (("wet drv", wetv[:, :, (nmach + 1):end]),) : ())...,
+    )
+    println(
+        rpad(name, 10), round(maximum(MCMCDiagnosticTools.rhat(A)); digits = 3), "  ",
+        round(Int, minimum(MCMCDiagnosticTools.ess(A)))
+    )
 end
 println("divergences: ", count(chain[:numerical_error] .> 0))
 flat(A) = reshape(A, ni * nc, :)
 println("\nscalars (mean ± sd):")
-for (j, nm) in enumerate((string.(scal_names)..., (tyres ? Tuple(n for e in d.eras for n in ("β_stint[$e]", "β_stint²/10[$e]")) : ())..., (slopes ? ("τ_slope",) : ())...,
-                          (dev ? ("τ_dev",) : ())..., (lead ? ("η_lead",) : ())..., (tyre_mgmt ? ("τ_td", "τ_tm") : ())...,
-                          (starts ? ((sdrv ? ("τ_sd",) : ())..., "τ_sc", "g_grid", "g_grid²", "σ1", "a_π1", "a_λ1") : ())...,
-                          (age ? ("τ_age",) : ())..., (circuits ? Tuple("τ_cx[$n]" for n in d.race_x_names) : ())...,
-                          (track ? Tuple("β_track_$(p)[$n]" for p in ("π", "λ") for n in d.race_track_names) : ())...,
-                          (dinc ? ("τ_dinc",) : ())..., (dinc1 ? ("τ_dinc1",) : ())..., (walk ? ("τ_ch", "σ0_ch", "τ_en", "σ0_en", "δ_own", "δ_reg") : ())...,
-                          (rwalk ? ("τ_cr", "τ_co", "σ0_ch", "δ_own", "δ_reg") : ())...,
-                          (works ? ("β_works",) : ())..., (big ? ("a_ρ", "δ_λ2") : ())...,
-                          (traffic ? Tuple("η[$n]" for n in ctx.tnames) : ())...,
-                          (fpace ? ("β_fp", "τ_fp", "κ_fp[π]", "κ_fp[λ]") : ())..., (short ? ("τ_sh[π drv]", "τ_sh[π car]", "τ_sh[λ drv]", "τ_sh[λ car]") : ())...,
-                          (condf ? Tuple("cond[$n]" for n in Diomedes.cond_names(short)) : ())...,
-                          (wetwalk ? ("σ0_wet", "τ_wws", "τ_wetd") : wetdrv ? ("τ_wetd",) : wetshr ? (wetrace ? ("τ_wetc", "τ_wetd", "τ_wr") : ("τ_wetc", "τ_wetd")) :
-                           wetdev ? ("τ_wet[car]", "τ_wet[drv]") : ())...,
-                          (racedeg ? ("τ_rd",) : ())...))
+for (j, nm) in enumerate(
+        (
+            string.(scal_names)..., (tyres ? Tuple(n for e in d.eras for n in ("β_stint[$e]", "β_stint²/10[$e]")) : ())..., (slopes ? ("τ_slope",) : ())...,
+            (dev ? ("τ_dev",) : ())..., (lead ? ("η_lead",) : ())..., (tyre_mgmt ? ("τ_td", "τ_tm") : ())...,
+            (starts ? ((sdrv ? ("τ_sd",) : ())..., "τ_sc", "g_grid", "g_grid²", "σ1", "a_π1", "a_λ1") : ())...,
+            (age ? ("τ_age",) : ())..., (circuits ? Tuple("τ_cx[$n]" for n in d.race_x_names) : ())...,
+            (track ? Tuple("β_track_$(p)[$n]" for p in ("π", "λ") for n in d.race_track_names) : ())...,
+            (dinc ? ("τ_dinc",) : ())..., (dinc1 ? ("τ_dinc1",) : ())..., (walk ? ("τ_ch", "σ0_ch", "τ_en", "σ0_en", "δ_own", "δ_reg") : ())...,
+            (rwalk ? ("τ_cr", "τ_co", "σ0_ch", "δ_own", "δ_reg") : ())...,
+            (works ? ("β_works",) : ())..., (big ? ("a_ρ", "δ_λ2") : ())...,
+            (traffic ? Tuple("η[$n]" for n in ctx.tnames) : ())...,
+            (fpace ? ("β_fp", "τ_fp", "κ_fp[π]", "κ_fp[λ]") : ())..., (short ? ("τ_sh[π drv]", "τ_sh[π car]", "τ_sh[λ drv]", "τ_sh[λ car]") : ())...,
+            (condf ? Tuple("cond[$n]" for n in Diomedes.cond_names(short)) : ())...,
+            (
+                wetwalk ? ("σ0_wet", "τ_wws", "τ_wetd") : wetdrv ? ("τ_wetd",) : wetshr ? (wetrace ? ("τ_wetc", "τ_wetd", "τ_wr") : ("τ_wetc", "τ_wetd")) :
+                    wetdev ? ("τ_wet[car]", "τ_wet[drv]") : ()
+            )...,
+            (racedeg ? ("τ_rd",) : ())...,
+        )
+    )
     v = flat(scal)[:, j]
     println(rpad(nm, 12), round(mean(v); digits = 4), " ± ", round(std(v); digits = 4))
 end
 names_of = Dict(r.competitor_id => r.competitor_name for r in eachrow(res))
 D, C = flat(drv), flat(car)
-dt = DataFrame(driver = d.competitors, name = [names_of[c] for c in d.competitors], mean = vec(mean(D; dims = 1)),
-               sd = vec(std(D; dims = 1)), laps = [count(==(k), d.comp) for k in eachindex(d.competitors)])
-ct = DataFrame(machine = d.machines, mean = vec(mean(C; dims = 1)), sd = vec(std(C; dims = 1)),
-               laps = [count(==(k), d.mach) for k in eachindex(d.machines)])
+dt = DataFrame(
+    driver = d.competitors, name = [names_of[c] for c in d.competitors], mean = vec(mean(D; dims = 1)),
+    sd = vec(std(D; dims = 1)), laps = [count(==(k), d.comp) for k in eachindex(d.competitors)]
+)
+ct = DataFrame(
+    machine = d.machines, mean = vec(mean(C; dims = 1)), sd = vec(std(C; dims = 1)),
+    laps = [count(==(k), d.mach) for k in eachindex(d.machines)]
+)
 sort!(dt, :mean); sort!(ct, :mean)
 CSV.write("output/$(tag)_drivers.csv", dt)
 CSV.write("output/$(tag)_cars.csv", ct)
@@ -509,11 +599,13 @@ if short                             # maximum pace and consistency per driver (
     S = flat(shd)
     col(k) = vec(mean(S[:, ((k - 1) * nd + 1):(k * nd)]; dims = 1))
     csd(k) = vec(std(S[:, ((k - 1) * nd + 1):(k * nd)]; dims = 1))
-    pt = DataFrame(driver = d.competitors, name = [names_of[c] for c in d.competitors],
-                   laps = [count(==(k), d.comp) for k in eachindex(d.competitors)],
-                   peak = col(5), peak_sd = csd(5), mean_pace = vec(mean(D; dims = 1)),
-                   short_mean = col(3), short_mean_sd = csd(3), short_sd = col(4), short_sd_sd = csd(4),
-                   short_freq = col(1), short_size = col(2))
+    pt = DataFrame(
+        driver = d.competitors, name = [names_of[c] for c in d.competitors],
+        laps = [count(==(k), d.comp) for k in eachindex(d.competitors)],
+        peak = col(5), peak_sd = csd(5), mean_pace = vec(mean(D; dims = 1)),
+        short_mean = col(3), short_mean_sd = csd(3), short_sd = col(4), short_sd_sd = csd(4),
+        short_freq = col(1), short_size = col(2)
+    )
     sort!(pt, :peak)
     CSV.write("output/$(tag)_peak.csv", pt)
 end
@@ -521,18 +613,24 @@ if wetdev                            # car-season and driver deviations on wet-t
     W = flat(wetv)
     wl(m) = count(j -> d.mach[j] == m && cnd.wet[j] > 0, eachindex(d.y))
     wd(k) = count(j -> d.comp[j] == k && cnd.wet[j] > 0, eachindex(d.y))
-    wct = DataFrame(machine = d.machines, wet_laps = wl.(eachindex(d.machines)),
-                    mean = vec(mean(W[:, 1:nmach]; dims = 1)), sd = vec(std(W[:, 1:nmach]; dims = 1)))
+    wct = DataFrame(
+        machine = d.machines, wet_laps = wl.(eachindex(d.machines)),
+        mean = vec(mean(W[:, 1:nmach]; dims = 1)), sd = vec(std(W[:, 1:nmach]; dims = 1))
+    )
     wetshr && (wct.fitted = in.(eachindex(d.machines), Ref(Set(cnd.wetcars))))   # the others are 0 by design
-    wdt = DataFrame(driver = d.competitors, name = [names_of[c] for c in d.competitors], wet_laps = wd.(eachindex(d.competitors)),
-                    mean = vec(mean(W[:, (nmach + 1):end]; dims = 1)), sd = vec(std(W[:, (nmach + 1):end]; dims = 1)))
+    wdt = DataFrame(
+        driver = d.competitors, name = [names_of[c] for c in d.competitors], wet_laps = wd.(eachindex(d.competitors)),
+        mean = vec(mean(W[:, (nmach + 1):end]; dims = 1)), sd = vec(std(W[:, (nmach + 1):end]; dims = 1))
+    )
     sort!(wct, :mean); sort!(wdt, :mean)
     wetdrv || CSV.write("output/$(tag)_wet_cars.csv", wct)        # no car part with wetdrv
     CSV.write("output/$(tag)_wet_drivers.csv", wdt)
     if wetrace                       # each wet race's wet-lap offset (% on wet-tyre laps, centred over these races)
         R = flat(collect3((i, c) -> chain[:τ_wr][i, c] .* (chain[:u_wr][i, c] .- mean(chain[:u_wr][i, c]))))
-        wrt = DataFrame(race = d.races[cnd.wetraces], wet_laps = [count(j -> d.race[j] == r && cnd.wet[j] > 0, eachindex(d.y)) for r in cnd.wetraces],
-                        mean = vec(mean(R; dims = 1)), sd = vec(std(R; dims = 1)))
+        wrt = DataFrame(
+            race = d.races[cnd.wetraces], wet_laps = [count(j -> d.race[j] == r && cnd.wet[j] > 0, eachindex(d.y)) for r in cnd.wetraces],
+            mean = vec(mean(R; dims = 1)), sd = vec(std(R; dims = 1))
+        )
         CSV.write("output/$(tag)_wet_races.csv", wrt)
     end
     println("\nwet-tyre deviations, drivers (% vs their dry pace; ≥ 100 wet laps):")
@@ -541,8 +639,10 @@ if wetdev                            # car-season and driver deviations on wet-t
 end
 if racedeg                           # each race's stint slope around the shared curve (#124), % per 10 laps
     RD = flat(collect3((i, c) -> chain[:τ_rd][i, c] .* (chain[:u_rd][i, c] .- mean(chain[:u_rd][i, c]))))
-    rdt = DataFrame(race = d.races, laps = [count(==(r), d.race) for r in eachindex(d.races)],
-                    mean = vec(mean(RD; dims = 1)), sd = vec(std(RD; dims = 1)))
+    rdt = DataFrame(
+        race = d.races, laps = [count(==(r), d.race) for r in eachindex(d.races)],
+        mean = vec(mean(RD; dims = 1)), sd = vec(std(RD; dims = 1))
+    )
     CSV.write("output/$(tag)_race_degradation.csv", rdt)
     println("\nper-race stint slopes around the shared curve (% per 10 laps), extremes:")
     show(stdout, MIME"text/plain"(), first(sort(rdt, :mean), 5)); println()
@@ -550,15 +650,19 @@ if racedeg                           # each race's stint slope around the shared
 end
 if rwalk                             # race-level chassis walk states (#108)
     XR = flat(collect3(race_states))
-    rwt = DataFrame(state = rwk.names, mean = vec(mean(XR; dims = 1)), sd = vec(std(XR; dims = 1)),
-                    laps = [count(==(k), rwk.lap) for k in eachindex(rwk.names)])
+    rwt = DataFrame(
+        state = rwk.names, mean = vec(mean(XR; dims = 1)), sd = vec(std(XR; dims = 1)),
+        laps = [count(==(k), rwk.lap) for k in eachindex(rwk.names)]
+    )
     CSV.write("output/$(tag)_racewalk.csv", rwt)
 end
 if dinc                              # incident proneness: offsets on the big-loss share (with big) or on logit π (#108)
     I = flat(dincv)
-    it = DataFrame(driver = d.competitors, name = [names_of[c] for c in d.competitors],
-                   laps = [count(==(k), d.comp) for k in eachindex(d.competitors)],
-                   mean = vec(mean(I; dims = 1)), sd = vec(std(I; dims = 1)))
+    it = DataFrame(
+        driver = d.competitors, name = [names_of[c] for c in d.competitors],
+        laps = [count(==(k), d.comp) for k in eachindex(d.competitors)],
+        mean = vec(mean(I; dims = 1)), sd = vec(std(I; dims = 1))
+    )
     if dinc1                         # lap-1 incident proneness, its own offsets
         I1 = flat(dinc1v)
         it.starts = [count(==(k), d.s_comp) for k in eachindex(d.competitors)]
@@ -575,11 +679,13 @@ show(stdout, MIME"text/plain"(), first(dt[dt.laps .>= 1000, :], 10)); println()
 if slopes
     S = flat(slo)
     span(k) = (a = d.rows.season[d.comp .== k]; (minimum(a), maximum(a)))
-    st = DataFrame(driver = d.competitors, name = [names_of[c] for c in d.competitors],
-                   laps = [count(==(k), d.comp) for k in eachindex(d.competitors)],
-                   first_season = [span(k)[1] for k in eachindex(d.competitors)],
-                   last_season = [span(k)[2] for k in eachindex(d.competitors)],
-                   mean = vec(mean(S; dims = 1)), sd = vec(std(S; dims = 1)))
+    st = DataFrame(
+        driver = d.competitors, name = [names_of[c] for c in d.competitors],
+        laps = [count(==(k), d.comp) for k in eachindex(d.competitors)],
+        first_season = [span(k)[1] for k in eachindex(d.competitors)],
+        last_season = [span(k)[2] for k in eachindex(d.competitors)],
+        mean = vec(mean(S; dims = 1)), sd = vec(std(S; dims = 1))
+    )
     sort!(st, :mean)
     CSV.write("output/$(tag)_slopes.csv", st)
     println("\ncareer slopes (% per decade of age, relative to the average driver; ≥ 1000 laps):")
@@ -588,8 +694,10 @@ if slopes
 end
 if dev
     V = flat(dvt)
-    dtab = DataFrame(machine = d.machines, laps = [count(==(k), d.mach) for k in eachindex(d.machines)],
-                     mean = vec(mean(V; dims = 1)), sd = vec(std(V; dims = 1)))
+    dtab = DataFrame(
+        machine = d.machines, laps = [count(==(k), d.mach) for k in eachindex(d.machines)],
+        mean = vec(mean(V; dims = 1)), sd = vec(std(V; dims = 1))
+    )
     sort!(dtab, :mean)
     CSV.write("output/$(tag)_dev.csv", dtab)
     println("\nin-season development (% from first round to last, relative to the field; ≥ 500 laps):")
@@ -600,11 +708,15 @@ if tyre_mgmt
     # deviations from the shared tyre slope, % per 10 laps of stint age (negative =
     # degrades less than the average driver / car of its season)
     TD, TM = flat(tdv), flat(tmv)
-    tdt = DataFrame(driver = d.competitors, name = [names_of[c] for c in d.competitors],
-                    laps = [count(==(k), d.comp) for k in eachindex(d.competitors)],
-                    mean = vec(mean(TD; dims = 1)), sd = vec(std(TD; dims = 1)))
-    tmt = DataFrame(machine = d.machines, laps = [count(==(k), d.mach) for k in eachindex(d.machines)],
-                    mean = vec(mean(TM; dims = 1)), sd = vec(std(TM; dims = 1)))
+    tdt = DataFrame(
+        driver = d.competitors, name = [names_of[c] for c in d.competitors],
+        laps = [count(==(k), d.comp) for k in eachindex(d.competitors)],
+        mean = vec(mean(TD; dims = 1)), sd = vec(std(TD; dims = 1))
+    )
+    tmt = DataFrame(
+        machine = d.machines, laps = [count(==(k), d.mach) for k in eachindex(d.machines)],
+        mean = vec(mean(TM; dims = 1)), sd = vec(std(TM; dims = 1))
+    )
     sort!(tdt, :mean); sort!(tmt, :mean)
     CSV.write("output/$(tag)_tyremgmt_drivers.csv", tdt)
     CSV.write("output/$(tag)_tyremgmt_cars.csv", tmt)
@@ -620,11 +732,15 @@ if starts
     # lap-1 time (negative = gains on lap 1)
     SC = flat(scv)
     SD = sdrv ? flat(sdv) : zeros(1, length(d.competitors))     # no driver start effects (#108)
-    sdt = DataFrame(driver = d.competitors, name = [names_of[c] for c in d.competitors],
-                    starts = [count(==(k), d.s_comp) for k in eachindex(d.competitors)],
-                    mean = vec(mean(SD; dims = 1)), sd = vec(std(SD; dims = 1)))
-    sct = DataFrame(machine = d.machines, starts = [count(==(k), d.s_mach) for k in eachindex(d.machines)],
-                    mean = vec(mean(SC; dims = 1)), sd = vec(std(SC; dims = 1)))
+    sdt = DataFrame(
+        driver = d.competitors, name = [names_of[c] for c in d.competitors],
+        starts = [count(==(k), d.s_comp) for k in eachindex(d.competitors)],
+        mean = vec(mean(SD; dims = 1)), sd = vec(std(SD; dims = 1))
+    )
+    sct = DataFrame(
+        machine = d.machines, starts = [count(==(k), d.s_mach) for k in eachindex(d.machines)],
+        mean = vec(mean(SC; dims = 1)), sd = vec(std(SC; dims = 1))
+    )
     sort!(sdt, :mean); sort!(sct, :mean)
     CSV.write("output/$(tag)_starts_drivers.csv", sdt)
     CSV.write("output/$(tag)_starts_cars.csv", sct)
@@ -635,8 +751,10 @@ end
 if age
     # the population curve's shape (no constant or linear part, see AgeCurveBasis), % per age
     AG = flat(agev)
-    at = DataFrame(age = d.age_years, laps = Int.(d.age_rows), mean = vec(mean(AG; dims = 1)), sd = vec(std(AG; dims = 1)),
-                   q05 = [quantile(c, 0.05) for c in eachcol(AG)], q95 = [quantile(c, 0.95) for c in eachcol(AG)])
+    at = DataFrame(
+        age = d.age_years, laps = Int.(d.age_rows), mean = vec(mean(AG; dims = 1)), sd = vec(std(AG; dims = 1)),
+        q05 = [quantile(c, 0.05) for c in eachcol(AG)], q95 = [quantile(c, 0.95) for c in eachcol(AG)]
+    )
     CSV.write("output/$(tag)_age_curve.csv", at)
     println("\npopulation age curve (% per age, shape only):")
     show(stdout, MIME"text/plain"(), at); println()

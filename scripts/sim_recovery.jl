@@ -58,12 +58,14 @@ function simulate(rng; walks = false)
     seat[[1, 3]] = seat[[3, 1]]                          # star (driver 1) starts in team 2
     nextrook = 2T + 1
     rows = DataFrame()
-    truth_seat = Dict{Tuple{Int,Int},Int}()
+    truth_seat = Dict{Tuple{Int, Int}, Int}()
     for s in 1:S
         if s > 1
             # 3 oldest (excluding star and improving rookie) retire, rookies take their seats
             cand = sort([j for j in eachindex(seat) if seat[j] ∉ (star, rook)]; by = j -> birth[seat[j]])
-            for j in cand[1:3]; seat[j] = nextrook; nextrook += 1; end
+            for j in cand[1:3]
+                seat[j] = nextrook; nextrook += 1
+            end
             # 4 swaps between random seats (never moving the star except into team 1 in season 4)
             for _ in 1:4
                 i, j = rand(rng, 3:2T, 2)
@@ -81,15 +83,19 @@ function simulate(rng; walks = false)
                 age = floor(Int, Dates.value(date - Date(birth[d], 6, 1)) / 365.2425); truth_seat[(s, d)] = t
                 loss = rand(rng) < 0.2 ? -3.0 * log(rand(rng)) : 0.0
                 gap = γ + a[d] + slope[d] * (age - 30) / 10 + car[t, s] + 0.3 * randn(rng) + loss
-                push!(rows, (; series = "sim", season = 2009 + s, round = r, event_id = "$(2009 + s)-$(lpad(r, 2, '0'))",
-                             event_name = "", event_date = date, age_true = age, stage_id = "race", competitor_id = "d$d", competitor_name = "d$d",
-                             competitor_birth = Date(birth[d], 6, 1), codriver_id = missing, machine_id = "t$t",
-                             class = missing, gap, position = missing, status = "Finished", classified = true))
+                push!(
+                    rows, (;
+                        series = "sim", season = 2009 + s, round = r, event_id = "$(2009 + s)-$(lpad(r, 2, '0'))",
+                        event_name = "", event_date = date, age_true = age, stage_id = "race", competitor_id = "d$d", competitor_name = "d$d",
+                        competitor_birth = Date(birth[d], 6, 1), codriver_id = missing, machine_id = "t$t",
+                        class = missing, gap, position = missing, status = "Finished", classified = true,
+                    )
+                )
             end
         end
     end
     L, lap = 60, 90_000.0
-    rows.time_ms = Vector{Union{Missing,Float64}}(undef, nrow(rows)); rows.laps = fill(L, nrow(rows))
+    rows.time_ms = Vector{Union{Missing, Float64}}(undef, nrow(rows)); rows.laps = fill(L, nrow(rows))
     for grp in groupby(rows, :event_id)
         T_ = L * lap .* exp.(grp.gap ./ 100); grp.time_ms .= T_
     end
@@ -99,34 +105,46 @@ end
 
 # synthetic car tables in car_table()'s layout: team t is chassis works "w<t>" with engine "e<k>"
 function sim_cars(rows, truth)
-    entries = DataFrame(season = rows.season, round = rows.round, driver_id = rows.competitor_id,
-                        machine_id = rows.machine_id, laps = rows.laps, f1db_driver = rows.competitor_id,
-                        f1db_constructor = rows.machine_id,
-                        f1db_engine = ["e$(truth.eng[parse(Int, m[2:end])])" for m in rows.machine_id])
+    entries = DataFrame(
+        season = rows.season, round = rows.round, driver_id = rows.competitor_id,
+        machine_id = rows.machine_id, laps = rows.laps, f1db_driver = rows.competitor_id,
+        f1db_constructor = rows.machine_id,
+        f1db_engine = ["e$(truth.eng[parse(Int, m[2:end])])" for m in rows.machine_id]
+    )
     T = length(truth.eng)
-    works = DataFrame(f1db_constructor = ["t$t" for t in 1:T], first_year = 2000, last_year = 2030,
-                      works_id = ["w$t" for t in 1:T], uncertain = false, notes = "", sources = "")
-    engines = DataFrame(f1db_engine = ["e$k" for k in 1:3], first_year = 2000, last_year = 2030,
-                        builder_id = ["e$k" for k in 1:3], uncertain = false, notes = "", sources = "")
+    works = DataFrame(
+        f1db_constructor = ["t$t" for t in 1:T], first_year = 2000, last_year = 2030,
+        works_id = ["w$t" for t in 1:T], uncertain = false, notes = "", sources = ""
+    )
+    engines = DataFrame(
+        f1db_engine = ["e$k" for k in 1:3], first_year = 2000, last_year = 2030,
+        builder_id = ["e$k" for k in 1:3], uncertain = false, notes = "", sources = ""
+    )
     ownership = DataFrame(works_id = String[], season = Int[], change = String[], uncertain = Bool[], notes = String[], sources = String[])
     regulations = DataFrame(season = [2014], chassis = [true], engine = [true], change = ["synthetic"], sources = [""])
-    works_engines = DataFrame(builder_id = ["e1", "e2", "e3"], works_id = ["w1", "w4", "w7"], first_year = 2000,
-                              last_year = 2030, uncertain = false, notes = "", sources = "")
+    works_engines = DataFrame(
+        builder_id = ["e1", "e2", "e3"], works_id = ["w1", "w4", "w7"], first_year = 2000,
+        last_year = 2030, uncertain = false, notes = "", sources = ""
+    )
     return (; entries, works, engines, ownership, regulations, works_engines)
 end
 spec = model_spec(model)
 rows, truth = simulate(Xoshiro(seed); walks = spec.walk)
 g = prepare_gaps(rows)
 cars = spec.walk ? sim_cars(rows, truth) : nothing
-fit(; kw...) = fit_paceloss(g; pace_scale = spec.pace_scale, slopes = spec.slopes, dev = spec.dev, age = spec.age,
-                            big_loss = spec.big_loss, loss_duration = spec.loss_duration, walk = spec.walk, walk1 = spec.walk1,
-                            works = spec.works, ncres = get(spec, :ncres, false), crel = get(spec, :crel, false), cars, kw...)
+fit(; kw...) = fit_paceloss(
+    g; pace_scale = spec.pace_scale, slopes = spec.slopes, dev = spec.dev, age = spec.age,
+    big_loss = spec.big_loss, loss_duration = spec.loss_duration, walk = spec.walk, walk1 = spec.walk1,
+    works = spec.works, ncres = get(spec, :ncres, false), crel = get(spec, :crel, false), cars, kw...
+)
 
 if get(args, 1, "") == "chain"
     k = parse(Int, args[2])
     println(g); flush(stdout)
-    chain = fit(; rng = Xoshiro(100 + k), n_samples = parse(Int, opt("draws", "1000")), progress = false,
-                progress_log = stdout, sampler = NUTS(0.8; adtype = Diomedes.gap_sampler().adtype))
+    chain = fit(;
+        rng = Xoshiro(100 + k), n_samples = parse(Int, opt("draws", "1000")), progress = false,
+        progress_log = stdout, sampler = NUTS(0.8; adtype = Diomedes.gap_sampler().adtype)
+    )
     serialize("output/$(tag)_chain$(k).jls", chain)
     println("chain $k done: divergences ", count(identity, chain[:numerical_error]))
     exit()
@@ -141,7 +159,11 @@ ic = identified_convergence(chain, g, model; cov = lcov)
 cols, label = identified_draws(chain, g, model; cov = lcov)
 if spec.walk        # recovery on each car-season's total: residual + κ·(its chassis and engine states + works)
     cw = lcov.cars; mach = vcat(g.t_mach, g.c_mach); nm = length(g.machines)
-    sh(idx, n) = (W = zeros(nm, n); for (i, m) in enumerate(mach); W[m, idx[i]] += 1; end; W ./ sum(W; dims = 2))
+    sh(idx, n) = (
+        W = zeros(nm, n); for (i, m) in enumerate(mach)
+            W[m, idx[i]] += 1
+        end; W ./ sum(W; dims = 2)
+    )
     Wc, We = sh(cw.row_ch, length(cw.chassis.prev)), sh(cw.row_en, length(cw.engine.prev))
     wk = [mean(cw.row_works[mach .== m]) for m in 1:nm]
     pn = Tuple(Symbol.(string.(Turing.FlexiChains.parameters(chain))))
@@ -161,8 +183,10 @@ q(x, p) = quantile(x, p)
 function report(name, est, tru, labs)
     m = vec(mean(est; dims = 1)); lo = [q(c, 0.05) for c in eachcol(est)]; hi = [q(c, 0.95) for c in eachcol(est)]
     b = cov(m, tru) / var(tru)          # below 1: the estimates are pulled towards zero (shrinkage)
-    @printf("%-12s n %3d: corr %.3f, 90 %% coverage %.0f %%, mean |error| %.2f, slope of estimate on truth %.2f\n",
-            name, length(tru), cor(m, tru), 100mean(lo .<= tru .<= hi), mean(abs.(m .- tru)), b)
+    @printf(
+        "%-12s n %3d: corr %.3f, 90 %% coverage %.0f %%, mean |error| %.2f, slope of estimate on truth %.2f\n",
+        name, length(tru), cor(m, tru), 100mean(lo .<= tru .<= hi), mean(abs.(m .- tru)), b
+    )
     return m, lo, hi
 end
 # drivers: model centres across drivers, in average-season units
@@ -176,7 +200,9 @@ md, lod, hid = report("drivers", draws(:drivers), ta, g.competitors)
 mk = [match(r"^t(\d+)_(\d{4})$", m) for m in g.machines]
 tc = [truth.car[parse(Int, x[1]), parse(Int, x[2]) - 2009] for x in mk]
 ss = [parse(Int, x[2]) for x in mk]
-for s in unique(ss); i = ss .== s; tc[i] .-= mean(tc[i]); end
+for s in unique(ss)
+    i = ss .== s; tc[i] .-= mean(tc[i])
+end
 mc, loc, hic = report("car-seasons", draws(:cars), tc, g.machines)
 if haskey(cols, :slopes)
     tsl = truth.slope[di] .- mean(truth.slope[di])

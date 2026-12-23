@@ -53,7 +53,7 @@ function bin_table(title, x, sel)
         n == 0 && continue
         @printf("  %4.1f – %-4.1f  %+7.3f  %7d\n", EDGES[k], EDGES[k + 1], mean(rows.res[m]), n)
     end
-    flush(stdout)
+    return flush(stdout)
 end
 
 bin_table("car ahead on track, same lap", tr.ahead, tr.ahead_laps .== 0)
@@ -69,11 +69,15 @@ println("\nfield pace per race (sd over its laps, %), by condition")
 cond = d.race_track_names
 k_mixed, k_wet = findfirst(==(:mixed), cond), findfirst(==(:wet), cond)
 rsd = [std(fp[d.race .== r]) for r in eachindex(d.races)]
-for (name, sel) in [("dry", (d.race_track[:, k_mixed] .== 0) .& (d.race_track[:, k_wet] .== 0)),
-                    ("mixed", d.race_track[:, k_mixed] .== 1), ("wet", d.race_track[:, k_wet] .== 1)]
+for (name, sel) in [
+        ("dry", (d.race_track[:, k_mixed] .== 0) .& (d.race_track[:, k_wet] .== 0)),
+        ("mixed", d.race_track[:, k_mixed] .== 1), ("wet", d.race_track[:, k_wet] .== 1),
+    ]
     v = rsd[sel]
-    @printf("  %-6s races %3d  median %.3f  90%% %.3f  max %.3f\n", name, length(v), median(v), quantile(v, 0.9),
-            maximum(v))
+    @printf(
+        "  %-6s races %3d  median %.3f  90%% %.3f  max %.3f\n", name, length(v), median(v), quantile(v, 0.9),
+        maximum(v)
+    )
 end
 top = sortperm(rsd; rev = true)[1:10]
 println("  largest: ", join(("$(d.races[r]) $(round(rsd[r]; digits = 2))" for r in top), ", "))

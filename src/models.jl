@@ -29,14 +29,16 @@ struct PairStats
 end
 
 function PairStats(d::ModelData)
-    acc = Dict{Tuple{Int,Int},Tuple{Int,Float64}}()
+    acc = Dict{Tuple{Int, Int}, Tuple{Int, Float64}}()
     for (c, m, y) in zip(d.competitor, d.machine, d.y)
         n, s = get(acc, (c, m), (0, 0.0))
         acc[(c, m)] = (n + 1, s + y)
     end
     keys_ = sort!(collect(keys(acc)))
-    return PairStats(first.(keys_), last.(keys_), [Float64(acc[k][1]) for k in keys_],
-                     [acc[k][2] for k in keys_], sum(abs2, d.y), length(d.y))
+    return PairStats(
+        first.(keys_), last.(keys_), [Float64(acc[k][1]) for k in keys_],
+        [acc[k][2] for k in keys_], sum(abs2, d.y), length(d.y)
+    )
 end
 
 """
@@ -116,8 +118,10 @@ end
 end
 
 crossed_effects_obs(d::ModelData; σ_y = 1.0, intercept::Bool = false) =
-    crossed_effects_obs(d.y, d.competitor, d.machine, length(d.competitors), length(d.machines),
-                        σ_y, intercept)
+    crossed_effects_obs(
+    d.y, d.competitor, d.machine, length(d.competitors), length(d.machines),
+    σ_y, intercept
+)
 
 """
     default_sampler()
@@ -150,18 +154,22 @@ Pass an `IO` as `progress_log` to get flushed progress lines with an ETA every
 `log_every` iterations (see `progress_logger`); useful when output goes to a
 file. Other `kwargs` are passed to `sample`.
 """
-function fit_effects(d::ModelData; σ_y = 1.0, intercept::Bool = false,
-                     n_samples::Int = 1000, n_chains::Int = 1, ensemble = MCMCSerial(),
-                     sampler = default_sampler(), rng = Random.default_rng(),
-                     init::Symbol = :near_prior_centre,
-                     progress::Bool = true, progress_log::Union{Nothing,IO} = nothing,
-                     log_every::Int = 100, kwargs...)
+function fit_effects(
+        d::ModelData; σ_y = 1.0, intercept::Bool = false,
+        n_samples::Int = 1000, n_chains::Int = 1, ensemble = MCMCSerial(),
+        sampler = default_sampler(), rng = Random.default_rng(),
+        init::Symbol = :near_prior_centre,
+        progress::Bool = true, progress_log::Union{Nothing, IO} = nothing,
+        log_every::Int = 100, kwargs...
+    )
     init in (:near_prior_centre, :uniform) ||
         throw(ArgumentError("init must be :near_prior_centre or :uniform"))
     inits = init === :uniform ? nothing :
         [near_prior_centre(rng, d; σ_y, intercept) for _ in 1:n_chains]
-    return run_nuts(crossed_effects(d; σ_y, intercept), inits; n_samples, n_chains, ensemble,
-                    sampler, rng, progress, progress_log, log_every, kwargs...)
+    return run_nuts(
+        crossed_effects(d; σ_y, intercept), inits; n_samples, n_chains, ensemble,
+        sampler, rng, progress, progress_log, log_every, kwargs...
+    )
 end
 
 # Shared NUTS driver: initial values (one per chain, or `nothing` for Turing's
@@ -174,26 +182,32 @@ end
 # trimmed from the returned chain, which is therefore the same as without
 # logging. Callers passing their own `discard_*` options are left alone.
 # `trace` (an IO) gets one row per iteration, warm-up included (`progress_logger`).
-function run_nuts(model, inits; n_samples, n_chains, ensemble, sampler, rng, progress,
-                  progress_log, log_every, trace::Union{Nothing,IO} = nothing, trace_block::Int = 1, kwargs...)
+function run_nuts(
+        model, inits; n_samples, n_chains, ensemble, sampler, rng, progress,
+        progress_log, log_every, trace::Union{Nothing, IO} = nothing, trace_block::Int = 1, kwargs...
+    )
     if inits !== nothing
         kwargs = (; kwargs..., initial_params = n_chains == 1 ? only(inits) : inits)
     end
     logging = progress_log !== nothing || trace !== nothing
     n_warmup = warmup_iterations(sampler, n_samples)
     trim = logging && n_warmup > 0 &&
-           !haskey(kwargs, :discard_initial) && !haskey(kwargs, :discard_adapt)
+        !haskey(kwargs, :discard_initial) && !haskey(kwargs, :discard_adapt)
     N = n_samples
     if trim
         N = n_samples + n_warmup
         kwargs = (; kwargs..., nadapts = n_warmup, discard_adapt = false, discard_initial = 0)
     end
     if logging
-        kwargs = (; kwargs..., callback = progress_logger(progress_log; every = log_every,
-                                                          total = n_samples + n_warmup,
-                                                          n_warmup = trim ? n_warmup : 0,
-                                                          n_chains = ensemble isa MCMCSerial ? n_chains : 1,
-                                                          trace, trace_block))
+        kwargs = (;
+            kwargs..., callback = progress_logger(
+                progress_log; every = log_every,
+                total = n_samples + n_warmup,
+                n_warmup = trim ? n_warmup : 0,
+                n_chains = ensemble isa MCMCSerial ? n_chains : 1,
+                trace, trace_block
+            ),
+        )
     end
     chain = n_chains == 1 ?
         sample(rng, model, sampler, N; progress, kwargs...) :
@@ -209,10 +223,10 @@ replaced: Turing's NUTS state, or a `TuringState` wrapping AdvancedHMC's (an
 `externalsampler` run).
 """
 step_size(st) = hasproperty(st, :kernel) ? st.kernel.τ.integrator.ϵ :
-                hasproperty(st, :state) ? st.state.κ.τ.integrator.ϵ : st.κ.τ.integrator.ϵ
+    hasproperty(st, :state) ? st.state.κ.τ.integrator.ϵ : st.κ.τ.integrator.ϵ
 with_step_size(st, ϵ) = hasproperty(st, :kernel) ? (@set st.kernel.τ.integrator.ϵ = Float64(ϵ)) :
-                        hasproperty(st, :state) ? (@set st.state.κ.τ.integrator.ϵ = Float64(ϵ)) :
-                        (@set st.κ.τ.integrator.ϵ = Float64(ϵ))
+    hasproperty(st, :state) ? (@set st.state.κ.τ.integrator.ϵ = Float64(ϵ)) :
+    (@set st.κ.τ.integrator.ϵ = Float64(ϵ))
 
 """
     fixed_nuts(Minv, ϵ)
@@ -223,30 +237,40 @@ every block after the first in `run_nuts_checkpointed`.
 """
 function fixed_nuts(Minv::AbstractVector, ϵ::Real)
     metric = AdvancedHMC.DiagEuclideanMetric(Vector{Float64}(Minv))
-    κ = AdvancedHMC.HMCKernel(AdvancedHMC.Trajectory{AdvancedHMC.MultinomialTS}(AdvancedHMC.Leapfrog(Float64(ϵ)),
-                                                                               AdvancedHMC.GeneralisedNoUTurn()))
+    κ = AdvancedHMC.HMCKernel(
+        AdvancedHMC.Trajectory{AdvancedHMC.MultinomialTS}(
+            AdvancedHMC.Leapfrog(Float64(ϵ)),
+            AdvancedHMC.GeneralisedNoUTurn()
+        )
+    )
     return externalsampler(AdvancedHMC.HMCSampler(κ, metric, AdvancedHMC.NoAdaptation()); adtype = gap_sampler().adtype)
 end
 
 # `n` draws from `last` (a chain's final draw) with a fixed metric and step size. The
 # sampler's first transition is its starting point, a repeat of `last`'s, so one
 # extra iteration is drawn and the first dropped.
-function draws_from(model, last, Minv, ϵ, n; rng, progress_log = nothing, log_every = 100, trace = nothing,
-                    trace_block = 1)
-    c = run_nuts(model, [InitFromParams(last, Turing.FlexiChains.niters(last), 1)]; n_samples = n + 1, n_chains = 1,
-                 ensemble = MCMCSerial(), sampler = fixed_nuts(Minv, ϵ), rng, progress = false, progress_log,
-                 log_every, n_adapts = 0, trace, trace_block)
+function draws_from(
+        model, last, Minv, ϵ, n; rng, progress_log = nothing, log_every = 100, trace = nothing,
+        trace_block = 1
+    )
+    c = run_nuts(
+        model, [InitFromParams(last, Turing.FlexiChains.niters(last), 1)]; n_samples = n + 1, n_chains = 1,
+        ensemble = MCMCSerial(), sampler = fixed_nuts(Minv, ϵ), rng, progress = false, progress_log,
+        log_every, n_adapts = 0, trace, trace_block
+    )
     return c[iter = 2:(n + 1)]
 end
 
 # A copy of a chain without the sampler state, which would embed the model and its data
 # (a later change to the data's type would then make the file unreadable).
 strip_state(ch::Turing.FlexiChains.FlexiChain{T}) where {T} =
-    Turing.FlexiChains.FlexiChain{T}(Turing.FlexiChains.niters(ch), Turing.FlexiChains.nchains(ch), ch._data; structures = ch._structures,
-                              iter_indices = collect(Turing.FlexiChains.iter_indices(ch)),
-                              chain_indices = collect(Turing.FlexiChains.chain_indices(ch)),
-                              sampling_time = Turing.FlexiChains.sampling_time(ch),
-                              last_sampler_state = fill(missing, Turing.FlexiChains.nchains(ch)))
+    Turing.FlexiChains.FlexiChain{T}(
+    Turing.FlexiChains.niters(ch), Turing.FlexiChains.nchains(ch), ch._data; structures = ch._structures,
+    iter_indices = collect(Turing.FlexiChains.iter_indices(ch)),
+    chain_indices = collect(Turing.FlexiChains.chain_indices(ch)),
+    sampling_time = Turing.FlexiChains.sampling_time(ch),
+    last_sampler_state = fill(missing, Turing.FlexiChains.nchains(ch))
+)
 
 """
     read_block(file) -> (; chain, Minv, ϵ)
@@ -347,12 +371,14 @@ first that this call samples (saved blocks keep theirs), e.g. to resume a chain
 whose tuned step size left it at a deeper tree than the other chains (#66).
 Returns the blocks concatenated.
 """
-function run_nuts_checkpointed(model, init, path::AbstractString; n_samples::Int, n_adapts::Int = 500,
-                               δ::Real = 0.8, block::Int = 100, seed::Int = 1,
-                               progress_log::Union{Nothing,IO} = nothing, log_every::Int = 100,
-                               external = nothing, tune_step::Bool = false,
-                               fixed_step::Union{Nothing,Real} = nothing, dense_scalars::Bool = false,
-                               warm = nothing)
+function run_nuts_checkpointed(
+        model, init, path::AbstractString; n_samples::Int, n_adapts::Int = 500,
+        δ::Real = 0.8, block::Int = 100, seed::Int = 1,
+        progress_log::Union{Nothing, IO} = nothing, log_every::Int = 100,
+        external = nothing, tune_step::Bool = false,
+        fixed_step::Union{Nothing, Real} = nothing, dense_scalars::Bool = false,
+        warm = nothing
+    )
     adtype = gap_sampler().adtype
     # the block metric (#154): dense over the scalars, diagonal elsewhere, adapted in warm-up
     # from a unit metric, or from `warm` (a chain's adapted (; Minv, ϵ), diagonal or block)
@@ -360,7 +386,7 @@ function run_nuts_checkpointed(model, init, path::AbstractString; n_samples::Int
         external === nothing || throw(ArgumentError("dense_scalars builds its own sampler: give warm, not external"))
         n, idx = scalar_indices(model)
         M0, ϵ0 = warm === nothing ? (BlockInvMetric(ones(n), idx), 0.01) :
-                 (warm.Minv isa BlockInvMetric ? warm.Minv : BlockInvMetric(warm.Minv, idx), warm.ϵ)
+            (warm.Minv isa BlockInvMetric ? warm.Minv : BlockInvMetric(warm.Minv, idx), warm.ϵ)
         length(M0) == n || throw(DimensionMismatch("warm metric has $(length(M0)) coordinates, the model $n"))
         external = block_nuts(M0, ϵ0; δ)
     end
@@ -381,13 +407,17 @@ function run_nuts_checkpointed(model, init, path::AbstractString; n_samples::Int
             ch = open("$(path)_trace.tsv", "a") do trace
                 if j == 1
                     c = if external === nothing
-                        run_nuts(model, [init]; n_samples = nj, n_chains = 1, ensemble = MCMCSerial(),
-                                 sampler = NUTS(n_adapts, δ; adtype), rng = Xoshiro(seed + j), progress = false,
-                                 progress_log, log_every, save_state = true, trace, trace_block = j)
+                        run_nuts(
+                            model, [init]; n_samples = nj, n_chains = 1, ensemble = MCMCSerial(),
+                            sampler = NUTS(n_adapts, δ; adtype), rng = Xoshiro(seed + j), progress = false,
+                            progress_log, log_every, save_state = true, trace, trace_block = j
+                        )
                     else    # warm-up run, then trimmed here (`discard_initial` is not applied to external samplers)
-                        c = run_nuts(model, [init]; n_samples = nj + n_adapts, n_chains = 1, ensemble = MCMCSerial(),
-                                     sampler = external, rng = Xoshiro(seed + j), progress = false, progress_log,
-                                     log_every, save_state = true, n_adapts, trace, trace_block = j)
+                        c = run_nuts(
+                            model, [init]; n_samples = nj + n_adapts, n_chains = 1, ensemble = MCMCSerial(),
+                            sampler = external, rng = Xoshiro(seed + j), progress = false, progress_log,
+                            log_every, save_state = true, n_adapts, trace, trace_block = j
+                        )
                         c[iter = (n_adapts + 1):(n_adapts + nj)]
                     end
                     ad = lap_adapted(only(Turing.loadstate(c)))
@@ -395,8 +425,12 @@ function run_nuts_checkpointed(model, init, path::AbstractString; n_samples::Int
                     strip_state(c)
                 else
                     fixed_step === nothing || (ϵ = Float64(fixed_step))
-                    strip_state(draws_from(model, last(chains), Minv, ϵ, nj; rng = Xoshiro(seed + j), progress_log,
-                                           log_every, trace, trace_block = j))
+                    strip_state(
+                        draws_from(
+                            model, last(chains), Minv, ϵ, nj; rng = Xoshiro(seed + j), progress_log,
+                            log_every, trace, trace_block = j
+                        )
+                    )
                 end
             end
             serialize(file * ".tmp", (; chain = ch, Minv, ϵ, format = 2))
@@ -410,7 +444,9 @@ function run_nuts_checkpointed(model, init, path::AbstractString; n_samples::Int
             ϵ, rows = tune_step_size(model, ch, Minv, ϵ, δ; seed)
             open("$(path)_steptune.txt", "w") do io
                 println(io, "factor\tstep_size\tacceptance\ttree_depth\tdivergences")
-                for r in rows; println(io, join(r, "\t")); end
+                for r in rows
+                    println(io, join(r, "\t"))
+                end
                 println(io, "chosen\t", ϵ)
             end
             progress_log === nothing ||
@@ -429,9 +465,11 @@ and standardised effects from N(0, 0.1²).
 """
 function near_prior_centre(rng, d::ModelData; σ_y = 1.0, intercept::Bool = false)
     scale() = 0.3 + 0.4 * rand(rng)
-    p = (; σ_comp = scale(), σ_mach = scale(),
-         z_comp = 0.1 .* randn(rng, length(d.competitors)),
-         z_mach = 0.1 .* randn(rng, length(d.machines)))
+    p = (;
+        σ_comp = scale(), σ_mach = scale(),
+        z_comp = 0.1 .* randn(rng, length(d.competitors)),
+        z_mach = 0.1 .* randn(rng, length(d.machines)),
+    )
     σ_y === nothing && (p = (; p..., σ_y = scale()))
     intercept && (p = (; p..., α = 0.0))
     return InitFromParams(p)
@@ -474,19 +512,21 @@ and every scalar parameter (a header first if `trace` is at its start). A long
 fit can then be checked (tree depth, mixing of the scales) while it runs,
 warm-up included. `io = nothing` writes only the trace.
 """
-function progress_logger(io::Union{Nothing,IO} = stdout; every::Int = 100, total = nothing, n_warmup::Int = 0,
-                         n_chains::Int = 1, trace::Union{Nothing,IO} = nothing, trace_block::Int = 1)
+function progress_logger(
+        io::Union{Nothing, IO} = stdout; every::Int = 100, total = nothing, n_warmup::Int = 0,
+        n_chains::Int = 1, trace::Union{Nothing, IO} = nothing, trace_block::Int = 1
+    )
     t0 = time()
-    win = Dict{Int,NTuple{5,Float64}}()   # steps, depth, acceptance, step size, divergences, summed per thread
+    win = Dict{Int, NTuple{5, Float64}}()   # steps, depth, acceptance, step size, divergences, summed per thread
     header = Ref(trace !== nothing && position(trace) == 0)
-    last = Dict{Int,Float64}()        # time of the last report, per thread
-    last_iter = Dict{Int,Int}()       # last iteration seen, per thread
-    chain = Dict{Int,Int}()           # current chain number, per thread (serial runs)
-    chain_start = Dict{Int,Float64}()
+    last = Dict{Int, Float64}()        # time of the last report, per thread
+    last_iter = Dict{Int, Int}()       # last iteration seen, per thread
+    chain = Dict{Int, Int}()           # current chain number, per thread (serial runs)
+    chain_start = Dict{Int, Float64}()
     finished = Float64[]              # durations of finished chains
     lk = ReentrantLock()
     return function (rng, model, sampler, transition, state, iteration; kwargs...)
-        lock(lk) do
+        return lock(lk) do
             now, tid = time(), Threads.threadid()
             if iteration < get(last_iter, tid, 0)          # iteration count reset: new chain
                 push!(finished, now - get(chain_start, tid, t0))
@@ -522,13 +562,17 @@ function progress_logger(io::Union{Nothing,IO} = stdout; every::Int = 100, total
             if haskey(win, tid)
                 n = min(every, iteration)
                 s, dp, a, ϵ, dv = win[tid]
-                stats = string("; last $n: steps ", round(s / n; digits = 1), ", depth ", round(dp / n; digits = 2),
-                               ", accept ", round(a / n; digits = 3), ", step ", round(ϵ / n; sigdigits = 3),
-                               ", divergences ", Int(dv))
+                stats = string(
+                    "; last $n: steps ", round(s / n; digits = 1), ", depth ", round(dp / n; digits = 2),
+                    ", accept ", round(a / n; digits = 3), ", step ", round(ϵ / n; sigdigits = 3),
+                    ", divergences ", Int(dv)
+                )
                 delete!(win, tid)
             end
-            println(io, "  $label: iter $iteration", total === nothing ? "" : "/$total", phase,
-                    ", $(round((now - t0) / 60; digits = 1)) min elapsed", eta, stats)
+            println(
+                io, "  $label: iter $iteration", total === nothing ? "" : "/$total", phase,
+                ", $(round((now - t0) / 60; digits = 1)) min elapsed", eta, stats
+            )
             flush(io)
         end
     end
@@ -538,13 +582,25 @@ end
 function write_trace_row(io::IO, header::Ref{Bool}, block::Int, iteration::Int, st, params)
     scal = [(string(k), v) for (k, v) in pairs(params) if v isa Real]
     if header[]
-        println(io, join(["block", "iter", "n_steps", "tree_depth", "acceptance_rate", "step_size",
-                          "numerical_error", "log_density", first.(scal)...], '\t'))
+        println(
+            io, join(
+                [
+                    "block", "iter", "n_steps", "tree_depth", "acceptance_rate", "step_size",
+                    "numerical_error", "log_density", first.(scal)...,
+                ], '\t'
+            )
+        )
         header[] = false
     end
-    println(io, join(Any[block, iteration, st.n_steps, st.tree_depth, st.acceptance_rate, st.step_size,
-                         Int(st.numerical_error), st.log_density, last.(scal)...], '\t'))
-    flush(io)
+    println(
+        io, join(
+            Any[
+                block, iteration, st.n_steps, st.tree_depth, st.acceptance_rate, st.step_size,
+                Int(st.numerical_error), st.log_density, last.(scal)...,
+            ], '\t'
+        )
+    )
+    return flush(io)
 end
 
 """

@@ -62,15 +62,23 @@ struct LapConditions
     tage_cm::Vector{Float64}    # tage/10 minus its mean over the car-season's laps (as d.stint_cm)
     check::NamedTuple
 end
-LapConditions(comp, wet, tt, rain, on::Bool, wetdev::Bool, wetpool::Bool, wetcar::Bool, wetmin::Int, wetcars::Vector{Int},
-              wetglobal::Bool, wetraces::Vector{Int}, racedeg::Bool, rdcentred::Bool, check::NamedTuple) =
-    LapConditions(comp, wet, tt, rain, on, wetdev, wetpool, wetcar, wetmin, wetcars, wetglobal, wetraces, racedeg, rdcentred,
-                  Float64[], Float64[], Float64[], check)
-LapConditions(comp, wet, tt, rain, on::Bool, wetdev::Bool, wetpool::Bool, wetcar::Bool, wetmin::Int, wetcars::Vector{Int},
-              wetglobal::Bool, wetraces::Vector{Int}, racedeg::Bool, check::NamedTuple) =
+LapConditions(
+    comp, wet, tt, rain, on::Bool, wetdev::Bool, wetpool::Bool, wetcar::Bool, wetmin::Int, wetcars::Vector{Int},
+    wetglobal::Bool, wetraces::Vector{Int}, racedeg::Bool, rdcentred::Bool, check::NamedTuple
+) =
+    LapConditions(
+    comp, wet, tt, rain, on, wetdev, wetpool, wetcar, wetmin, wetcars, wetglobal, wetraces, racedeg, rdcentred,
+    Float64[], Float64[], Float64[], check
+)
+LapConditions(
+    comp, wet, tt, rain, on::Bool, wetdev::Bool, wetpool::Bool, wetcar::Bool, wetmin::Int, wetcars::Vector{Int},
+    wetglobal::Bool, wetraces::Vector{Int}, racedeg::Bool, check::NamedTuple
+) =
     LapConditions(comp, wet, tt, rain, on, wetdev, wetpool, wetcar, wetmin, wetcars, wetglobal, wetraces, racedeg, false, check)
-LapConditions(comp, wet, tt, rain, on::Bool, wetdev::Bool, wetpool::Bool, wetcar::Bool, wetmin::Int, wetcars::Vector{Int},
-              wetglobal::Bool, wetraces::Vector{Int}, check::NamedTuple) =
+LapConditions(
+    comp, wet, tt, rain, on::Bool, wetdev::Bool, wetpool::Bool, wetcar::Bool, wetmin::Int, wetcars::Vector{Int},
+    wetglobal::Bool, wetraces::Vector{Int}, check::NamedTuple
+) =
     LapConditions(comp, wet, tt, rain, on, wetdev, wetpool, wetcar, wetmin, wetcars, wetglobal, wetraces, false, check)
 
 const TYREAGE_MAX_EXTRA = 10   # more earlier laps than this: the sources disagree about the stint (`true_tyre_age`)
@@ -84,7 +92,9 @@ const TYREAGE_MAX_EXTRA = 10   # more earlier laps than this: the sources disagr
 function race_age_means(c::LapConditions, d)
     m, n = zeros(length(d.races)), zeros(length(d.races))
     c.racedeg && c.rdcentred || return m
-    for j in eachindex(d.y); m[d.race[j]] += lap_age(c, d, j) / 10; n[d.race[j]] += 1; end
+    for j in eachindex(d.y)
+        m[d.race[j]] += lap_age(c, d, j) / 10; n[d.race[j]] += 1
+    end
     return m ./ max.(n, 1)
 end
 
@@ -104,15 +114,17 @@ change on lap 33), so its age is treated as unknown. `extra` holds each stint's 
 `dropped` counts the stints set to unknown that way.
 """
 function true_tyre_age(stint::AbstractVector, src_age::AbstractVector, segs::AbstractVector; maxextra::Real = TYREAGE_MAX_EXTRA)
-    offs = Dict{Any,Float64}()
+    offs = Dict{Any, Float64}()
     for s in unique(segs)
         js = findall(==(s), segs)
         v = [src_age[j] - stint[j] for j in js if !isnan(src_age[j])]
         isempty(v) || (offs[s] = round(median(v)))
     end
-    isempty(offs) && return (Float64.(stint), Dict{Any,Float64}(), 0.0, 0)
-    cnt = Dict{Float64,Int}()
-    for v in values(offs); cnt[v] = get(cnt, v, 0) + 1; end
+    isempty(offs) && return (Float64.(stint), Dict{Any, Float64}(), 0.0, 0)
+    cnt = Dict{Float64, Int}()
+    for v in values(offs)
+        cnt[v] = get(cnt, v, 0) + 1
+    end
     base = argmax(cnt)
     extra = Dict(s => max(o - base, 0.0) for (s, o) in offs)
     dropped = count(>(maxextra), values(extra))
@@ -125,10 +137,14 @@ LapConditions(comp, wet, tt, rain, on::Bool, wetdev::Bool, wetpool::Bool, check:
     LapConditions(comp, wet, tt, rain, on, wetdev, wetpool, true, check)
 LapConditions(comp, wet, tt, rain, on::Bool, wetdev::Bool, wetpool::Bool, wetcar::Bool, check::NamedTuple) =
     LapConditions(comp, wet, tt, rain, on, wetdev, wetpool, wetcar, 0, Int[], false, check)
-LapConditions(comp, wet, tt, rain, on::Bool, wetdev::Bool, wetpool::Bool, wetcar::Bool, wetmin::Int, wetcars::Vector{Int},
-              check::NamedTuple) = LapConditions(comp, wet, tt, rain, on, wetdev, wetpool, wetcar, wetmin, wetcars, false, check)
-LapConditions(comp, wet, tt, rain, on::Bool, wetdev::Bool, wetpool::Bool, wetcar::Bool, wetmin::Int, wetcars::Vector{Int},
-              wetglobal::Bool, check::NamedTuple) =
+LapConditions(
+    comp, wet, tt, rain, on::Bool, wetdev::Bool, wetpool::Bool, wetcar::Bool, wetmin::Int, wetcars::Vector{Int},
+    check::NamedTuple
+) = LapConditions(comp, wet, tt, rain, on, wetdev, wetpool, wetcar, wetmin, wetcars, false, check)
+LapConditions(
+    comp, wet, tt, rain, on::Bool, wetdev::Bool, wetpool::Bool, wetcar::Bool, wetmin::Int, wetcars::Vector{Int},
+    wetglobal::Bool, check::NamedTuple
+) =
     LapConditions(comp, wet, tt, rain, on, wetdev, wetpool, wetcar, wetmin, wetcars, wetglobal, Int[], check)
 LapConditions() = LapConditions(Int[], Float64[], Float64[], Float64[], false, false, false, true, (;))
 
@@ -151,8 +167,10 @@ The per-lap conditions table of `scripts/conditions/fetch_conditions.py`.
 """
 function read_lap_conditions(path::AbstractString = joinpath(dirname(@__DIR__), "data", "conditions", "lap_conditions.csv"))
     isfile(path) || throw(ArgumentError("no $path: run scripts/conditions/fetch_conditions.py first"))
-    return CSV.read(path, DataFrame; types = Dict(:event_id => String, :compound => String),
-                    missingstring = "")
+    return CSV.read(
+        path, DataFrame; types = Dict(:event_id => String, :compound => String),
+        missingstring = ""
+    )
 end
 
 """
@@ -166,15 +184,15 @@ the in- and out-laps differ by switch: at Silverstone 2024, about −3 % (slicks
 and +13 % (slicks to wets) over the race's clean lap, so `prepare_laps(…; pit_switch)` groups them apart.
 """
 function pit_tyre_switches(cond::AbstractDataFrame, numbers::AbstractDict; reach::Int = 3)
-    bycar = Dict{Tuple{String,String},Dict{Int,Tuple{Float64,String}}}()
+    bycar = Dict{Tuple{String, String}, Dict{Int, Tuple{Float64, String}}}()
     for r in eachrow(cond)
         c = get(numbers, (r.event_id, r.driver_number), nothing)
         c === nothing && continue
-        get!(bycar, (r.event_id, c), Dict{Int,Tuple{Float64,String}}())[r.lap] =
+        get!(bycar, (r.event_id, c), Dict{Int, Tuple{Float64, String}}())[r.lap] =
             (coalesce(r.tyre_age, NaN), coalesce(r.compound, ""))
     end
     wetness(x) = x in ("INTERMEDIATE", "WET") ? :wet : x in ("SOFT", "MEDIUM", "HARD") ? :dry : nothing
-    out = Dict{Tuple{String,String,Int},Symbol}()
+    out = Dict{Tuple{String, String, Int}, Symbol}()
     for ((ev, c), laps) in bycar
         function near(L, step)          # the nearest known wetness from lap L on, `reach` laps at most
             for l in L:step:(L + step * reach)
@@ -208,7 +226,7 @@ laps 3, 61 and 63, Suzuka 2022 laps 4–5, #116).
 function wet_green_laps(cond::AbstractDataFrame; share::Real = 0.5)
     hasproperty(cond, :neutral) || throw(ArgumentError("no `neutral` column: re-run scripts/conditions/fetch_conditions.py"))
     ok = filter(r -> !ismissing(r.compound) && r.compound in COMPOUNDS, cond)
-    wet = Dict{Tuple{String,Int},Vector{Bool}}()
+    wet = Dict{Tuple{String, Int}, Vector{Bool}}()
     for r in eachrow(ok)
         push!(get!(wet, (r.event_id, r.lap), Bool[]), r.compound in ("INTERMEDIATE", "WET"))
     end
@@ -240,19 +258,21 @@ not to be used; `report` counts each case.
 """
 function reconcile_pit_stops(pits::AbstractDataFrame, cond::AbstractDataFrame, numbers::AbstractDict)
     have = Set(cond.event_id)
-    src = Dict{Tuple{String,String},Vector{Tuple{Int,Float64,String}}}()
+    src = Dict{Tuple{String, String}, Vector{Tuple{Int, Float64, String}}}()
     for r in eachrow(cond)
         c = get(numbers, (r.event_id, r.driver_number), nothing)
         (c === nothing || ismissing(r.tyre_age)) && continue
-        push!(get!(src, (r.event_id, c), Tuple{Int,Float64,String}[]), (r.lap, Float64(r.tyre_age), coalesce(r.compound, "")))
+        push!(get!(src, (r.event_id, c), Tuple{Int, Float64, String}[]), (r.lap, Float64(r.tyre_age), coalesce(r.compound, "")))
     end
     neutral = hasproperty(cond, :neutral) ? Set((r.event_id, r.lap) for r in eachrow(cond) if coalesce(r.neutral, 0) == 1) :
-              Set{Tuple{String,Int}}()
-    jol = Dict{Tuple{String,String},Vector{Int}}()
-    for r in eachrow(pits); push!(get!(jol, (r.event_id, r.competitor_id), Int[]), r.lap); end
+        Set{Tuple{String, Int}}()
+    jol = Dict{Tuple{String, String}, Vector{Int}}()
+    for r in eachrow(pits)
+        push!(get!(jol, (r.event_id, r.competitor_id), Int[]), r.lap)
+    end
     out = similar(pits, 0)
     rowof = Dict((r.event_id, r.competitor_id, r.lap) => i for (i, r) in enumerate(eachrow(pits)))
-    noage = Set{Tuple{String,String,Int}}()
+    noage = Set{Tuple{String, String, Int}}()
     rep = Dict(:jolpica => nrow(pits), :added => 0, :kept_unconfirmed => 0, :dropped_neutral => 0, :unchecked => 0)
     keys_all = union(Set(keys(jol)), Set(k for k in keys(src) if k[1] in have))
     for k in keys_all
@@ -288,7 +308,7 @@ function reconcile_pit_stops(pits::AbstractDataFrame, cond::AbstractDataFrame, n
         for s in all_s
             i = get(rowof, (k..., s), nothing)
             if i === nothing
-                row = Dict{Symbol,Any}(n => missing for n in propertynames(pits))
+                row = Dict{Symbol, Any}(n => missing for n in propertynames(pits))
                 ser = first(pits.series); row[:series] = ser; row[:season] = parse(Int, k[1][1:4])
                 row[:event_id] = k[1]; row[:competitor_id] = k[2]; row[:lap] = s
                 push!(out, row)
@@ -306,10 +326,12 @@ function reconcile_pit_stops(pits::AbstractDataFrame, cond::AbstractDataFrame, n
     return (; stops = sort!(out, [:event_id, :competitor_id, :lap]), noage, report = rep)
 end
 
-function LapConditions(d::LapData, cond::AbstractDataFrame, numbers::AbstractDict; wetdev::Bool = false,
-                       wetpool::Bool = false, wetcar::Bool = true, wetmin::Int = 0, wetglobal::Bool = false,
-                       wetrace::Bool = false, racedeg::Bool = false, racedegc::Bool = false, tyreage::Bool = false,
-                       noage::AbstractSet = Set{Tuple{String,String,Int}}())
+function LapConditions(
+        d::LapData, cond::AbstractDataFrame, numbers::AbstractDict; wetdev::Bool = false,
+        wetpool::Bool = false, wetcar::Bool = true, wetmin::Int = 0, wetglobal::Bool = false,
+        wetrace::Bool = false, racedeg::Bool = false, racedegc::Bool = false, tyreage::Bool = false,
+        noage::AbstractSet = Set{Tuple{String, String, Int}}()
+    )
     wetpool && !wetdev && throw(ArgumentError("wetpool pools the wet deviations: it needs wetdev"))
     wetpool && !wetcar && throw(ArgumentError("wetpool pools the car-seasons' wet deviations: it needs wetcar"))
     wetmin > 0 && !(wetdev && wetcar && !wetpool) &&
@@ -319,10 +341,14 @@ function LapConditions(d::LapData, cond::AbstractDataFrame, numbers::AbstractDic
     ci = Dict(c => k for (k, c) in enumerate(COMPOUNDS))
     have = Set(cond.event_id)
     nod = filter(e -> e ∉ have, d.races)
-    isempty(nod) || throw(ArgumentError("no lap conditions for $(length(nod)) races ($(join(first(nod, 5), ", "))…); " *
-                                        "the data starts in 2021"))
-    row = Dict{Tuple{String,String,Int},Int}()
-    unknown_cars = Set{Tuple{String,Int}}()            # cars of d's races with no competitor for their number
+    isempty(nod) || throw(
+        ArgumentError(
+            "no lap conditions for $(length(nod)) races ($(join(first(nod, 5), ", "))…); " *
+                "the data starts in 2021"
+        )
+    )
+    row = Dict{Tuple{String, String, Int}, Int}()
+    unknown_cars = Set{Tuple{String, Int}}()            # cars of d's races with no competitor for their number
     races = Set(d.races)
     for (i, r) in enumerate(eachrow(cond))
         r.event_id in races || continue
@@ -352,8 +378,12 @@ function LapConditions(d::LapData, cond::AbstractDataFrame, numbers::AbstractDic
     filled = 0
     segid = zeros(Int, n)                                # each lap's stint, numbered over all cars and races
     nseg = 0
-    for g in groupby(DataFrame(j = 1:n, e = d.rows.event_id, c = d.rows.competitor_id, lap = d.rows.lap,
-                               stint = d.rows.stint), [:e, :c])
+    for g in groupby(
+            DataFrame(
+                j = 1:n, e = d.rows.event_id, c = d.rows.competitor_id, lap = d.rows.lap,
+                stint = d.rows.stint
+            ), [:e, :c]
+        )
         js = g.j[sortperm(g.lap)]
         seg = cumsum([k == 1 || d.rows.stint[js[k]] <= d.rows.stint[js[k - 1]] ? 1 : 0 for k in eachindex(js)])
         for s in unique(seg)
@@ -376,10 +406,12 @@ function LapConditions(d::LapData, cond::AbstractDataFrame, numbers::AbstractDic
         tt[ok] .= (ttraw[ok] .- m) ./ 10
     end
     wet = [Float64(k in WET_COMPOUNDS) for k in comp]
-    check = (; laps = n, matched = matched / n, time_agrees = timed > 0 ? agree / timed : NaN,
-             compound_known = count(>(0), comp) / n, compound_filled = filled, wet = sum(wet) / n, rain = sum(rain) / n,
-             track_temp_known = count(!isnan, ttraw) / n, unknown_cars = length(unknown_cars),
-             compounds = Dict((k == 0 ? "unknown" : COMPOUNDS[k]) => count(==(k), comp) for k in 0:length(COMPOUNDS)))
+    check = (;
+        laps = n, matched = matched / n, time_agrees = timed > 0 ? agree / timed : NaN,
+        compound_known = count(>(0), comp) / n, compound_filled = filled, wet = sum(wet) / n, rain = sum(rain) / n,
+        track_temp_known = count(!isnan, ttraw) / n, unknown_cars = length(unknown_cars),
+        compounds = Dict((k == 0 ? "unknown" : COMPOUNDS[k]) => count(==(k), comp) for k in 0:length(COMPOUNDS)),
+    )
     wcs = wetmin > 0 ? wet_cars(d.mach, wet, length(d.machines), wetmin) : Int[]
     wetmin > 0 && isempty(wcs) && throw(ArgumentError("no car-season has $wetmin wet-tyre laps"))
     wrs = wetrace ? sort(unique(d.race[wet .> 0])) : Int[]
@@ -390,33 +422,45 @@ function LapConditions(d::LapData, cond::AbstractDataFrame, numbers::AbstractDic
         s10 = tage ./ 10
         nd, nm = length(d.competitors), length(d.machines)
         sd_, nd_, sm_, nm_ = zeros(nd), zeros(nd), zeros(nm), zeros(nm)
-        for (k, m, s) in zip(d.comp, d.mach, s10); sd_[k] += s; nd_[k] += 1; sm_[m] += s; nm_[m] += 1; end
+        for (k, m, s) in zip(d.comp, d.mach, s10)
+            sd_[k] += s; nd_[k] += 1; sm_[m] += s; nm_[m] += 1
+        end
         tcd, tcm = s10 .- (sd_ ./ max.(nd_, 1))[d.comp], s10 .- (sm_ ./ max.(nm_, 1))[d.mach]
         ex = collect(values(extra))
-        check = merge(check, (; tyre_age_base = base, stints_aged = length(ex), stints_used = count(>(0), ex), stints_dropped = dropped,
-                               used_median_laps = isempty(filter(>(0), ex)) ? 0.0 : median(filter(>(0), ex)),
-                               laps_aged = count(j -> tage[j] > d.stint[j], 1:n) / n))
+        check = merge(
+            check, (;
+                tyre_age_base = base, stints_aged = length(ex), stints_used = count(>(0), ex), stints_dropped = dropped,
+                used_median_laps = isempty(filter(>(0), ex)) ? 0.0 : median(filter(>(0), ex)),
+                laps_aged = count(j -> tage[j] > d.stint[j], 1:n) / n,
+            )
+        )
     end
-    return LapConditions(comp, wet, tt, rain, true, wetdev, wetpool, wetcar, wetmin, wcs, wetglobal, wrs, racedeg || racedegc, racedegc,
-                         tage, tcd, tcm, check)
+    return LapConditions(
+        comp, wet, tt, rain, true, wetdev, wetpool, wetcar, wetmin, wcs, wetglobal, wrs, racedeg || racedegc, racedegc,
+        tage, tcd, tcm, check
+    )
 end
 
 function Base.show(io::IO, c::LapConditions)
     c.on || return print(io, "LapConditions(off)")
     k = c.check
-    print(io, "LapConditions($(k.laps) laps: matched $(round(k.matched; digits = 3)), lap time agrees ",
-          "$(round(k.time_agrees; digits = 3)), compound known $(round(k.compound_known; digits = 3)) ",
-          "($(k.compound_filled) filled from the stint), wet tyres $(round(k.wet; digits = 3)), rain ",
-          "$(round(k.rain; digits = 3)), track temp known $(round(k.track_temp_known; digits = 3))",
-          c.wetdev ? (!c.wetcar ? "; drivers' wet deviations" : c.wetpool ? "; wet deviations, cars pooled by works" :
-                      c.wetmin > 0 ? "; wet deviations, $(length(c.wetcars)) car-seasons with ≥ $(c.wetmin) wet laps" *
-                                     (c.wetglobal ? ", centred over all" : ", centred within season") *
-                                     (isempty(c.wetraces) ? "" : "; wet-lap offsets for $(length(c.wetraces)) races") :
-                      "; wet deviations") : "", c.racedeg ? "; a stint slope per race" * (c.rdcentred ? " (on the race-centred age)" : "") : "",
-          isempty(c.tage) ? "" : "; true tyre age: $(k.stints_used) of $(k.stints_aged) stints on used sets " *
-                                 "(median $(k.used_median_laps) earlier laps; new-set offset $(k.tyre_age_base); " *
-                                 "$(k.stints_dropped) with > $(TYREAGE_MAX_EXTRA) treated as unknown), " *
-                                 "$(round(100k.laps_aged; digits = 1))% of laps aged", ")")
+    return print(
+        io, "LapConditions($(k.laps) laps: matched $(round(k.matched; digits = 3)), lap time agrees ",
+        "$(round(k.time_agrees; digits = 3)), compound known $(round(k.compound_known; digits = 3)) ",
+        "($(k.compound_filled) filled from the stint), wet tyres $(round(k.wet; digits = 3)), rain ",
+        "$(round(k.rain; digits = 3)), track temp known $(round(k.track_temp_known; digits = 3))",
+        c.wetdev ? (
+                !c.wetcar ? "; drivers' wet deviations" : c.wetpool ? "; wet deviations, cars pooled by works" :
+                c.wetmin > 0 ? "; wet deviations, $(length(c.wetcars)) car-seasons with ≥ $(c.wetmin) wet laps" *
+                (c.wetglobal ? ", centred over all" : ", centred within season") *
+                (isempty(c.wetraces) ? "" : "; wet-lap offsets for $(length(c.wetraces)) races") :
+                "; wet deviations"
+            ) : "", c.racedeg ? "; a stint slope per race" * (c.rdcentred ? " (on the race-centred age)" : "") : "",
+        isempty(c.tage) ? "" : "; true tyre age: $(k.stints_used) of $(k.stints_aged) stints on used sets " *
+            "(median $(k.used_median_laps) earlier laps; new-set offset $(k.tyre_age_base); " *
+            "$(k.stints_dropped) with > $(TYREAGE_MAX_EXTRA) treated as unknown), " *
+            "$(round(100k.laps_aged; digits = 1))% of laps aged", ")"
+    )
 end
 
 # Shared condition effects (`cv` in `lap_loglik`): names and prior sds, laid out as
@@ -427,8 +471,10 @@ const COND_OFFSET = 1:4        # MEDIUM, HARD, INTERMEDIATE, WET against SOFT
 const COND_SLOPE = 5:8
 const COND_TT, COND_RAIN = 9, 10
 const COND_KAPPA = 11:14       # wet π, wet λ, rain π, rain λ
-cond_names(short::Bool) = vcat(COMPOUNDS[2:end], "stint·" .* COMPOUNDS[2:end], "track_temp", "rain",
-                               short ? ["κ_wet_π", "κ_wet_λ", "κ_rain_π", "κ_rain_λ"] : String[])
+cond_names(short::Bool) = vcat(
+    COMPOUNDS[2:end], "stint·" .* COMPOUNDS[2:end], "track_temp", "rain",
+    short ? ["κ_wet_π", "κ_wet_λ", "κ_rain_π", "κ_rain_λ"] : String[]
+)
 cond_sd(short::Bool) = vcat([2.0, 2.0, 5.0, 5.0], fill(1.0, 4), 1.0, 2.0, short ? fill(1.0, 4) : Float64[])
 
 # Group of each wet deviation (`wv`): car-seasons by season (centred within it), then the drivers (one group)
@@ -438,8 +484,10 @@ wet_blocks(d::LapData) = vcat(fill(1, length(d.machines)), fill(2, length(d.comp
 
 # Wet tyres and rain on lap j's shortfall: the shifts of logit q and log λ_lap (#116, with `short`)
 @inline cond_short(cv, cond::LapConditions, j) =
-    (cv[COND_KAPPA[1]] * cond.wet[j] + cv[COND_KAPPA[3]] * cond.rain[j],
-     cv[COND_KAPPA[2]] * cond.wet[j] + cv[COND_KAPPA[4]] * cond.rain[j])
+    (
+    cv[COND_KAPPA[1]] * cond.wet[j] + cv[COND_KAPPA[3]] * cond.rain[j],
+    cv[COND_KAPPA[2]] * cond.wet[j] + cv[COND_KAPPA[4]] * cond.rain[j],
+)
 
 # The two blocks of the wet deviations as one vector (car-seasons, then drivers): `vcat` of
 # tracked arrays is ambiguous for ReverseDiff, so it has its own rule (#116, `wetpool`)

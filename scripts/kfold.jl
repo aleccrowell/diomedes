@@ -29,9 +29,11 @@ if args[1] == "fold"
     println("$model, fold $k of $K: training on $(count(train)) rows, holding out $(count(!, train))")
     t = @elapsed chain = spec.family === :t4 ?
         fit_gaps(gt; n_samples, rng = Xoshiro(k), progress = false, progress_log = stdout, log_every = 100) :
-        fit_paceloss(gt; loss_duration = spec.loss_duration, era = spec.era, pace_scale = spec.pace_scale,
-                     age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, n_samples,
-                     rng = Xoshiro(k), progress = false, progress_log = stdout, log_every = 100)
+        fit_paceloss(
+            gt; loss_duration = spec.loss_duration, era = spec.era, pace_scale = spec.pace_scale,
+            age = spec.age, big_loss = spec.big_loss, slopes = spec.slopes, n_samples,
+            rng = Xoshiro(k), progress = false, progress_log = stdout, log_every = 100
+        )
     ll = heldout_loglik(chain, g, train, model)
     mkpath("output")
     serialize(path(model, K, k), (; test = findall(!, train), ll))
@@ -40,7 +42,7 @@ if args[1] == "fold"
 elseif args[1] == "compare"
     K = parse(Int, args[2])
     n = length(g.y) + length(g.lo)
-    elpd = Dict{String,Vector{Float64}}()
+    elpd = Dict{String, Vector{Float64}}()
     for model in args[3:end]
         e = fill(NaN, n)
         for k in 1:K
@@ -49,8 +51,10 @@ elseif args[1] == "compare"
             e[f.test] = elpd_rows(f.ll)
         end
         done = .!isnan.(e)
-        println("$model: elpd_kfold = $(round(sum(e[done]); digits = 1)) ± ",
-                "$(round(sqrt(count(done) * var(e[done])); digits = 1)) over $(count(done)) of $n rows")
+        println(
+            "$model: elpd_kfold = $(round(sum(e[done]); digits = 1)) ± ",
+            "$(round(sqrt(count(done) * var(e[done])); digits = 1)) over $(count(done)) of $n rows"
+        )
         elpd[model] = e
     end
     models = args[3:end]
@@ -59,8 +63,10 @@ elseif args[1] == "compare"
         m == best && continue
         d = elpd[best] .- elpd[m]
         ok = .!isnan.(d)
-        println("$best − $m: Δelpd = $(round(sum(d[ok]); digits = 1)) ± $(round(sqrt(count(ok) * var(d[ok])); digits = 1))",
-                count(ok) < n ? " (over $(count(ok)) rows with both models)" : "")
+        println(
+            "$best − $m: Δelpd = $(round(sum(d[ok]); digits = 1)) ± $(round(sqrt(count(ok) * var(d[ok])); digits = 1))",
+            count(ok) < n ? " (over $(count(ok)) rows with both models)" : ""
+        )
     end
 else
     error("usage: kfold.jl fold <model> <K> <k> [n_samples] | compare <K> <model>...")
