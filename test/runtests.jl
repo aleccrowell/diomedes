@@ -6,6 +6,7 @@ using Random
 using Statistics
 using LinearAlgebra
 using Test
+using Aqua
 using Serialization: serialize, deserialize
 using Dates: Date, Day
 using Turing: logjoint
@@ -89,6 +90,11 @@ function jolpica_fixture_cache()
 end
 
 @testset "Diomedes" begin
+    @testset "package quality (Aqua)" begin
+        # PosteriorStats: only the scripts use it, and they run in this project
+        Aqua.test_all(Diomedes; stale_deps = (; ignore = [:PosteriorStats]), persistent_tasks = false)
+    end
+
     @testset "rate limiting and retries (#166)" begin
         # a fake clock: nap advances it
         clock = Ref(1000.0)
