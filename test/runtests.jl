@@ -213,6 +213,13 @@ end
         top = wrc_top_tiers(df)
         @test top.class == ["WRC", "Rally1", "R5"]
         @test wrc_machine_key.(eachrow(top)) == ["Ford Rally1_2021", "Toyota Rally1_2022", "Skoda Rally2_2019"]
+        # events whose entries are grouped RC1/RC2 (#195); an event with no known class warns
+        rc = DataFrame(season = 2023, event_id = ["355", "355", "355", "1"], class = ["RC1", "RC2", "RC3", "Rally1"],
+                       manufacturer = "Ford")
+        @test (@test_logs wrc_top_tiers(rc)).class == ["RC1", "RC2", "Rally1"]
+        @test wrc_machine_key.(eachrow(wrc_top_tiers(rc)))[1:2] == ["Ford Rally1_2023", "Ford Rally2_2023"]
+        rc.class[4] = "RCX"
+        @test (@test_logs (:warn, r"WRC event 1 ") wrc_top_tiers(rc)).event_id == ["355", "355"]
     end
     @testset "red-flag suspensions" begin
         @test Diomedes.laptime_ms("1:16.956") ≈ 76_956

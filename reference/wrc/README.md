@@ -56,10 +56,10 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 
 | drivers with | matched | share of their stage times |
 |---|---|---|
-| ≥ 1 stage time | 268 of 826 | 69% |
-| ≥ 100 | 93 of 123 | 85% |
+| ≥ 1 stage time | 268 of 829 | 69% |
+| ≥ 100 | 93 of 124 | 84% |
 | ≥ 300 | 33 of 38 | 92% |
-| ≥ 1,000 | 7 of 7 | 100% |
+| ≥ 1,000 | 8 of 8 | 100% |
 
 **Known gaps (2026-12-10):**
 - **Not on Wikidata with a birth date** (≥ 300 stage times): Eamonn Boland, Mauro Miele, Miguel Díaz Aboitiz,
