@@ -4,7 +4,7 @@
 
 At each race, Pirelli nominates three of its dry compounds. The lap data (Jolpica laps,
 OpenF1 and FastF1 stints) only carries the relative labels SOFT, MEDIUM and HARD. This table
-gives the C-number behind each label, for every Grand Prix from 2021 to 2026 round 21.
+gives the C-number behind each label, for every Grand Prix from 2021 to 2026.
 See [#148](https://github.com/aleccrowell/diomedes/issues/148) for why it exists, and
 [#124](https://github.com/aleccrowell/diomedes/issues/124) for the lap-model work that needs it.
 
@@ -35,7 +35,7 @@ Compare C-numbers across races only within an era.
   (MIT): one Pirelli press-release URL per row, copied into `sources`. It covers 13 races of 2022,
   2023–2025, and 2026 rounds 1–14.
 - formula1.com's "What tyres will the teams and drivers have…" articles, which quote Pirelli,
-  cover 2026 rounds 15–21.
+  cover 2026 rounds 15–23.
 
 **Checks.**
 
