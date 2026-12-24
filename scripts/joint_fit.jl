@@ -30,6 +30,9 @@
 # end, so no two chains start alike), with its adapted metric and step size, the other laps' terms started
 # afresh from the laps (`other_laps_init`); it warms up for 300 iterations. #172: from=1,2, the chains in the
 # higher mode.
+# With `newraces=2026-22,2026-23` (#194), `restartfrom` is a fit of this same model on data without those races, its
+# blocks in `restartdir`: chain k starts from its chain k's last draw and metric, with entries added for the new
+# races (`joint_grow`). `dry` stops after checking the starting point.
 # `bench` times one log density and gradient of the joint model (cost and hard stops).
 using Diomedes, Statistics, Printf, Random, Serialization, CSV, DataFrames
 import Turing
@@ -44,7 +47,7 @@ const RACE_WARM_MODE = "jolpica1950-2026+partial"   # the published race fit, fo
 const LAP_TAG = "laps_2021-2026_recorded_slopes_lead_tyremgmt_starts_circ_track_dinc_big_rwalk_nostartdrv_rwrel_traffic_fpace_short_cond_wetallg_wetrace_racedegc_tyreage_pitfix_keepslow_keepwet"
 
 opt(k, d) = (i = findfirst(a -> startswith(a, k * "="), ARGS); i === nothing ? d : String(split(ARGS[i], "="; limit = 2)[2]))
-args = filter(a -> !occursin('=', a) && a != "probe", ARGS)
+args = filter(a -> !occursin('=', a) && !(a in ("probe", "dry")), ARGS)
 action = get(args, 1, "bench")
 probe = "probe" in ARGS
 alllaps = opt("alllaps", "true") == "true"     # alllaps=false: the lap part on clean laps only (diagnostics)
@@ -63,6 +66,56 @@ function block_chain_k(prefix, k)
     )
     isempty(fs) && error("no saved blocks for $(prefix)_chain$(k)")
     return reduce(vcat, [Diomedes.block_chain(joinpath("output", f)) for f in fs])
+end
+
+"""
+Starting values and metric for the joint model on data with races `new` added, from a draw `dr` and adapted metric
+`Minv` of the same model without them (#194). Entries of the earlier races keep their values, matched by race (and
+works). A new race's level starts at its mean gap plus the draw's usual offset from it, its slope at the draw's mean
+slope, its degradation at 0, a car's state at its last race's, and its other laps' group shifts at their means; new
+entries' metric is the median of the variable's old ones.
+"""
+function joint_grow(dr::NamedTuple, Minv::AbstractVector, jm, d, new)
+    vr, n = Diomedes.varranges(jm)
+    isnew = in.(d.races, Ref(Set(new)))
+    count(isnew) == length(new) || error("races $(new) aren't all in the data")
+    old_races = cumsum(.!isnew)                       # a race's index in the earlier data
+    rwk = jm.args.lm.args.rw.rwk
+    gmean(y, idx, m) = [(v = y[idx .== i]; isempty(v) ? 0.0 : mean(v)) for i in 1:m]
+    xgroup_race = zeros(Int, length(d.group_type)); xgroup_race[d.x_group] .= d.x_race
+    level(v, ybar) = (o = mean(v .- ybar[.!isnew]); ybar .+ o)
+    states_new = isnew[rwk.race]
+    fill_in(v, isn, start) = (out = float.(copy(start)); out[.!isn] .= v; out)
+    last_state = cumsum(.!states_new)                 # the works' state before a new race
+    all(i -> !states_new[i] || rwk.prev[i] > 0, eachindex(rwk.prev)) || error("a works first races in a new race")
+    grown = Dict{String, Tuple{BitVector, Function}}(
+        "lap.γ" => (isnew, v -> level(v, gmean(d.y, d.race, length(d.races)))),
+        "lap.γ1" => (isnew, v -> level(v, gmean(d.s_y, d.s_race, length(d.races)))),
+        "lap.δ" => (isnew, v -> fill(mean(v), length(isnew))),
+        "lap.u_rd" => (isnew, v -> zeros(length(isnew))),
+        "lap.xt_cr" => (states_new, v -> v[last_state]),
+        "lap.ν_x" => (isnew[xgroup_race], v -> gmean(d.x_y, d.x_group, length(d.group_type))),
+    )
+    vals = Pair{Symbol, Any}[]
+    for (k, v) in pairs(dr)
+        m = length(vr[string(k)])
+        if length(v) != m
+            isn, start = grown[string(k)]
+            length(v) == count(!, isn) && length(isn) == m || error("$k: $(length(v)) entries before, $m now")
+            v = fill_in(v, isn, start(v))
+        end
+        push!(vals, k => v)
+    end
+    # the earlier model's layout: the same variables in the same order, with the draw's lengths
+    M, pos = zeros(n), 0
+    for (k, rg) in sort!(collect(vr); by = x -> first(x[2]))
+        old = Minv[(pos + 1):(pos + length(dr[Symbol(k)]))]
+        pos += length(old)
+        M[rg] .= length(old) == length(rg) ? old : fill_in(old, grown[k][1], fill(median(old), length(rg)))
+    end
+    pos == length(Minv) && all(>(0), M) || error("the metric has $(length(Minv)) entries, the draw $pos")
+    println("added entries: ", join(["$k $(count(g[1]))" for (k, g) in grown], ", "))
+    return (; vals...), M
 end
 
 if action == "bench"
@@ -92,7 +145,20 @@ elseif action == "chain"
     δ = parse(Float64, opt("delta", "0.8"))
     wf = opt("warmfrom", "")
     rf = opt("restartfrom", "")
-    if !isempty(rf)
+    if !isempty(rf) && !isempty(opt("newraces", ""))
+        dir = opt("restartdir", "output")
+        nb = maximum(
+            parse(Int, m[1]) for m in match.(Regex("^\\Q$(rf)_chain$(k)_block\\E(\\d+)\\.jls\$"), readdir(dir)) if m !== nothing
+        )
+        b = Diomedes.read_block(joinpath(dir, "$(rf)_chain$(k)_block$nb.jls"))
+        dr, M0 = joint_grow(Diomedes.draw_params(b.chain), b.Minv, jm, d, split(opt("newraces", ""), ","))
+        init = Turing.InitFromParams(Diomedes.joint_resume_values(dr; lap = NamedTuple(p => dr[Symbol("lap.", p)] for p in Diomedes.OTHER_PARAMS if haskey(dr, Symbol("lap.", p)))))
+        external = lap_warm_sampler(M0, b.ϵ; δ)
+        println(
+            "joint chain $k (dev = $dev, x170 = $x170): $(jd); $(length(d.races)) races; from the last draw of chain $k of ",
+            "$(joinpath(dir, rf)) (block $nb, adapted metric, step ", round(b.ϵ; sigdigits = 3), ")"
+        ); flush(stdout)
+    elseif !isempty(rf)
         # restartfrom=<tag of a dev = :lap joint fit>: a draw of its chain from[k], the other laps' terms afresh
         dev === :lap || error("restartfrom restarts a dev = :lap fit")
         from = parse.(Int, split(opt("from", "1,2"), ","))
@@ -167,6 +233,12 @@ elseif action == "chain"
             "joint chain $k (dev = $dev): $(jd); race part from its starting values, lap part from lap chain $k's ",
             "last draw; metric warm on the lap part"
         ); flush(stdout)
+    end
+    if "dry" in ARGS
+        DP = Turing.DynamicPPL
+        vi = last(DP.init!!(jm, DP.VarInfo(jm), init, DP.UnlinkAll()))
+        @printf("start: log prior %.1f, log likelihood %.1f\n", DP.getlogprior(vi), DP.getloglikelihood(vi))
+        exit()
     end
     mkpath("output")
     t = @elapsed ch = Diomedes.run_nuts_checkpointed(
