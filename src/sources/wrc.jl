@@ -23,6 +23,10 @@ driven time; "Assessed", "Rally2" and "Notional" for times the organisers assign
 "HeadToHeadSuperSpecialStage"), `leg` (the day, from 1) and `road_order` (the crew's place in that day's start
 list, missing if the start list doesn't have it).
 
+`competitor_id` is the person, not the API's driver id: the API issued every driver a new id for 2026, and a few have
+several in earlier seasons, so ids are mapped to each person's earliest one (`wrc_person_ids`, #201). A season that
+shares almost no drivers with the season before gives a warning: its ids aren't in the table yet.
+
 About 300 requests per season (plus one per rally day for the start lists); responses are cached.
 """
 Base.@kwdef struct WRCTiming <: DataSource
@@ -32,6 +36,7 @@ Base.@kwdef struct WRCTiming <: DataSource
     cache_dir::String = joinpath(default_cache_dir(), "wrc")
     refresh::Bool = false
     limiter::RateLimiter = RateLimiter(0.5)
+    person_ids::Dict{String, String} = wrc_person_ids()     # empty: the API's own driver ids
 end
 
 wrc_json(src::WRCTiming, path; refresh = src.refresh) =
@@ -59,7 +64,30 @@ function fetch_results(src::WRCTiming, seasons::AbstractVector{<:Integer})
             append!(out, wrc_event(src, year, rnd.order, rnd.eventId; refresh = src.refresh || live); cols = :union)
         end
     end
+    warn_new_ids(out)
     return validate_results(out)
+end
+
+"""
+    wrc_person_ids(path = reference/wrc/driver_ids.csv) -> Dict{String, String}
+
+The timing API's driver ids that belong to a person with an earlier id => that id (#201; built by
+`scripts/wrc/build_driver_ids.py`).
+"""
+function wrc_person_ids(path = joinpath(dirname(@__DIR__), "..", "reference", "wrc", "driver_ids.csv"))
+    t = CSV.read(path, DataFrame; types = Dict(:driver_id => String, :person_id => String))
+    return Dict(t.driver_id .=> t.person_id)
+end
+
+# Warn when fewer than a fifth of a season's drivers raced the season before (a normal season: about half)
+function warn_new_ids(df::AbstractDataFrame)
+    for y in sort(unique(df.season))
+        now, before = (Set(df.competitor_id[df.season .== s]) for s in (y, y - 1))
+        (isempty(before) || length(now) < 20) && continue
+        n = length(intersect(now, before))
+        n < length(now) / 5 && @warn "only $n of $(length(now)) drivers of $y have an id from $(y - 1): new API ids?"
+    end
+    return nothing
 end
 
 function wrc_event(src::WRCTiming, season, round, event_id; refresh = src.refresh)
@@ -69,6 +97,7 @@ function wrc_event(src::WRCTiming, season, round, event_id; refresh = src.refres
     itin = api("/events/$event_id/itineraries/$(rally.itineraryId).json")
     entries = api("/events/$event_id/rallies/$(rally.rallyId)/entries.json")
     by_entry = Dict(e.entryId => e for e in entries)
+    person = src.person_ids
 
     rows = empty_results()
     rows.time_source = Union{Missing, String}[]
@@ -102,7 +131,7 @@ function wrc_event(src::WRCTiming, season, round, event_id; refresh = src.refres
                     event_name = String(ev.name),
                     event_date = maybedate(get(ev, :startDate, nothing)),
                     stage_id = String(stage.code),
-                    competitor_id = string(e.driverId),
+                    competitor_id = get(person, string(e.driverId), string(e.driverId)),
                     competitor_name = String(e.driver.fullName),
                     competitor_birth = missing,
                     codriver_id = maybestring(get(e, :codriverId, nothing)),

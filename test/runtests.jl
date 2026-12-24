@@ -233,6 +233,19 @@ end
             Set(["2019-01", "2019-02"])
     end
 
+    @testset "WRC driver ids: one per person (#201)" begin
+        ids = Diomedes.wrc_person_ids()
+        @test ids["21334"] == "670" && ids["21338"] == "762"              # Ogier and Neuville, 2026 => 2018
+        @test isempty(intersect(keys(ids), values(ids)))                  # maps straight to the person's id
+        @test ids["20445"] == "5041" && ids["21725"] == "14234"           # two people called Jorge Martínez
+        @test !haskey(ids, "5045") && !haskey(ids, "12832")               # and two called Francisco López
+        # a season whose drivers are all new to the data warns
+        df = DataFrame(season = repeat([2025, 2026]; inner = 25), competitor_id = string.(1:50))
+        @test_logs (:warn, r"only 0 of 25 drivers of 2026") Diomedes.warn_new_ids(df)
+        df.competitor_id[26:38] .= string.(1:13)
+        @test_logs Diomedes.warn_new_ids(df)
+    end
+
     @testset "WRC vehicle model normalisation" begin
         nm = Diomedes.normalise_model
         @test nm(" i20 Coupé  WRC ") == nm("I20 COUPE WRC") == "I20 COUPE WRC"
