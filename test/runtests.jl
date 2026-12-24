@@ -1681,6 +1681,13 @@ end
         @test [(r.competitor_id, r.lap) for r in eachrow(kept)] == [("a", 1), ("a", 2), ("a", 3), ("b", 1), ("c", 1), ("c", 2)]
     end
 
+    @testset "chains don't share random numbers (#199)" begin
+        # every block of every chain, and the step-size probes, draw a stream of their own
+        first_draw = [rand(Diomedes.block_rng(k, j), UInt64) for k in 1:8, j in vcat(1:200, 900_001:900_004)]
+        @test allunique(first_draw)
+        @test Diomedes.block_rng(2, 5) == Diomedes.block_rng(2, 5)
+    end
+
     @testset "step-size tuning after warm-up (#62)" begin
         Turing.@model function toy(y)
             m ~ Normal(0, 10)

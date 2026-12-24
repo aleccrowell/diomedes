@@ -329,7 +329,7 @@ lists (factor, step size, acceptance, tree depth, divergences).
 function tune_step_size(model, last, Minv, ϵ0, δ; factors = (1.15, 1.3, 1.45, 1.6), iters::Int = 15, seed::Int = 1)
     best, probe = ϵ0, Tuple[]
     for (k, f) in enumerate(factors)
-        c = draws_from(model, last, Minv, ϵ0 * f, iters; rng = Xoshiro(seed + 10_000 + k))
+        c = draws_from(model, last, Minv, ϵ0 * f, iters; rng = block_rng(seed, 900_000 + k))
         acc, depth, div = mean(c[:acceptance_rate]), mean(c[:tree_depth]), count(c[:numerical_error] .> 0)
         push!(probe, (f, ϵ0 * f, round(acc; digits = 3), round(depth; digits = 2), div))
         (acc >= δ && div == 0) || break
@@ -337,6 +337,15 @@ function tune_step_size(model, last, Minv, ϵ0, δ; factors = (1.15, 1.3, 1.45, 
     end
     return best, probe
 end
+
+"""
+    block_rng(seed, j) -> Xoshiro
+
+The random numbers of block `j` of the chain with this seed, shared with no other block of any chain (for up to
+a million blocks). Until 2026-12-24 it was `Xoshiro(seed + j)`: chains seeded 1–4 then used the same random numbers
+one block apart, which correlated their draws at about 0.8 and made R-hat and ESS too optimistic.
+"""
+block_rng(seed::Integer, j::Integer) = Xoshiro(1_000_000 * seed + j)
 
 """
     run_nuts_checkpointed(model, init, path; n_samples, n_adapts = 500, δ = 0.8, block = 100,
@@ -357,7 +366,7 @@ sampled with `fixed_nuts` at the adapted metric and step size, from the previous
 block's last draw. A block file holds its draws and that metric and step size as
 plain numbers (`read_block`), not the sampler's state: the state embeds the
 model and its data, so a later change to their types made earlier blocks
-unreadable. Block j uses `Xoshiro(seed + j)` and every block after the first is
+unreadable. Block j uses `block_rng(seed, j)` and every block after the first is
 sampled the same way whether or not the run was resumed, so a resumed run gives
 the same draws as an uninterrupted one. A kill loses at most the block in
 progress (the warm-up, if it is in block 1). With `tune_step = true`, the step
@@ -409,13 +418,13 @@ function run_nuts_checkpointed(
                     c = if external === nothing
                         run_nuts(
                             model, [init]; n_samples = nj, n_chains = 1, ensemble = MCMCSerial(),
-                            sampler = NUTS(n_adapts, δ; adtype), rng = Xoshiro(seed + j), progress = false,
+                            sampler = NUTS(n_adapts, δ; adtype), rng = block_rng(seed, j), progress = false,
                             progress_log, log_every, save_state = true, trace, trace_block = j
                         )
                     else    # warm-up run, then trimmed here (`discard_initial` is not applied to external samplers)
                         c = run_nuts(
                             model, [init]; n_samples = nj + n_adapts, n_chains = 1, ensemble = MCMCSerial(),
-                            sampler = external, rng = Xoshiro(seed + j), progress = false, progress_log,
+                            sampler = external, rng = block_rng(seed, j), progress = false, progress_log,
                             log_every, save_state = true, n_adapts, trace, trace_block = j
                         )
                         c[iter = (n_adapts + 1):(n_adapts + nj)]
@@ -427,7 +436,7 @@ function run_nuts_checkpointed(
                     fixed_step === nothing || (ϵ = Float64(fixed_step))
                     strip_state(
                         draws_from(
-                            model, last(chains), Minv, ϵ, nj; rng = Xoshiro(seed + j), progress_log,
+                            model, last(chains), Minv, ϵ, nj; rng = block_rng(seed, j), progress_log,
                             log_every, trace, trace_block = j
                         )
                     )
