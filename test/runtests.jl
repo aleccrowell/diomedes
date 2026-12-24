@@ -238,6 +238,7 @@ end
         @test ids["21334"] == "670" && ids["21338"] == "762"              # Ogier and Neuville, 2026 => 2018
         @test isempty(intersect(keys(ids), values(ids)))                  # maps straight to the person's id
         @test ids["20445"] == "5041" && ids["21725"] == "14234"           # two people called Jorge Martínez
+        @test ids["21789"] == "4776" && ids["24682"] == "19650"           # Fau (Fabrizio) and Miki (Miguel Ángel) Zaldivar
         @test !haskey(ids, "5045") && !haskey(ids, "12832")               # and two called Francisco López
         # a season whose drivers are all new to the data warns
         df = DataFrame(season = repeat([2025, 2026]; inner = 25), competitor_id = string.(1:50))

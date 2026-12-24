@@ -1,8 +1,9 @@
 # Warm start for a WRC refit after merging driver ids (#201), from a fit of the same model on the same rows with the
 # API's own ids: chain k starts from its chain k's last draw, with the metric and step size of its chain 1.
 #
-#   julia --project scripts/wrc_warm_merged_ids.jl <data> <model> <folder of the earlier fit's blocks>
+#   julia --project scripts/wrc_warm_merged_ids.jl <data> <model> <folder of the earlier fit's blocks> [its driver_ids.csv]
 #
+# Without the last argument the earlier fit is taken to have used the API's own ids.
 # A person takes the values of their earliest id. In the earlier fit 2026 had no drivers in common with other
 # seasons, so its level floated against them; merging fixes it. People first seen in 2026 move by the mean difference
 # between the returning drivers' two ids, and each stage's level moves by its crews' mean change, so the stages'
@@ -11,10 +12,11 @@ using Diomedes, Serialization, Statistics
 
 include("gap_data.jl")
 data, name, dir = ARGS[1], ARGS[2], ARGS[3]
+old_table = length(ARGS) > 3 ? Diomedes.wrc_person_ids(ARGS[4]) : Dict{String, String}()
 s = model_spec(name)
 res, g = gap_data(data)
 ids = WRCTiming().person_ids
-raw = fetch_results(WRCTiming(person_ids = Dict{String, String}()), 2018:2026)
+raw = fetch_results(WRCTiming(person_ids = old_table), 2018:2026)
 key(r) = (r.event_id, r.stage_id, r.entrant, r.machine_id, r.time_ms, r.road_order, get(ids, r.competitor_id, r.competitor_id))
 rawid = Dict(key(r) => r.competitor_id for r in eachrow(raw))
 row_raw = [rawid[key(r)] for r in eachrow(g.rows)]
@@ -49,7 +51,8 @@ for k in 1:4
     θ = Diomedes.draw_params(Diomedes.block_chain(joinpath(dir, "gap_$(data)_$(name)_chain$(k)_block$n.jls")))
     length(θ.a_comp) == no && length(θ.γ) == length(g.races) || error("not a fit of these rows: $(length(θ.a_comp)) drivers")
     a = pick(θ.a_comp, 1)
-    Δ = mean(θ.a_comp[o_row[returning]] .- a[g.t_comp[returning]])
+    # with the API's own ids, 2026 floated: people first seen then move with the returning drivers
+    Δ = isempty(old_table) ? mean(θ.a_comp[o_row[returning]] .- a[g.t_comp[returning]]) : 0.0
     a[fresh] .-= Δ
     d_row = (θ.a_comp[o_row] .- mean(θ.a_comp)) .- (a[g.t_comp] .- mean(a))
     dγ, cnt = zeros(length(g.races)), zeros(length(g.races))

@@ -38,14 +38,15 @@ special (SS1) was tarmac. No other WRC round 2018–2026 has surfaces in its sta
 
 `python3 scripts/wrc/build_driver_ids.py`, used by `fetch_results(WRCTiming(), …)`
 ([#201](https://github.com/aleccrowell/diomedes/issues/201)). The timing API gave every driver a new id for 2026:
-none of that season's 197 ids was used before, and 139 of them are returning drivers. A few drivers have several ids
-in earlier seasons. The table maps 164 ids to the person's earliest one (866 ids, 702 people in the top two tiers).
+none of that season's 197 ids was used before, and 142 of them are returning drivers. A few drivers have several ids
+in earlier seasons. The table maps 171 ids to the person's earliest one (866 ids, 695 people in the top two tiers).
 
-- **Matched** on name and country, or by hand with the reason given (`basis`). No two merged ids are ever in one rally.
-- **Kept apart:** two people called Jorge Martínez, two called Francisco López, and fathers entered as "Sr.".
-- **Undecided, kept apart:** Matías Domínguez (S.), and Miguel Ángel Zaldivar, who may be Miguel Zaldivar Sr. Each has
-  one or two rallies.
-- **A new season:** add its rounds to `surfaces.csv` and rerun; the script stops on a shared name it can't decide.
+- **Matched** on name and country, or by hand with the reason given (`basis`), for nicknames and short names. No two
+  merged ids are ever in one rally.
+- **Kept apart:** two people called Jorge Martínez and two called Francisco López. A father entered as "Sr." is not
+  merged with his son.
+- **A new season:** add its rounds to `surfaces.csv` and rerun; the script stops on a shared name it can't decide,
+  and prints people who share part of a name and a co-driver.
 
 ## `birth_dates.csv`: drivers' birth dates (generated)
 
@@ -69,9 +70,9 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 
 | drivers with | matched | share of their stage times |
 |---|---|---|
-| ≥ 1 stage time | 210 of 674 | 69% |
-| ≥ 100 | 84 of 115 | 83% |
-| ≥ 300 | 36 of 43 | 90% |
+| ≥ 1 stage time | 209 of 667 | 70% |
+| ≥ 100 | 85 of 115 | 85% |
+| ≥ 300 | 37 of 43 | 92% |
 | ≥ 1,000 | 10 of 10 | 100% |
 
 **Known gaps (2026-12-10):**
