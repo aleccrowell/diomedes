@@ -3,8 +3,8 @@
 ## Stage times
 
 WRC special stages are "races": every competitor on a stage is timed, so there
-are no lapped cars. Classes share stages: 1,708 of the 1,712 stages fitted
-(2018–2026, 108 rallies) have both Rally1 and Rally2 cars. Cars are grouped by
+are no lapped cars. Classes share stages: 1,749 of the 1,753 stages fitted
+(2018–2026, 111 rallies) have both Rally1 and Rally2 cars. Cars are grouped by
 manufacturer × tier × season, because the entrant teams are too many to use as
 levels ([#10](https://github.com/aleccrowell/diomedes/issues/10)). Stage
 results are much noisier than F1 races ([#10](https://github.com/aleccrowell/diomedes/issues/10)).
@@ -16,6 +16,16 @@ Two kinds of stage time are left out ([#82](https://github.com/aleccrowell/diome
 - **Super specials:** short spectator stages of about 2.5 km, often run
   head-to-head.
 
+## One id per driver
+
+The timing API gave every driver a new id for 2026, and a few have several in
+earlier seasons. Drivers are matched across ids by name and country, and by hand
+for nicknames and short names, in a reference table
+(`reference/wrc/driver_ids.csv`,
+[#201](https://github.com/aleccrowell/diomedes/issues/201)). Before that, everyone
+who returned in 2026 counted as two drivers, and nothing tied 2026 to earlier
+seasons.
+
 ## Surfaces and road position
 
 Each stage's surface comes from a reference table
@@ -26,7 +36,7 @@ Catalunya 2018 and 2019 mixed gravel and tarmac, and have a surface per stage
 timing API's own surface field.
 
 Each crew's road position is its place in that day's start list, from the
-timing data. 98.7% of driven times have one; the rest are treated as the
+timing data. 98.9% of driven times have one; the rest are treated as the
 middle of the stage's order.
 
 ## What the model leaves out

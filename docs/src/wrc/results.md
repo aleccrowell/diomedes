@@ -90,9 +90,10 @@ add to their expected time.
 <ul>
 <li><b>Faster drivers slip less.</b> Among drivers with at least 300 stage times, typical pace and the
   routine-slip offset correlate with r = <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="corr" data-x="pace_part_mean" data-y="incident_mean" data-filter="stages>=300" data-format="2">…</span>.</li>
-<li><b>Faster drivers' losses are more often big.</b> Typical pace and the incident offset correlate with
-  r = <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="corr" data-x="pace_part_mean" data-y="big_offset_mean" data-filter="stages>=300" data-format="2">…</span>: when the professionals do lose time, it is
-  more likely to be a big loss, plausibly because they push harder.</li>
+<li><b>Faster drivers' losses are somewhat more often big</b> across the whole field (a correlation of −0.22 in the
+  model's joint prior, see the model page). Among drivers with at least 300 stage times alone it is weaker,
+  r = <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="corr" data-x="pace_part_mean" data-y="big_offset_mean" data-filter="stages>=300" data-format="2">…</span>, too weak to
+  be sure of its direction.</li>
 <li><b>Incident cost ranges from <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="min" data-x="incident_part_mean" data-filter="stages>=300" data-format="2">…</span>% to <span class="diomedes-stat" data-path="assets/data/wrc/drivers.csv" data-stat="max" data-x="incident_part_mean" data-filter="stages>=300" data-format="2">…</span>%</b>
   of stage time against the average driver, among drivers with at least 300 stage times.</li>
 </ul>
