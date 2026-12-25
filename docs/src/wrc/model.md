@@ -59,13 +59,25 @@ F1's units left WRC posteriors deep in the prior tails
 
 ## Fitting
 
-Four chains of 1,000 draws each, saved in blocks
-(`scripts/gap_fit.jl wrc2018-2026 <model> chain k block=25`), after 300 warm-up
-iterations. Each chain started from the last draw of a chain of the previous
-fit, which had one loss offset per driver, translated to the new terms. Its loss
-offsets became the routine-slip offsets, and each driver's pace moved by their
-extra routine loss. The incident offsets started at zero. The chains also took
-that fit's adapted metric and step size (`scripts/wrc_warm_from_fit.jl`).
+Four chains of 2,000 draws each, saved in blocks
+(`scripts/gap_fit.jl wrc2018-2026 <model> chain k block=25`). Each chain started
+from the last draw and adapted metric of a chain of an earlier fit of this model,
+which had some drivers under two ids; each person took the values of their
+earliest id (`scripts/wrc_warm_merged_ids.jl`,
+[#201](https://github.com/aleccrowell/diomedes/issues/201)). A warm-up of 100
+iterations then set the step size.
+
+Every block of every chain has its own random numbers. In fits before
+2026-12-24 neighbouring chains repeated each other's, one block apart, so their
+convergence figures were too optimistic
+([#199](https://github.com/aleccrowell/diomedes/issues/199)). Because the chains
+start from related fits, their first and second halves were compared too, not
+only the chains with each other.
+
+The slowest quantity is the baseline chance of a loss on a stage, which trades
+off against the stages' levels. Race pace, typical pace and incident cost hardly
+depend on it. Routine slips and clean-run pace do, and have the fewest effective
+draws of the drivers' figures.
 
 Earlier, the first fit with the rally terms started warm-up from the 2018–2025 fit's posterior scales and
 from its driver and car-season estimates (`scripts/wrc_warm_metric.jl`). From a
@@ -100,7 +112,7 @@ pace on every stage. Only the big losses add to a driver's expected time.
 **Joint prior.** a is sampled as before (Student-t). o and b depend on a's
 standardised value through three partial correlations, with scales of their
 own. In this fit, faster drivers slip much less (the correlation of pace with
-the routine-slip offset is 0.87, slower = more slips), and their losses are
+the routine-slip offset is 0.88, slower = more slips), and their losses are
 somewhat more often big (−0.22).
 
 **Race pace** is typical pace plus the incident cost in the reference stage,
@@ -108,7 +120,10 @@ somewhat more often big (−0.22).
 
 Against the same model with one loss offset per driver that moved the average
 with every loss (the previous WRC model), PSIS-LOO on the same 53,800 stage
-times favours this one by 177 (standard error 41).
+times favours this one by 177 (standard error 41). This comparison and the ones
+below were made on earlier fits, before three rallies were added
+([#195](https://github.com/aleccrowell/diomedes/issues/195)) and drivers' ids were
+merged; they weren't repeated.
 
 ## Road position: walk against slope
 

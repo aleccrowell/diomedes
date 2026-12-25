@@ -2,73 +2,73 @@
     "model": "pl_km_rw_kappa_big_cdrv_tdrv_rgam_surf_roadw_jdrv",
     "fit": "gap_wrc2018-2026_pl_km_rw_kappa_big_cdrv_tdrv_rgam_surf_roadw_jdrv",
     "chains": 4,
-    "draws_per_chain": 1000,
+    "draws_per_chain": 2000,
     "data": "WRC 2018–2026 driven stage times (organiser-assigned times and super specials left out), top two tiers (Rally1 incl. WRC, Rally2 incl. R5), wrc.com timing API; surfaces from reference/wrc/",
     "rows": {
-        "stage_times": 53800,
-        "drivers": 822,
+        "stage_times": 54846,
+        "drivers": 665,
         "car_seasons": 87,
-        "stages": 1712,
-        "rallies": 108
+        "stages": 1753,
+        "rallies": 111
     },
     "convergence": {
-        "max_rhat": 1.04,
-        "min_ess": 94.1,
-        "divergences": 0,
+        "max_rhat": 1.041,
+        "min_ess": 169.4,
+        "divergences": 2,
         "groups": {
             "drivers": {
-                "max_rhat": 1.017,
-                "min_ess": 147.4,
-                "worst": "17305"
+                "max_rhat": 1.004,
+                "min_ess": 2839.7,
+                "worst": "3201"
             },
             "cars": {
-                "max_rhat": 1.004,
-                "min_ess": 578.8,
-                "worst": "Toyota Rally2_2026"
+                "max_rhat": 1.002,
+                "min_ess": 6509,
+                "worst": "Ford Rally1_2020"
             },
             "dinc": {
-                "max_rhat": 1.017,
-                "min_ess": 252.7,
-                "worst": "2475"
+                "max_rhat": 1.018,
+                "min_ess": 355.8,
+                "worst": "534"
             },
             "dsurf": {
-                "max_rhat": 1.011,
-                "min_ess": 471.5,
+                "max_rhat": 1.005,
+                "min_ess": 1100.3,
                 "worst": "17305 s1"
             },
             "road": {
-                "max_rhat": 1.004,
-                "min_ess": 1471.9,
+                "max_rhat": 1.001,
+                "min_ess": 5137.7,
                 "worst": "snow bin 10"
             },
             "races": {
-                "max_rhat": 1.04,
-                "min_ess": 105.7,
-                "worst": "π wrc/154/SS15"
+                "max_rhat": 1.033,
+                "min_ess": 205.7,
+                "worst": "π wrc/540/SS4"
             },
             "rally": {
-                "max_rhat": 1.008,
-                "min_ess": 541.8,
-                "worst": "rally 91"
+                "max_rhat": 1.012,
+                "min_ess": 948.5,
+                "worst": "rally 89"
             },
             "scalars": {
-                "max_rhat": 1.034,
-                "min_ess": 94.1,
+                "max_rhat": 1.041,
+                "min_ess": 169.4,
                 "worst": "a_π"
             },
             "circ": {
-                "max_rhat": 1.009,
-                "min_ess": 1232.8,
-                "worst": "Skoda Rally2_2026 x1"
+                "max_rhat": 1.003,
+                "min_ess": 6546.1,
+                "worst": "Ford Rally2_2025 x3"
             },
             "binc": {
-                "max_rhat": 1.008,
-                "min_ess": 1463.4,
+                "max_rhat": 1.003,
+                "min_ess": 3753.6,
                 "worst": "3201"
             }
         }
     },
     "exported_by": "scripts/export_site.jl wrc",
-    "export_commit": "a01fb36",
-    "date": "2026-12-12"
+    "export_commit": "ea19e10",
+    "date": "2026-12-25"
 }
