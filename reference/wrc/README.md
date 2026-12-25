@@ -34,6 +34,20 @@ Rally Catalunya 2018 and 2019, 35 stages. The API's stage names carry the surfac
 the 2019 season article's note: first leg on gravel, second and third on tarmac. The 2018 Barcelona super
 special (SS1) was tarmac. No other WRC round 2018–2026 has surfaces in its stage names.
 
+## `driver_ids.csv`: one id per person (generated)
+
+`python3 scripts/wrc/build_driver_ids.py`, used by `fetch_results(WRCTiming(), …)`
+([#201](https://github.com/aleccrowell/diomedes/issues/201)). The timing API gave every driver a new id for 2026:
+none of that season's 197 ids was used before, and 142 of them are returning drivers. A few drivers have several ids
+in earlier seasons. The table maps 171 ids to the person's earliest one (866 ids, 695 people in the top two tiers).
+
+- **Matched** on name and country, or by hand with the reason given (`basis`), for nicknames and short names. No two
+  merged ids are ever in one rally.
+- **Kept apart:** two people called Jorge Martínez and two called Francisco López. A father entered as "Sr." is not
+  merged with his son.
+- **A new season:** add its rounds to `surfaces.csv` and rerun; the script stops on a shared name it can't decide,
+  and prints people who share part of a name and a co-driver.
+
 ## `birth_dates.csv`: drivers' birth dates (generated)
 
 `python3 scripts/wrc/build_birth_dates.py`, for the career slopes and an age curve.
@@ -56,10 +70,10 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 
 | drivers with | matched | share of their stage times |
 |---|---|---|
-| ≥ 1 stage time | 268 of 829 | 69% |
-| ≥ 100 | 93 of 124 | 84% |
-| ≥ 300 | 33 of 38 | 92% |
-| ≥ 1,000 | 8 of 8 | 100% |
+| ≥ 1 stage time | 209 of 667 | 70% |
+| ≥ 100 | 85 of 115 | 85% |
+| ≥ 300 | 37 of 43 | 92% |
+| ≥ 1,000 | 10 of 10 | 100% |
 
 **Known gaps (2026-12-10):**
 - **Not on Wikidata with a birth date** (≥ 300 stage times): Eamonn Boland, Mauro Miele, Miguel Díaz Aboitiz,
@@ -70,7 +84,6 @@ A name that matches several people is left out (see below). `birth_dates_manual.
   Triviño, 1972 or 1973). Rachele Somaschini has two items. The full list is in the builder's output.
 - **1 January dates:** Rossel, Verschueren, Llarena, Miguel María García and Tukiainen (5–87 stage times) have
   1 January dates, possibly year-only, so their age may be off by up to a year.
-- **Rows by driver id:** the API sometimes gives one person two `driver_id`s (Léo Rossel), so a person can
-  have two rows.
+- **One row per person:** `driver_id` is the person's id from `driver_ids.csv`.
 - **Rate limits:** Wikidata and Wikipedia rate-limit fast clients. The builder caches every response, spaces
   requests, and waits out HTTP 429 (Retry-After).

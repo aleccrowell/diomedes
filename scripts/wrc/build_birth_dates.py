@@ -35,6 +35,11 @@ DRIVER_OCCUPATIONS = {"Q10842936", "Q378622", "Q47528017"}
 MOTOR_SPORTS = {"Q190576", "Q5367", "Q5386"}
 
 
+# one id per person (#201)
+with open(os.path.join(ROOT, "reference", "wrc", "driver_ids.csv"), encoding="utf-8") as _f:
+    PERSON = {r["driver_id"]: r["person_id"] for r in csv.DictReader(_f)}
+
+
 def api(path):
     f = os.path.join(WRC_CACHE, hashlib.sha1((BASE + path).encode()).hexdigest() + ".json")
     return json.load(open(f)) if os.path.exists(f) else None
@@ -88,8 +93,9 @@ def drivers():
                 g = (e.get("group") or {}).get("name")
                 if g in TIERS and not (g == "WRC" and year >= 2022):
                     d = e["driver"]
-                    tier[e["entryId"]] = str(e["driverId"])
-                    info[str(e["driverId"])] = (d.get("firstName") or "", d.get("lastName") or "", d.get("fullName") or "",
+                    pid = PERSON.get(str(e["driverId"]), str(e["driverId"]))
+                    tier[e["entryId"]] = pid
+                    info[pid] = (d.get("firstName") or "", d.get("lastName") or "", d.get("fullName") or "",
                                                 (d.get("country") or {}).get("name", ""))
             if not it:
                 continue
