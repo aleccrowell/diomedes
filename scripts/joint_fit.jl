@@ -33,6 +33,8 @@
 # With `newraces=2026-22,2026-23` (#194), `restartfrom` is a fit of this same model on data without those races, its
 # blocks in `restartdir`: chain k starts from its chain k's last draw and metric, with entries added for the new
 # races (`joint_grow`). `dry` stops after checking the starting point.
+# `step=<x>` samples the blocks not yet saved (after the first) at this step size, for a chain whose adapted one is
+# needlessly small (#194: chain 3 at acceptance 0.94 doubled its trajectories; the others' step fixed that).
 # `bench` times one log density and gradient of the joint model (cost and hard stops).
 using Diomedes, Statistics, Printf, Random, Serialization, CSV, DataFrames
 import Turing
@@ -246,7 +248,7 @@ elseif action == "chain"
         n_samples = parse(Int, opt("draws", "1000")),
         n_adapts = parse(Int, opt("warmup", isempty(wf) && isempty(rf) ? "500" : "300")),
         δ, block = parse(Int, opt("block", "25")), seed = k, progress_log = stdout,
-        external
+        external, fixed_step = isempty(opt("step", "")) ? nothing : parse(Float64, opt("step", ""))
     )
     println("chain $k: $(round(t / 60; digits = 1)) min, mean leapfrog steps per draw $(round(mean(ch[:n_steps]); digits = 1))")
 elseif action == "check"
