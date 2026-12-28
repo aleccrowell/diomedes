@@ -6,7 +6,10 @@
 # <f1db csv dir>: the unzipped `f1db-csv.zip` of an F1DB release
 # (github.com/f1db/f1db). Within each race, a Jolpica row matches the F1DB entries
 # whose driver surname is in its name; ties (two drivers of one surname, a driver
-# in two cars) are broken by first name, then laps completed. Rows without a
+# in two cars) are broken by first name, then laps completed. An entry whose driver has
+# the row's birth date matches whatever its name (Jolpica calls Boy Hayje "Boy Lunger"),
+# and one with another birth date and another first name never does (Phil Hill's 1963
+# entries without a start had matched Graham Hill). Rows without a
 # unique match are reported, not written.
 
 using Diomedes, DataFrames, CSV, Unicode
@@ -23,6 +26,7 @@ lastname = Dict(r.id => r.lastName for r in eachrow(drv))
 
 fold(s) = lowercase(filter(isletter, Unicode.normalize(String(s); stripmark = true)))
 first_name = Dict(r.id => fold(r.firstName) for r in eachrow(drv))
+born = Dict(r.id => string(r.dateOfBirth) for r in eachrow(drv))
 # names Jolpica gives differently: the F1DB driver id => a folded part of the Jolpica name
 const ALIAS = Dict("birabongse-bhanudej" => "bira")
 # the F1DB surname, or any part of a double-barrelled one (Giraud-Cabantous, Schwelm Cruz, Sainz Jr.)
@@ -42,7 +46,9 @@ bad = String[]
 used = Set{Int}()
 for r in eachrow(jol)
     name = fold(r.competitor_name)
-    cand = filter(i -> surname_in(f1.driverId[i], name), get(byrace, (r.season, r.round), Int[]))
+    entries, birth = get(byrace, (r.season, r.round), Int[]), string(r.competitor_birth)
+    cand = filter(i -> born[f1.driverId[i]] == birth, entries)
+    isempty(cand) && (cand = filter(i -> surname_in(f1.driverId[i], name) && startswith(name, first_name[f1.driverId[i]]), entries))
     # same surname in one race (Hill, Schumacher) or a driver in two cars: first name, then laps
     length(cand) > 1 && (c = filter(i -> startswith(name, first_name[f1.driverId[i]]), cand); isempty(c) || (cand = c))
     length(cand) > 1 && !ismissing(r.laps) && (c = filter(i -> coalesce(f1.laps[i], -1) == r.laps, cand); isempty(c) || (cand = c))
