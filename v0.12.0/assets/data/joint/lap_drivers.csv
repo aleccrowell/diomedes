@@ -1,0 +1,39 @@
+id,name,laps,races,mean,sd,tyre_mean,tyre_sd,in_race
+max_verstappen,Max Verstappen,6724,132,-1.1859,0.1198,0.0063,0.0159,true
+perez,Sergio Pérez,5130,108,-0.8072,0.1255,0.0042,0.0179,true
+norris,Lando Norris,6805,133,-0.7512,0.1149,-0.0323,0.0183,true
+antonelli,Andrea Kimi Antonelli,2313,46,-0.6455,0.1477,-0.0244,0.0214,false
+arvid_lindblad,Arvid Lindblad,994,21,-0.599,0.1489,0.0299,0.0268,false
+leclerc,Charles Leclerc,6542,130,-0.5622,0.1145,0.0058,0.0154,true
+hadjar,Isack Hadjar,2108,43,-0.5455,0.1192,0.0383,0.0209,false
+piastri,Oscar Piastri,4558,89,-0.5076,0.1306,0.0209,0.02,false
+vettel,Sebastian Vettel,2032,41,-0.4993,0.139,-0.0543,0.0232,true
+hamilton,Lewis Hamilton,6747,133,-0.4577,0.1144,0.0476,0.0152,true
+alonso,Fernando Alonso,6365,136,-0.4312,0.1172,-0.0797,0.0165,true
+sainz,Carlos Sainz,6452,128,-0.4127,0.1196,-0.0477,0.0155,true
+albon,Alexander Albon,4995,106,-0.3601,0.1099,-0.0689,0.016,true
+raikkonen,Kimi Räikkönen,931,18,-0.3367,0.2562,-0.0883,0.0362,true
+russell,George Russell,6743,134,-0.2919,0.1148,0.0049,0.0161,true
+bearman,Oliver Bearman,2321,49,-0.2719,0.1166,-0.0864,0.0185,false
+stroll,Lance Stroll,6011,131,-0.2616,0.1121,-0.0592,0.0179,true
+gasly,Pierre Gasly,6436,131,-0.2528,0.1069,-0.0155,0.0129,true
+lawson,Liam Lawson,2782,57,-0.195,0.1166,-0.0497,0.0188,false
+colapinto,Franco Colapinto,2382,48,-0.1898,0.1118,-0.0117,0.0172,false
+hulkenberg,Nico Hülkenberg,4425,92,-0.1553,0.1224,0.025,0.0204,true
+ocon,Esteban Ocon,6233,127,-0.149,0.1068,0.0173,0.0138,true
+kubica,Robert Kubica,112,2,-0.1284,0.3054,-0.0037,0.0472,true
+ricciardo,Daniel Ricciardo,3381,66,-0.0675,0.1323,-0.0363,0.0169,true
+bortoleto,Gabriel Bortoleto,2108,43,-0.0632,0.1354,0.1261,0.0258,false
+doohan,Jack Doohan,245,5,-0.0246,0.1195,-0.0312,0.031,false
+tsunoda,Yuki Tsunoda,5329,109,-0.0042,0.1034,-0.0174,0.0133,false
+zhou,Guanyu Zhou,3122,67,0.0033,0.1145,0.019,0.0227,false
+latifi,Nicholas Latifi,2010,42,0.0043,0.1186,0.1004,0.0223,true
+mick_schumacher,Mick Schumacher,1943,41,0.01,0.133,-0.0575,0.0267,false
+sargeant,Logan Sargeant,1679,36,0.0208,0.1127,0.0906,0.0214,false
+giovinazzi,Antonio Giovinazzi,1101,21,0.0457,0.27,0.0556,0.0346,true
+bottas,Valtteri Bottas,4952,108,0.065,0.1231,0.004,0.0199,true
+kevin_magnussen,Kevin Magnussen,3055,63,0.0691,0.1351,-0.0229,0.0213,true
+de_vries,Nyck de Vries,533,11,0.1595,0.1125,0.0227,0.0281,false
+rafael_camara,Rafael Camara,203,4,0.3487,0.1559,0.1148,0.0478,false
+ryo_hirakawa,Ryo Hirakawa,53,1,0.5945,0.1638,0.0663,0.0525,false
+mazepin,Nikita Mazepin,872,18,0.7184,0.1595,-0.0125,0.0359,false

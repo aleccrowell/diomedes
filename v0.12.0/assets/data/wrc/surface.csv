@@ -1,0 +1,598 @@
+kind,id,name,surface,mean,sd,q05,q95,stage_times
+driver,10319,Eduard PONS,tarmac,-1.0933,0.6861,-2.2118,0.0569,16
+driver,10702,Fabio SCHWARZ,tarmac,0.6457,0.3136,0.1271,1.1575,30
+driver,1246,Sébastien LOEB,tarmac,-0.0132,0.3043,-0.5069,0.4927,85
+driver,12460,Yuki YAMAMOTO,tarmac,0.2677,0.2119,-0.08,0.614,119
+driver,12462,Hikaru KOGURE,tarmac,0.2602,0.3077,-0.2457,0.7721,62
+driver,12469,Patrick O'BRIEN,tarmac,2.2586,0.5741,1.334,3.2024,20
+driver,1250,Jari HUTTUNEN,tarmac,1.2237,0.227,0.853,1.5937,112
+driver,1253,Marco BULACIA,tarmac,0.8047,0.2238,0.4299,1.1718,118
+driver,1262,Ricardo TRIVIÑO,tarmac,2.957,0.5078,2.1039,3.789,36
+driver,12815,Sarah RUMEAU,tarmac,0.3128,1.2085,-1.6791,2.3204,15
+driver,12832,Francisco LÓPEZ,tarmac,-0.9778,1.1076,-2.7949,0.8935,11
+driver,13283,Jarosław KOŁTUN,tarmac,0.2121,1.2118,-1.7968,2.2078,13
+driver,14224,Juan Carlos PERALTA,tarmac,1.2277,0.5484,0.3221,2.1139,14
+driver,14591,John WARTIQUE,tarmac,-0.9158,1.3468,-3.1237,1.31,14
+driver,14596,Maurizio CHIARANI,tarmac,-6.5696,0.5795,-7.5112,-5.5949,67
+driver,14810,Charles MUNSTER,tarmac,-1.0334,1.2437,-3.0883,1.0244,15
+driver,17305,Nikolay GRYAZIN,tarmac,0.4095,0.154,0.1511,0.6601,436
+driver,17308,Léo ROSSEL,tarmac,0.6724,0.3094,0.1657,1.1833,83
+driver,17310,Pablo SARRAZIN,tarmac,1.4803,0.361,0.8974,2.0725,55
+driver,17318,Diego DOMÍNGUEZ,tarmac,0.599,0.2483,0.1939,1.0031,50
+driver,17644,Giovanni TRENTIN,tarmac,-0.2574,0.3138,-0.7786,0.243,27
+driver,1807,Fabio ANDOLFI,tarmac,-0.8354,0.2757,-1.2818,-0.3838,66
+driver,1824,Mauro MIELE,tarmac,-2.0831,0.2867,-2.5555,-1.6023,234
+driver,2060,Khalid AL QASSIMI,tarmac,2.0377,0.7829,0.7415,3.3178,11
+driver,2084,Pontus TIDEMAND,tarmac,0.7592,0.4811,-0.0357,1.5336,19
+driver,2092,Stéphane LEFEBVRE,tarmac,0.8681,0.3162,0.3485,1.3821,135
+driver,21168,Adrien MOSCA,tarmac,0.2788,0.5593,-0.6327,1.1715,9
+driver,21354,Jon ARMSTRONG,tarmac,0.0961,0.3166,-0.4193,0.6234,55
+driver,21378,Mattéo CHATILLON,tarmac,-0.2542,1.2086,-2.2249,1.7532,12
+driver,21380,Eliott DELECOUR,tarmac,-0.2627,1.2144,-2.2387,1.7496,13
+driver,21382,Arthur PELAMOURGUES,tarmac,-2.059,0.6097,-3.0503,-1.0582,40
+driver,21664,Mille JOHANSSON,tarmac,0.3943,0.3262,-0.1409,0.9318,27
+driver,21668,Taylor GILL,tarmac,-0.1135,0.3832,-0.7447,0.5138,20
+driver,21803,Andrea LAFARJA,tarmac,3.2942,0.5089,2.4523,4.1147,27
+driver,2469,Pierre-Louis LOUBET,tarmac,0.1927,0.1985,-0.1337,0.5198,155
+driver,2475,Kajetan KAJETANOWICZ,tarmac,0.7471,0.1619,0.4753,1.0122,236
+driver,3049,Emil LINDHOLM,tarmac,0.4984,0.1664,0.2206,0.7754,195
+driver,3125,Jourdan SERDERIDIS,tarmac,0.7242,0.3587,0.1269,1.3033,79
+driver,3131,Nil SOLANS,tarmac,0.0572,0.3327,-0.498,0.5989,55
+driver,3149,Jose Antonio SUAREZ,tarmac,-0.5587,0.5487,-1.4508,0.3461,19
+driver,3152,Albert VON THURN UND TAXIS,tarmac,-2.2825,0.7031,-3.4245,-1.0964,27
+driver,3167,Tom KRISTENSSON,tarmac,0.0101,0.4695,-0.771,0.7781,11
+driver,3228,Simone TEMPESTINI,tarmac,1.296,0.3445,0.7364,1.8615,57
+driver,3230,Christopher INGRAM,tarmac,0.3934,0.2214,0.0334,0.764,145
+driver,3242,Georgios VASILAKIS,tarmac,-0.9961,0.7206,-2.1951,0.1529,14
+driver,4068,Eric CAMILLI,tarmac,-0.3877,0.221,-0.7471,-0.0173,185
+driver,4077,Rhys YATES,tarmac,-0.3374,0.335,-0.8824,0.2209,67
+driver,4088,Paulo NOBRE,tarmac,0.2446,1.3017,-1.8794,2.3816,5
+driver,4508,Ken BLOCK,tarmac,0.6036,1.6173,-2.0096,3.3018,1
+driver,4509,Jan KOPECKY,tarmac,-0.2099,0.2493,-0.6192,0.1977,90
+driver,4515,Petter SOLBERG,tarmac,0.9545,0.6196,-0.0652,1.9877,11
+driver,4518,Sylvain MICHEL,tarmac,0.8516,1.0761,-0.9257,2.5893,1
+driver,4520,Pepe LÓPEZ,tarmac,-0.4057,0.2913,-0.886,0.0736,98
+driver,4521,Albert ORRIOLS,tarmac,-2.64,1.2403,-4.5505,-0.4689,11
+driver,4523,Jean-Michel RAOUX,tarmac,0.2737,0.4113,-0.4107,0.954,71
+driver,4615,Armin KREMER,tarmac,-0.8269,0.2167,-1.1823,-0.463,137
+driver,4676,Adrien FOURMAUX,tarmac,0.3177,0.166,0.0432,0.5894,391
+driver,4679, “PEDRO”,tarmac,-0.4488,0.5406,-1.3108,0.4567,59
+driver,4689,Bertrand PIERRAT,tarmac,-1.0932,1.3274,-3.2843,1.105,26
+driver,4695,Matteo GAMBA,tarmac,-3.8186,0.6829,-4.9331,-2.69,53
+driver,4701,Claudio MARENCO,tarmac,-1.7725,1.3086,-3.9112,0.3612,3
+driver,4706,Silvano PATERA,tarmac,-1.8335,1.2614,-3.9025,0.231,28
+driver,4708,Rachele SOMASCHINI,tarmac,-2.6797,0.5223,-3.5344,-1.8237,46
+driver,4727,Yohan ROSSEL,tarmac,0.5759,0.1817,0.2766,0.8726,310
+driver,4771,Eyvind BRYNILDSEN,tarmac,0.3815,0.3622,-0.2136,0.9785,20
+driver,4776,Fau ZALDIVAR,tarmac,1.9243,0.225,1.5589,2.2932,83
+driver,4777,Sean JOHNSTON,tarmac,0.2698,0.3029,-0.2301,0.769,85
+driver,4884,Benito GUERRA,tarmac,0.8728,0.3685,0.2645,1.4718,39
+driver,4929,Jan SOLANS,tarmac,0.5373,0.1975,0.2137,0.8628,95
+driver,5144,Dominik DINKEL,tarmac,-2.473,0.6072,-3.4621,-1.4772,17
+driver,5155,Georg LINNAMÄE,tarmac,1.4947,0.1983,1.1676,1.8185,128
+driver,5182,Pablo BIOLGHINI,tarmac,-3.3507,0.5357,-4.2347,-2.483,18
+driver,5189,Andrea CRUGNOLA,tarmac,-2.1291,0.6334,-3.1651,-1.0881,13
+driver,5194,Luciano COBBE,tarmac,0.0264,1.4397,-2.3808,2.3614,1
+driver,524,Ott TÄNAK,tarmac,0.4495,0.1697,0.1659,0.723,418
+driver,526,Jari-Matti LATVALA,tarmac,-0.1634,0.2476,-0.5675,0.2439,99
+driver,5279,Grégoire MUNSTER,tarmac,-0.3654,0.1873,-0.6763,-0.0601,314
+driver,5280,Sami PAJARI,tarmac,1.0387,0.1618,0.7676,1.2976,227
+driver,5295,Lauri JOONA,tarmac,0.7164,0.2763,0.2661,1.1714,20
+driver,5315,Pieter Jan Michiel CRACCO,tarmac,-2.123,1.1072,-3.9322,-0.316,43
+driver,5334,Bernhard TEN BRINKE,tarmac,0.5051,0.4149,-0.1868,1.1794,15
+driver,534,Elfyn EVANS,tarmac,0.7301,0.1636,0.4621,1.0019,494
+driver,5357,Oliver SOLBERG,tarmac,0.8643,0.1592,0.5984,1.125,288
+driver,5367,Patrick DEJEAN,tarmac,-0.6987,0.7781,-2.0167,0.524,7
+driver,538,Andreas MIKKELSEN,tarmac,0.7951,0.169,0.5189,1.0772,264
+driver,542,Daniel SORDO,tarmac,-0.6316,0.192,-0.9447,-0.3197,178
+driver,5466,Fabrizio ARENGI,tarmac,-1.7097,0.5062,-2.5284,-0.905,102
+driver,548,Esapekka LAPPI,tarmac,0.4189,0.197,0.0918,0.7377,184
+driver,550,Kris MEEKE,tarmac,-0.4647,0.2879,-0.9408,0.0005,71
+driver,5504,Miguel DÍAZ ABOITIZ,tarmac,0.4038,0.3954,-0.2492,1.057,113
+driver,552,Craig BREEN,tarmac,0.3393,0.2109,-0.01,0.6868,149
+driver,5537,Zoltán LÁSZLÓ,tarmac,-0.8333,0.5445,-1.7216,0.0739,69
+driver,5566,Filip MAREŠ,tarmac,-1.156,1.0024,-2.8028,0.5024,33
+driver,558,Nicolas CIAMIN,tarmac,-0.9488,0.2365,-1.334,-0.5655,159
+driver,5584,Alejandro MAURO,tarmac,1.538,0.8299,0.1674,2.8902,17
+driver,5618,Rakan ALRASHED,tarmac,2.1789,0.5949,1.1742,3.1187,12
+driver,5619,Robert VIRVES,tarmac,1.3867,0.2753,0.9354,1.84,18
+driver,566,Teemu SUNINEN,tarmac,0.7565,0.176,0.4662,1.0448,198
+driver,568,Kevin ABBRING,tarmac,0.2038,0.8405,-1.1584,1.6123,31
+driver,570,Guillaume DE MEVIUS,tarmac,-0.6373,0.4193,-1.3326,0.0409,63
+driver,5703,Ugur SOYLU,tarmac,0.5059,0.3688,-0.1106,1.1086,54
+driver,5714,Maurizio MORATO,tarmac,0.5681,1.2577,-1.4967,2.6692,16
+driver,574,Enrico BRAZZOLI,tarmac,0.2042,0.4889,-0.5998,1.0125,101
+driver,5791,Joshua MCERLEAN,tarmac,0.5921,0.18,0.2998,0.8887,223
+driver,582,Ole Christian VEIBY,tarmac,0.9458,0.2597,0.5199,1.3746,98
+driver,5833,Maxime POTTY,tarmac,-2.3827,0.5225,-3.2144,-1.512,56
+driver,5851,Pierre RAGUES,tarmac,1.5189,0.5682,0.5721,2.449,41
+driver,5873,Johannes KEFERBÖCK,tarmac,-3.4556,0.378,-4.0719,-2.8287,171
+driver,5947,Daniel ALONSO,tarmac,-0.7507,1.2382,-2.7835,1.295,23
+driver,600,Eamonn BOLAND,tarmac,-2.5642,0.4165,-3.2494,-1.8676,309
+driver,602,Enda MCCORMACK,tarmac,1.6545,1.243,-0.3972,3.6791,17
+driver,6098,Mikko HEIKKILÄ,tarmac,2.102,0.2509,1.6898,2.5177,46
+driver,610,Thibaut POIZOT,tarmac,-0.9527,1.3265,-3.1366,1.1994,15
+driver,626,Carlo COVI,tarmac,1.0686,0.7447,-0.1877,2.2607,32
+driver,628,Gus GREENSMITH,tarmac,0.4593,0.1582,0.2005,0.7209,317
+driver,6392,Luke ANEAR,tarmac,0.6321,0.5628,-0.2958,1.5403,26
+driver,642,Nikolaos PAVLIDIS,tarmac,-0.8993,1.1557,-2.8044,1.008,10
+driver,670,Sébastien OGIER,tarmac,0.9869,0.1678,0.7075,1.2671,471
+driver,6821,Kevin RAITH,tarmac,-1.8065,0.636,-2.8414,-0.7606,17
+driver,6927,Nikolaus MAYR-MELNHOF,tarmac,-1.4692,0.5471,-2.3929,-0.583,7
+driver,700,Kalle ROVANPERÄ,tarmac,1.1276,0.1692,0.8528,1.4041,371
+driver,7170,William CREIGHTON,tarmac,0.3255,0.4218,-0.3674,1.0137,64
+driver,7176,János PUSKÁDI,tarmac,-1.2067,0.6934,-2.3423,-0.0648,18
+driver,7300,Norbert HERCZIG,tarmac,-0.583,0.4348,-1.3025,0.1238,20
+driver,7305,Pauric DUFFY,tarmac,-2.8219,0.5759,-3.7689,-1.8661,17
+driver,7307,Alejandro CACHÓN,tarmac,0.1372,0.2061,-0.1979,0.4745,157
+driver,7437,Daniel CHWIST,tarmac,-0.9482,0.3841,-1.5901,-0.3331,45
+driver,7599,Alexey LUKYANUK,tarmac,1.1781,0.4154,0.5031,1.8659,12
+driver,762,Thierry NEUVILLE,tarmac,0.0291,0.1645,-0.2424,0.3005,502
+driver,764,Hayden PADDON,tarmac,0.0961,0.2502,-0.3235,0.498,49
+driver,7699,Filip PYCK,tarmac,-3.6127,0.6755,-4.7164,-2.516,17
+driver,770,Mads ØSTBERG,tarmac,0.7926,0.2317,0.4192,1.1771,99
+driver,772,Henning SOLBERG,tarmac,1.697,0.5058,0.8475,2.517,11
+driver,781,Lukasz PIENIAZEK,tarmac,0.0148,0.2796,-0.4491,0.4702,49
+driver,785,Takamoto KATSUTA,tarmac,1.0177,0.1657,0.7465,1.2905,479
+driver,787,Hiroki ARAI,tarmac,2.1003,0.3295,1.557,2.6451,52
+driver,789,Umberto SCANDOLA,tarmac,0.2546,0.5124,-0.5772,1.0981,22
+driver,8132,Erik CAIS,tarmac,-1.0755,0.2652,-1.5137,-0.6453,92
+driver,8161,Diego RUILOBA,tarmac,-0.2745,0.4437,-1.0078,0.4539,29
+driver,8277,Gianpietro BENDOTTI,tarmac,-2.6134,0.7641,-3.8615,-1.3658,13
+driver,828,Enrico OLDRATI,tarmac,-2.5228,0.4592,-3.2615,-1.7749,13
+driver,8358,Freddy LOIX,tarmac,-2.9356,0.5128,-3.7686,-2.0731,32
+driver,8359,Frédéric ROSATI,tarmac,-2.2989,0.7109,-3.5074,-1.1701,31
+driver,8361,Jan ČERNÝ,tarmac,-2.2309,0.3909,-2.873,-1.5791,45
+driver,8382,Roberto DAPRÀ,tarmac,-0.2844,0.2106,-0.6286,0.0633,125
+driver,8460,Romet JÜRGENSON,tarmac,-0.0561,0.3785,-0.6775,0.5703,70
+driver,8474,Filip KOHN,tarmac,0.0235,1.3155,-2.1372,2.1823,28
+driver,8783,Bruno BULACIA,tarmac,1.6332,0.3151,1.1071,2.1504,26
+driver,9102,Roope KORHONEN,tarmac,1.1748,0.2769,0.7196,1.6293,20
+driver,9129,Miguel GRANADOS,tarmac,-1.0461,0.409,-1.7344,-0.3866,27
+driver,9683,Miko MARCZYK,tarmac,0.4631,0.2415,0.0591,0.8592,63
+car,Citroen Rally1_2018,Citroen Rally1_2018,tarmac,0.3556,0.2019,0.0177,0.6861,137
+car,Citroen Rally1_2019,Citroen Rally1_2019,tarmac,0.1703,0.196,-0.1488,0.4944,115
+car,Citroen Rally2_2018,Citroen Rally2_2018,tarmac,-1.0541,0.248,-1.4605,-0.6481,104
+car,Citroen Rally2_2019,Citroen Rally2_2019,tarmac,0.2843,0.2451,-0.1181,0.6843,108
+car,Citroen Rally2_2020,Citroen Rally2_2020,tarmac,0.1051,0.2942,-0.3653,0.5917,133
+car,Citroen Rally2_2021,Citroen Rally2_2021,tarmac,0.0952,0.206,-0.2454,0.435,341
+car,Citroen Rally2_2022,Citroen Rally2_2022,tarmac,0.3505,0.2038,0.0151,0.682,322
+car,Citroen Rally2_2023,Citroen Rally2_2023,tarmac,-0.5495,0.2299,-0.9274,-0.1687,204
+car,Citroen Rally2_2024,Citroen Rally2_2024,tarmac,-0.4752,0.198,-0.801,-0.148,141
+car,Citroen Rally2_2025,Citroen Rally2_2025,tarmac,-1.1016,0.242,-1.5033,-0.7036,242
+car,Citroen Rally2_2026,Citroen Rally2_2026,tarmac,-3.2841,0.3459,-3.8623,-2.7234,158
+car,Ford Rally1_2018,Ford Rally1_2018,tarmac,-0.7747,0.1747,-1.0698,-0.4889,196
+car,Ford Rally1_2019,Ford Rally1_2019,tarmac,-0.6441,0.1835,-0.9468,-0.3399,122
+car,Ford Rally1_2020,Ford Rally1_2020,tarmac,0.5827,0.3516,0.0142,1.1543,60
+car,Ford Rally1_2021,Ford Rally1_2021,tarmac,-0.1773,0.2185,-0.5363,0.1848,152
+car,Ford Rally1_2022,Ford Rally1_2022,tarmac,0.2784,0.1762,-0.0085,0.5657,241
+car,Ford Rally1_2023,Ford Rally1_2023,tarmac,0.6565,0.2097,0.3182,1.0009,135
+car,Ford Rally1_2024,Ford Rally1_2024,tarmac,0.4509,0.206,0.1129,0.7861,140
+car,Ford Rally1_2025,Ford Rally1_2025,tarmac,1.3096,0.2156,0.9579,1.6655,94
+car,Ford Rally1_2026,Ford Rally1_2026,tarmac,1.117,0.2578,0.694,1.5377,124
+car,Ford Rally2_2018,Ford Rally2_2018,tarmac,-0.7625,0.1736,-1.0486,-0.4829,243
+car,Ford Rally2_2019,Ford Rally2_2019,tarmac,0.0112,0.1717,-0.2709,0.2901,290
+car,Ford Rally2_2020,Ford Rally2_2020,tarmac,-1.7593,0.3753,-2.3794,-1.147,121
+car,Ford Rally2_2021,Ford Rally2_2021,tarmac,-0.4954,0.2276,-0.8702,-0.1138,314
+car,Ford Rally2_2022,Ford Rally2_2022,tarmac,-0.3912,0.23,-0.7695,-0.0166,270
+car,Ford Rally2_2023,Ford Rally2_2023,tarmac,-0.1347,0.2119,-0.4808,0.2156,155
+car,Ford Rally2_2024,Ford Rally2_2024,tarmac,0.4057,0.3987,-0.2438,1.0683,100
+car,Ford Rally2_2025,Ford Rally2_2025,tarmac,1.1601,0.3505,0.5879,1.7418,54
+car,Ford Rally2_2026,Ford Rally2_2026,tarmac,0.0136,0.3796,-0.6116,0.6336,87
+car,Hyundai Rally1_2018,Hyundai Rally1_2018,tarmac,0.4344,0.1723,0.1522,0.7198,144
+car,Hyundai Rally1_2019,Hyundai Rally1_2019,tarmac,0.4657,0.1724,0.1868,0.7499,152
+car,Hyundai Rally1_2020,Hyundai Rally1_2020,tarmac,1.9831,0.3202,1.466,2.5147,57
+car,Hyundai Rally1_2021,Hyundai Rally1_2021,tarmac,0.7162,0.1987,0.3952,1.045,297
+car,Hyundai Rally1_2022,Hyundai Rally1_2022,tarmac,0.223,0.1805,-0.0709,0.5226,201
+car,Hyundai Rally1_2023,Hyundai Rally1_2023,tarmac,0.739,0.1956,0.4211,1.0648,133
+car,Hyundai Rally1_2024,Hyundai Rally1_2024,tarmac,0.0053,0.19,-0.3035,0.3195,183
+car,Hyundai Rally1_2025,Hyundai Rally1_2025,tarmac,1.1721,0.1915,0.8559,1.4859,163
+car,Hyundai Rally1_2026,Hyundai Rally1_2026,tarmac,1.7508,0.2048,1.4055,2.0914,179
+car,Hyundai Rally2_2018,Hyundai Rally2_2018,tarmac,-0.6594,0.2009,-0.9905,-0.3266,85
+car,Hyundai Rally2_2019,Hyundai Rally2_2019,tarmac,-0.3737,0.2764,-0.8343,0.0814,116
+car,Hyundai Rally2_2020,Hyundai Rally2_2020,tarmac,-1.2708,0.3208,-1.8097,-0.7544,96
+car,Hyundai Rally2_2021,Hyundai Rally2_2021,tarmac,0.0529,0.2169,-0.3025,0.4129,195
+car,Hyundai Rally2_2022,Hyundai Rally2_2022,tarmac,-0.3002,0.1798,-0.5985,-0.0022,244
+car,Hyundai Rally2_2023,Hyundai Rally2_2023,tarmac,0.2476,0.2119,-0.1028,0.5949,169
+car,Hyundai Rally2_2024,Hyundai Rally2_2024,tarmac,-0.0172,0.2671,-0.4614,0.4143,136
+car,Hyundai Rally2_2025,Hyundai Rally2_2025,tarmac,-2.093,0.5055,-2.9283,-1.2763,72
+car,Hyundai Rally2_2026,Hyundai Rally2_2026,tarmac,1.3949,0.5693,0.4538,2.3285,118
+car,Lancia Rally2_2026,Lancia Rally2_2026,tarmac,-0.5274,0.2103,-0.8787,-0.1896,105
+car,Peugeot Rally2_2018,Peugeot Rally2_2018,tarmac,1.8565,0.7338,0.6879,3.0754,42
+car,Peugeot Rally2_2019,Peugeot Rally2_2019,tarmac,0.1419,0.9143,-1.3634,1.6772,12
+car,Skoda Rally2_2018,Skoda Rally2_2018,tarmac,-0.0085,0.1689,-0.2841,0.2712,325
+car,Skoda Rally2_2019,Skoda Rally2_2019,tarmac,-0.1389,0.1556,-0.3931,0.1147,533
+car,Skoda Rally2_2020,Skoda Rally2_2020,tarmac,-0.6539,0.2657,-1.0948,-0.2117,344
+car,Skoda Rally2_2021,Skoda Rally2_2021,tarmac,-0.3291,0.1899,-0.6443,-0.0204,1093
+car,Skoda Rally2_2022,Skoda Rally2_2022,tarmac,0.1813,0.1514,-0.0621,0.4324,1079
+car,Skoda Rally2_2023,Skoda Rally2_2023,tarmac,0.3501,0.1553,0.0972,0.6032,967
+car,Skoda Rally2_2024,Skoda Rally2_2024,tarmac,0.2425,0.1658,-0.0329,0.5137,706
+car,Skoda Rally2_2025,Skoda Rally2_2025,tarmac,0.0236,0.1669,-0.2546,0.2993,496
+car,Skoda Rally2_2026,Skoda Rally2_2026,tarmac,0.0858,0.1799,-0.2101,0.3803,516
+car,Toyota Rally1_2018,Toyota Rally1_2018,tarmac,0.0731,0.1809,-0.2204,0.3727,151
+car,Toyota Rally1_2019,Toyota Rally1_2019,tarmac,0.6127,0.185,0.307,0.914,180
+car,Toyota Rally1_2020,Toyota Rally1_2020,tarmac,1.5994,0.3105,1.0836,2.1126,94
+car,Toyota Rally1_2021,Toyota Rally1_2021,tarmac,-0.0264,0.2018,-0.3579,0.3082,274
+car,Toyota Rally1_2022,Toyota Rally1_2022,tarmac,0.1738,0.1755,-0.113,0.4636,294
+car,Toyota Rally1_2023,Toyota Rally1_2023,tarmac,0.0708,0.1853,-0.2312,0.3773,252
+car,Toyota Rally1_2024,Toyota Rally1_2024,tarmac,-0.8756,0.1852,-1.1836,-0.5702,204
+car,Toyota Rally1_2025,Toyota Rally1_2025,tarmac,-0.3805,0.179,-0.6759,-0.0854,276
+car,Toyota Rally1_2026,Toyota Rally1_2026,tarmac,-0.1818,0.1848,-0.4844,0.1278,267
+car,Toyota Rally2_2024,Toyota Rally2_2024,tarmac,0.2293,0.1897,-0.0851,0.5389,246
+car,Toyota Rally2_2025,Toyota Rally2_2025,tarmac,-0.2651,0.1722,-0.5453,0.0158,329
+car,Toyota Rally2_2026,Toyota Rally2_2026,tarmac,-0.3585,0.1968,-0.6883,-0.0365,398
+car,Volkswagen Rally2_2018,Volkswagen Rally2_2018,tarmac,0.5396,0.4584,-0.228,1.2998,19
+car,Volkswagen Rally2_2019,Volkswagen Rally2_2019,tarmac,-0.5293,0.1955,-0.8492,-0.2165,156
+car,Volkswagen Rally2_2020,Volkswagen Rally2_2020,tarmac,-0.8165,0.5076,-1.6467,0.0223,101
+car,Volkswagen Rally2_2021,Volkswagen Rally2_2021,tarmac,0.149,0.2199,-0.2144,0.5083,185
+car,Volkswagen Rally2_2022,Volkswagen Rally2_2022,tarmac,-0.5104,0.2192,-0.8702,-0.1496,199
+car,Volkswagen Rally2_2023,Volkswagen Rally2_2023,tarmac,-1.3637,0.3686,-1.972,-0.7617,21
+car,Volkswagen Rally2_2025,Volkswagen Rally2_2025,tarmac,0.1748,0.7736,-1.0767,1.4293,27
+driver,12455,Miguel ZALDIVAR,snow,3.3188,0.4404,2.5774,4.0275,17
+driver,1246,Sébastien LOEB,snow,0.3584,0.4158,-0.3337,1.0412,17
+driver,12460,Yuki YAMAMOTO,snow,0.7159,0.2933,0.2192,1.194,33
+driver,12462,Hikaru KOGURE,snow,-0.6006,0.3153,-1.1139,-0.083,30
+driver,1250,Jari HUTTUNEN,snow,-0.8592,0.2435,-1.2671,-0.4655,72
+driver,1253,Marco BULACIA,snow,-0.2946,0.263,-0.7189,0.138,32
+driver,1262,Ricardo TRIVIÑO,snow,1.7744,0.5278,0.9029,2.6444,18
+driver,13283,Jarosław KOŁTUN,snow,-0.6942,0.4338,-1.3965,0.0337,44
+driver,13852,Tommi JYLHÄ,snow,-1.0373,0.4436,-1.769,-0.3089,17
+driver,14234,Jorge MARTÍNEZ,snow,1.9466,0.5694,1.0236,2.8752,31
+driver,14591,John WARTIQUE,snow,0.5261,1.0625,-1.2332,2.2733,17
+driver,14661,James LECKEY,snow,0.9518,0.6952,-0.1708,2.1113,18
+driver,16277,Tuukka KAUPPINEN,snow,-0.4917,0.3531,-1.0766,0.077,26
+driver,17305,Nikolay GRYAZIN,snow,-0.1485,0.1965,-0.4702,0.1763,85
+driver,17644,Giovanni TRENTIN,snow,-0.9337,0.366,-1.5453,-0.3372,16
+driver,1824,Mauro MIELE,snow,0.9255,0.394,0.2758,1.5707,38
+driver,2084,Pontus TIDEMAND,snow,0.2759,0.2756,-0.1895,0.7221,58
+driver,21354,Jon ARMSTRONG,snow,-0.3613,0.4151,-1.0441,0.3116,17
+driver,21378,Mattéo CHATILLON,snow,-0.551,0.3852,-1.1903,0.0638,17
+driver,21380,Eliott DELECOUR,snow,1.0275,0.4379,0.2927,1.7366,13
+driver,21664,Mille JOHANSSON,snow,1.1139,0.5589,0.191,2.0267,7
+driver,21668,Taylor GILL,snow,-0.6228,0.3247,-1.1591,-0.0853,17
+driver,2462,Martin PROKOP,snow,-0.0745,0.564,-1.0178,0.8381,10
+driver,2469,Pierre-Louis LOUBET,snow,-0.259,0.3393,-0.83,0.2947,25
+driver,2483,Kees BURGER,snow,-2.9508,0.416,-3.6424,-2.2705,30
+driver,3047,Eerik PIETARINEN,snow,-0.3279,0.2563,-0.75,0.0886,52
+driver,3049,Emil LINDHOLM,snow,-0.4543,0.2099,-0.8,-0.1108,75
+driver,3070,Teemu ASUNMAA,snow,-2.1261,0.407,-2.791,-1.4519,9
+driver,3077,Mattias MONELIUS,snow,-3.416,0.7441,-4.5763,-2.1435,17
+driver,3107,Roland POOM,snow,0.7346,1.0203,-1.0127,2.3199,1
+driver,3125,Jourdan SERDERIDIS,snow,1.8154,0.5787,0.8649,2.7554,16
+driver,3131,Nil SOLANS,snow,1.5954,0.4916,0.7976,2.4084,15
+driver,3152,Albert VON THURN UND TAXIS,snow,-0.7665,0.7603,-2.014,0.4669,4
+driver,3169,Mārtinš SESKS,snow,0.1772,0.3416,-0.3842,0.7409,30
+driver,3244,Emil BERGKVIST,snow,-1.2496,0.4923,-2.0739,-0.4542,16
+driver,4077,Rhys YATES,snow,-0.0273,0.385,-0.6574,0.6013,26
+driver,4676,Adrien FOURMAUX,snow,-0.0151,0.2251,-0.3911,0.3525,78
+driver,4689,Bertrand PIERRAT,snow,0.6176,1.0725,-1.1278,2.3931,27
+driver,4708,Rachele SOMASCHINI,snow,1.2328,0.7147,0.0478,2.4128,16
+driver,4763,Patrik FLODIN,snow,-1.422,0.5178,-2.2782,-0.5607,17
+driver,4771,Eyvind BRYNILDSEN,snow,-1.0803,0.355,-1.6766,-0.5024,27
+driver,4776,Fau ZALDIVAR,snow,-0.2131,0.2208,-0.5784,0.1504,60
+driver,4777,Sean JOHNSTON,snow,0.6109,0.5446,-0.2888,1.5059,10
+driver,4929,Jan SOLANS,snow,0.4095,0.3397,-0.1521,0.9567,17
+driver,5155,Georg LINNAMÄE,snow,-0.6798,0.2058,-1.0206,-0.3451,78
+driver,5194,Luciano COBBE,snow,3.8936,0.611,2.8835,4.8836,34
+driver,524,Ott TÄNAK,snow,-0.1306,0.2098,-0.4766,0.2128,112
+driver,526,Jari-Matti LATVALA,snow,0.0099,0.3057,-0.4932,0.5155,36
+driver,5279,Grégoire MUNSTER,snow,0.0417,0.3099,-0.4709,0.5506,34
+driver,5280,Sami PAJARI,snow,-0.1728,0.2,-0.5012,0.1565,69
+driver,5295,Lauri JOONA,snow,-0.1389,0.2003,-0.4676,0.1889,67
+driver,5315,Pieter Jan Michiel CRACCO,snow,1.1771,1.0001,-0.4519,2.8087,8
+driver,5334,Bernhard TEN BRINKE,snow,-0.4095,0.3932,-1.0663,0.2178,23
+driver,534,Elfyn EVANS,snow,-0.4771,0.1929,-0.7952,-0.164,135
+driver,5357,Oliver SOLBERG,snow,-0.1043,0.1838,-0.4093,0.1954,105
+driver,538,Andreas MIKKELSEN,snow,-0.7671,0.2342,-1.1548,-0.3876,61
+driver,5471,Mika KARPPANEN,snow,-0.7335,0.7266,-1.9236,0.4663,10
+driver,548,Esapekka LAPPI,snow,-0.6609,0.2016,-0.9898,-0.3242,122
+driver,550,Kris MEEKE,snow,0.7285,0.349,0.1592,1.2979,32
+driver,5504,Miguel DÍAZ ABOITIZ,snow,1.0922,0.4929,0.2723,1.8983,26
+driver,552,Craig BREEN,snow,-0.399,0.255,-0.8205,0.0215,63
+driver,5563,Raul JEETS,snow,0.6102,0.5716,-0.3525,1.5315,9
+driver,5566,Filip MAREŠ,snow,0.654,0.9615,-0.9299,2.2213,9
+driver,5567,Michał SOŁOWOW,snow,-1.1137,0.3725,-1.7185,-0.4951,103
+driver,5584,Alejandro MAURO,snow,0.9323,0.3624,0.3277,1.5169,42
+driver,5609,Egon KAUR,snow,-0.5112,0.2467,-0.9216,-0.113,44
+driver,5618,Rakan ALRASHED,snow,-0.4863,0.2973,-0.9747,-0.0078,58
+driver,5619,Robert VIRVES,snow,-0.0424,0.2809,-0.5024,0.4216,33
+driver,5631,Gregor JEETS,snow,-0.4767,0.319,-1.011,0.0442,28
+driver,566,Teemu SUNINEN,snow,-0.2676,0.2,-0.5977,0.0687,87
+driver,5660,Vladas JURKEVICIUS,snow,-0.2376,0.5287,-1.1206,0.6188,10
+driver,568,Kevin ABBRING,snow,-0.9992,0.697,-2.1225,0.1494,10
+driver,5703,Ugur SOYLU,snow,1.0721,0.4162,0.3744,1.744,33
+driver,5791,Joshua MCERLEAN,snow,0.0479,0.2968,-0.4386,0.5366,47
+driver,582,Ole Christian VEIBY,snow,-0.8505,0.2532,-1.2662,-0.4376,87
+driver,5947,Daniel ALONSO,snow,0.0802,0.6229,-0.9487,1.1023,32
+driver,600,Eamonn BOLAND,snow,1.1967,0.6692,0.08,2.28,11
+driver,602,Enda MCCORMACK,snow,2.1694,0.8819,0.6828,3.5974,11
+driver,6098,Mikko HEIKKILÄ,snow,-0.2004,0.2193,-0.5605,0.1591,51
+driver,610,Thibaut POIZOT,snow,0.5621,1.0854,-1.1716,2.3695,15
+driver,628,Gus GREENSMITH,snow,-0.1655,0.2834,-0.638,0.2992,43
+driver,670,Sébastien OGIER,snow,-0.234,0.2655,-0.6627,0.2032,49
+driver,700,Kalle ROVANPERÄ,snow,-0.4613,0.2056,-0.8017,-0.124,99
+driver,7170,William CREIGHTON,snow,-0.4428,0.4773,-1.2342,0.3505,18
+driver,7298,Alexander VILLANUEVA,snow,0.4354,0.3249,-0.0988,0.9748,45
+driver,7305,Pauric DUFFY,snow,-0.546,0.7286,-1.7391,0.6641,17
+driver,7307,Alejandro CACHÓN,snow,1.4158,0.3868,0.7639,2.0433,14
+driver,762,Thierry NEUVILLE,snow,-0.3714,0.1937,-0.6944,-0.0541,136
+driver,764,Hayden PADDON,snow,-0.5804,0.3733,-1.1973,0.0203,17
+driver,770,Mads ØSTBERG,snow,0.2779,0.3241,-0.2521,0.8082,43
+driver,772,Henning SOLBERG,snow,0.3968,0.3682,-0.2138,0.9926,32
+driver,774,Lorenzo BERTELLI,snow,-0.8694,0.3219,-1.4099,-0.346,73
+driver,776,Yazeed AL RAJHI,snow,-0.9437,0.6212,-1.9606,0.0776,8
+driver,781,Lukasz PIENIAZEK,snow,1.043,0.3699,0.4271,1.6527,21
+driver,785,Takamoto KATSUTA,snow,-0.8153,0.1939,-1.1335,-0.4942,126
+driver,787,Hiroki ARAI,snow,-1.2141,0.4627,-1.9734,-0.4577,17
+driver,789,Umberto SCANDOLA,snow,2.0531,0.5951,1.0657,3.0162,9
+driver,791,Radik SHAYMIEV,snow,0.2931,0.6841,-0.855,1.4044,9
+driver,799,Lars STUGEMO,snow,0.0564,0.7265,-1.1058,1.2764,39
+driver,803,Gianluca LINARI,snow,1.1657,0.851,-0.2038,2.5902,10
+driver,828,Enrico OLDRATI,snow,0.7304,0.5018,-0.0859,1.5518,15
+driver,832,Jarkko NIKARA,snow,0.2107,0.5563,-0.6937,1.1082,11
+driver,8359,Frédéric ROSATI,snow,1.6351,0.6516,0.5666,2.6963,13
+driver,8460,Romet JÜRGENSON,snow,0.9241,0.4026,0.2715,1.599,29
+driver,8474,Filip KOHN,snow,-0.0216,1.0734,-1.7855,1.7424,16
+driver,848,Luca HOELBLING,snow,0.3857,0.4733,-0.3945,1.1694,43
+driver,873,Johan KRISTOFFERSSON,snow,-1.8496,0.4476,-2.5878,-1.1121,52
+driver,8783,Bruno BULACIA,snow,-0.5213,0.2628,-0.9577,-0.0963,34
+driver,9102,Roope KORHONEN,snow,-0.2592,0.2171,-0.6131,0.0974,50
+driver,9129,Miguel GRANADOS,snow,1.0374,0.4078,0.3535,1.6978,33
+car,Citroen Rally1_2018,Citroen Rally1_2018,snow,-0.2452,0.2311,-0.6264,0.1329,49
+car,Citroen Rally1_2019,Citroen Rally1_2019,snow,0.2674,0.2248,-0.0975,0.6413,31
+car,Citroen Rally2_2019,Citroen Rally2_2019,snow,-0.0049,0.2857,-0.4764,0.4667,34
+car,Citroen Rally2_2020,Citroen Rally2_2020,snow,-0.3185,0.3262,-0.8552,0.2155,9
+car,Citroen Rally2_2021,Citroen Rally2_2021,snow,0.3557,0.3151,-0.1543,0.8806,30
+car,Citroen Rally2_2022,Citroen Rally2_2022,snow,0.4827,0.3738,-0.1315,1.0987,24
+car,Citroen Rally2_2023,Citroen Rally2_2023,snow,-0.0761,0.3944,-0.7261,0.5737,15
+car,Citroen Rally2_2024,Citroen Rally2_2024,snow,0.3454,0.2565,-0.0764,0.775,36
+car,Citroen Rally2_2025,Citroen Rally2_2025,snow,0.2153,0.4508,-0.5233,0.9581,16
+car,Citroen Rally2_2026,Citroen Rally2_2026,snow,0.0173,0.4744,-0.7492,0.7981,8
+car,Ford Rally1_2018,Ford Rally1_2018,snow,1.1254,0.2159,0.7734,1.486,75
+car,Ford Rally1_2019,Ford Rally1_2019,snow,0.3992,0.1987,0.0718,0.7267,83
+car,Ford Rally1_2020,Ford Rally1_2020,snow,-0.1687,0.2577,-0.5909,0.2568,18
+car,Ford Rally1_2021,Ford Rally1_2021,snow,-0.4763,0.2379,-0.8652,-0.0847,31
+car,Ford Rally1_2022,Ford Rally1_2022,snow,-0.0549,0.2392,-0.4494,0.3379,38
+car,Ford Rally1_2023,Ford Rally1_2023,snow,-0.1336,0.2452,-0.5329,0.2712,34
+car,Ford Rally1_2024,Ford Rally1_2024,snow,0.0926,0.2501,-0.3163,0.5038,36
+car,Ford Rally1_2025,Ford Rally1_2025,snow,-0.7381,0.2723,-1.1915,-0.2989,64
+car,Ford Rally1_2026,Ford Rally1_2026,snow,-0.4038,0.3103,-0.9242,0.0986,48
+car,Ford Rally2_2018,Ford Rally2_2018,snow,-0.5988,0.2388,-0.9963,-0.2129,152
+car,Ford Rally2_2019,Ford Rally2_2019,snow,-0.1402,0.2259,-0.5177,0.2346,97
+car,Ford Rally2_2020,Ford Rally2_2020,snow,-0.0774,0.3018,-0.5655,0.4197,19
+car,Ford Rally2_2021,Ford Rally2_2021,snow,0.0379,0.3162,-0.4801,0.5551,27
+car,Ford Rally2_2022,Ford Rally2_2022,snow,-0.0192,0.2651,-0.4591,0.4175,51
+car,Ford Rally2_2023,Ford Rally2_2023,snow,-0.0172,0.3008,-0.5107,0.4766,17
+car,Ford Rally2_2024,Ford Rally2_2024,snow,0.9529,0.39,0.3249,1.6074,35
+car,Ford Rally2_2025,Ford Rally2_2025,snow,0.1956,0.3615,-0.3927,0.7892,16
+car,Ford Rally2_2026,Ford Rally2_2026,snow,0.1116,0.3675,-0.4841,0.7169,20
+car,Hyundai Rally1_2018,Hyundai Rally1_2018,snow,0.0341,0.2186,-0.3216,0.3967,51
+car,Hyundai Rally1_2019,Hyundai Rally1_2019,snow,0.7076,0.2179,0.3481,1.0658,51
+car,Hyundai Rally1_2020,Hyundai Rally1_2020,snow,0.5595,0.2463,0.1557,0.9706,27
+car,Hyundai Rally1_2021,Hyundai Rally1_2021,snow,-0.3513,0.2085,-0.6925,-0.0129,48
+car,Hyundai Rally1_2022,Hyundai Rally1_2022,snow,-0.3696,0.2048,-0.7102,-0.0396,48
+car,Hyundai Rally1_2023,Hyundai Rally1_2023,snow,0.1552,0.2056,-0.1801,0.4995,52
+car,Hyundai Rally1_2024,Hyundai Rally1_2024,snow,0.0617,0.2063,-0.2804,0.3955,49
+car,Hyundai Rally1_2025,Hyundai Rally1_2025,snow,-0.3484,0.2154,-0.7029,0.0089,45
+car,Hyundai Rally1_2026,Hyundai Rally1_2026,snow,-0.0274,0.233,-0.4146,0.3616,50
+car,Hyundai Rally2_2018,Hyundai Rally2_2018,snow,-0.3472,0.2771,-0.8057,0.1032,17
+car,Hyundai Rally2_2020,Hyundai Rally2_2020,snow,-0.1256,0.2471,-0.5304,0.2777,27
+car,Hyundai Rally2_2021,Hyundai Rally2_2021,snow,0.2535,0.2875,-0.2075,0.7312,30
+car,Hyundai Rally2_2022,Hyundai Rally2_2022,snow,0.3203,0.2772,-0.1402,0.7735,78
+car,Hyundai Rally2_2023,Hyundai Rally2_2023,snow,0.1725,0.1982,-0.1559,0.5013,69
+car,Hyundai Rally2_2024,Hyundai Rally2_2024,snow,-0.3558,0.2712,-0.8086,0.0836,18
+car,Hyundai Rally2_2025,Hyundai Rally2_2025,snow,0.0439,0.396,-0.6044,0.6885,29
+car,Hyundai Rally2_2026,Hyundai Rally2_2026,snow,0.0559,0.4087,-0.6087,0.7312,60
+car,Skoda Rally2_2018,Skoda Rally2_2018,snow,-0.3918,0.2057,-0.7291,-0.0581,231
+car,Skoda Rally2_2019,Skoda Rally2_2019,snow,-0.6778,0.1666,-0.9494,-0.3975,232
+car,Skoda Rally2_2020,Skoda Rally2_2020,snow,0.0263,0.2218,-0.3392,0.3928,81
+car,Skoda Rally2_2021,Skoda Rally2_2021,snow,0.4964,0.1883,0.1908,0.8095,202
+car,Skoda Rally2_2022,Skoda Rally2_2022,snow,0.0732,0.1724,-0.2091,0.3565,159
+car,Skoda Rally2_2023,Skoda Rally2_2023,snow,-0.0144,0.156,-0.2752,0.238,286
+car,Skoda Rally2_2024,Skoda Rally2_2024,snow,-0.655,0.1678,-0.9341,-0.3797,219
+car,Skoda Rally2_2025,Skoda Rally2_2025,snow,0.4275,0.1906,0.1174,0.7388,231
+car,Skoda Rally2_2026,Skoda Rally2_2026,snow,0.2372,0.2224,-0.1259,0.599,177
+car,Toyota Rally1_2018,Toyota Rally1_2018,snow,0.4444,0.2183,0.0844,0.8068,51
+car,Toyota Rally1_2019,Toyota Rally1_2019,snow,0.0571,0.2106,-0.2906,0.4046,60
+car,Toyota Rally1_2020,Toyota Rally1_2020,snow,0.4328,0.2414,0.0348,0.834,39
+car,Toyota Rally1_2021,Toyota Rally1_2021,snow,-0.1463,0.2187,-0.5106,0.2055,39
+car,Toyota Rally1_2022,Toyota Rally1_2022,snow,0.1005,0.194,-0.2249,0.4223,64
+car,Toyota Rally1_2023,Toyota Rally1_2023,snow,0.2935,0.2018,-0.0383,0.6237,65
+car,Toyota Rally1_2024,Toyota Rally1_2024,snow,-0.2408,0.2079,-0.5841,0.1018,61
+car,Toyota Rally1_2025,Toyota Rally1_2025,snow,-0.2698,0.2059,-0.6124,0.0641,64
+car,Toyota Rally1_2026,Toyota Rally1_2026,snow,-0.6177,0.2189,-0.9758,-0.2589,85
+car,Toyota Rally2_2024,Toyota Rally2_2024,snow,-0.2028,0.179,-0.496,0.0944,121
+car,Toyota Rally2_2025,Toyota Rally2_2025,snow,0.4704,0.1975,0.142,0.7906,106
+car,Toyota Rally2_2026,Toyota Rally2_2026,snow,0.6343,0.2133,0.2853,0.9833,163
+car,Volkswagen Rally2_2019,Volkswagen Rally2_2019,snow,-0.6181,0.2188,-0.9866,-0.263,60
+car,Volkswagen Rally2_2020,Volkswagen Rally2_2020,snow,-0.3193,0.3395,-0.8743,0.2343,9
+car,Volkswagen Rally2_2021,Volkswagen Rally2_2021,snow,-0.1802,0.2123,-0.5307,0.1609,58
+car,Volkswagen Rally2_2022,Volkswagen Rally2_2022,snow,-0.5357,0.19,-0.8554,-0.2312,99
+car,Volkswagen Rally2_2023,Volkswagen Rally2_2023,snow,-0.3806,0.2878,-0.856,0.0962,18
+driver,1246,Sébastien LOEB,winter,-0.3025,0.4036,-0.9545,0.3658,43
+driver,12460,Yuki YAMAMOTO,winter,0.8403,0.4527,0.0856,1.5711,22
+driver,12462,Hikaru KOGURE,winter,1.9744,0.56,1.0509,2.8837,15
+driver,1253,Marco BULACIA,winter,-0.5435,0.3409,-1.0993,0.0153,38
+driver,12815,Sarah RUMEAU,winter,0.3284,1.2304,-1.7053,2.3459,15
+driver,13283,Jarosław KOŁTUN,winter,0.2263,1.24,-1.8227,2.2573,13
+driver,14591,John WARTIQUE,winter,-1.1959,1.3669,-3.4727,1.0395,14
+driver,14596,Maurizio CHIARANI,winter,2.0462,0.5606,1.1261,2.972,31
+driver,14810,Charles MUNSTER,winter,-1.3446,1.2527,-3.4241,0.6944,15
+driver,17305,Nikolay GRYAZIN,winter,-0.8154,0.2397,-1.2051,-0.4222,100
+driver,17307,Olivier BURRI,winter,-3.7695,0.4391,-4.4801,-3.0359,125
+driver,17308,Léo ROSSEL,winter,-0.6,0.4217,-1.3004,0.087,29
+driver,17310,Pablo SARRAZIN,winter,1.2572,0.4952,0.446,2.0849,26
+driver,17315,Daniel GUEX,winter,5.9811,1.0487,4.2448,7.6819,15
+driver,17316,Henk VOSSEN,winter,-0.0029,0.4464,-0.7302,0.7326,101
+driver,1795,Raphael ASTIER,winter,1.3636,1.4829,-1.0042,3.821,14
+driver,1824,Mauro MIELE,winter,-0.4051,0.3601,-0.9987,0.1864,78
+driver,2084,Pontus TIDEMAND,winter,2.512,0.7603,1.2559,3.75,9
+driver,2092,Stéphane LEFEBVRE,winter,0.2518,0.3281,-0.2819,0.7947,41
+driver,21354,Jon ARMSTRONG,winter,-0.2851,0.6022,-1.2784,0.7042,12
+driver,21378,Mattéo CHATILLON,winter,-0.3658,1.2315,-2.4193,1.6527,12
+driver,21380,Eliott DELECOUR,winter,-0.3789,1.2249,-2.3949,1.6344,13
+driver,21382,Arthur PELAMOURGUES,winter,-1.3095,0.7992,-2.6351,0.0244,14
+driver,2469,Pierre-Louis LOUBET,winter,-0.7855,0.5048,-1.6232,0.0427,21
+driver,3125,Jourdan SERDERIDIS,winter,-1.8419,0.6414,-2.9039,-0.7915,31
+driver,3152,Albert VON THURN UND TAXIS,winter,-1.0795,0.7692,-2.345,0.1683,12
+driver,3230,Christopher INGRAM,winter,-0.6711,0.2991,-1.1614,-0.1772,51
+driver,4068,Eric CAMILLI,winter,-0.7789,0.3367,-1.3377,-0.2276,66
+driver,4077,Rhys YATES,winter,0.2245,0.4435,-0.4949,0.9642,27
+driver,4088,Paulo NOBRE,winter,0.2521,1.3416,-1.976,2.4583,5
+driver,4509,Jan KOPECKY,winter,-0.5496,0.487,-1.3494,0.2538,17
+driver,4520,Pepe LÓPEZ,winter,-1.7522,0.3584,-2.3417,-1.1637,38
+driver,4523,Jean-Michel RAOUX,winter,0.8119,0.6026,-0.2109,1.7834,29
+driver,4676,Adrien FOURMAUX,winter,-0.8684,0.2752,-1.3175,-0.4166,101
+driver,4679, “PEDRO”,winter,-0.046,0.6847,-1.1729,1.0841,20
+driver,4687,Marco PACCAGNELLA,winter,0.9954,1.851,-2.0619,4.0541,2
+driver,4689,Bertrand PIERRAT,winter,-1.3772,1.3831,-3.6633,0.8991,26
+driver,4691,Davide RICCIO,winter,1.0085,1.0347,-0.6776,2.6814,12
+driver,4695,Matteo GAMBA,winter,0.724,0.6303,-0.2941,1.7549,44
+driver,4701,Claudio MARENCO,winter,-2.2392,1.355,-4.5034,-0.0553,3
+driver,4706,Silvano PATERA,winter,-2.3097,1.2901,-4.4166,-0.2047,28
+driver,4708,Rachele SOMASCHINI,winter,3.9632,1.0348,2.2151,5.6058,10
+driver,4727,Yohan ROSSEL,winter,-0.7885,0.2608,-1.2132,-0.3584,99
+driver,4740,Ermanno DIONISIO,winter,1.1864,1.5416,-1.2812,3.7458,14
+driver,4777,Sean JOHNSTON,winter,-0.4988,0.3807,-1.1227,0.1426,40
+driver,4929,Jan SOLANS,winter,1.0587,0.422,0.3656,1.768,16
+driver,5194,Luciano COBBE,winter,-0.018,1.5779,-2.6803,2.4991,1
+driver,524,Ott TÄNAK,winter,-0.7162,0.2763,-1.1674,-0.259,95
+driver,526,Jari-Matti LATVALA,winter,0.0464,0.4157,-0.627,0.7265,30
+driver,5279,Grégoire MUNSTER,winter,-0.9683,0.2983,-1.4573,-0.4806,87
+driver,5280,Sami PAJARI,winter,-0.0033,0.3329,-0.542,0.5469,36
+driver,534,Elfyn EVANS,winter,-0.817,0.2714,-1.2587,-0.3632,125
+driver,5357,Oliver SOLBERG,winter,-1.5385,0.2568,-1.9567,-1.1119,94
+driver,536,Bryan BOUFFIER,winter,0.8429,0.6247,-0.1713,1.8842,27
+driver,538,Andreas MIKKELSEN,winter,-1.1264,0.2864,-1.6021,-0.6542,62
+driver,542,Daniel SORDO,winter,0.0076,0.3433,-0.548,0.5778,34
+driver,5466,Fabrizio ARENGI,winter,-0.6856,0.5536,-1.5966,0.2093,54
+driver,548,Esapekka LAPPI,winter,-0.7638,0.3357,-1.31,-0.2005,46
+driver,550,Kris MEEKE,winter,0.1885,0.5058,-0.6409,1.0152,28
+driver,5504,Miguel DÍAZ ABOITIZ,winter,-1.2592,0.7224,-2.4893,-0.0922,26
+driver,552,Craig BREEN,winter,0.0724,0.4168,-0.6184,0.7583,32
+driver,5537,Zoltán LÁSZLÓ,winter,-2.2617,0.6035,-3.2776,-1.2888,15
+driver,5566,Filip MAREŠ,winter,1.0371,0.7711,-0.2399,2.2602,2
+driver,558,Nicolas CIAMIN,winter,-1.5087,0.3867,-2.1475,-0.8821,54
+driver,5584,Alejandro MAURO,winter,4.9554,0.9823,3.3458,6.5792,16
+driver,560,Andrea NUCITA,winter,-0.6703,0.7819,-1.9665,0.6051,13
+driver,566,Teemu SUNINEN,winter,-0.2346,0.3799,-0.8586,0.4041,36
+driver,568,Kevin ABBRING,winter,1.2005,0.8986,-0.3044,2.6516,21
+driver,570,Guillaume DE MEVIUS,winter,-1.9354,0.6509,-3.0017,-0.8526,27
+driver,5714,Maurizio MORATO,winter,0.6755,1.2839,-1.4487,2.7481,16
+driver,574,Enrico BRAZZOLI,winter,1.5129,0.5582,0.5925,2.4,41
+driver,5789,Cedric DE CECCO,winter,-0.2189,0.6592,-1.3154,0.8473,12
+driver,5791,Joshua MCERLEAN,winter,0.1176,0.3641,-0.4829,0.7168,37
+driver,5792,Giacomo OGLIARI,winter,4.1935,0.9024,2.6752,5.6237,11
+driver,5817,Lorenzo BONTEMPELLI,winter,2.7875,0.7561,1.5169,3.9993,14
+driver,582,Ole Christian VEIBY,winter,-1.8073,0.412,-2.5001,-1.1271,35
+driver,5833,Maxime POTTY,winter,0.6423,0.5442,-0.268,1.5348,15
+driver,5837,Massimiliano LOCATELLI,winter,2.0963,0.8582,0.6849,3.4991,16
+driver,5851,Pierre RAGUES,winter,-2.4243,0.7429,-3.6741,-1.2143,12
+driver,5873,Johannes KEFERBÖCK,winter,-0.2665,0.3911,-0.9134,0.3698,55
+driver,5876,Hermann NEUBAUER,winter,1.7764,0.9229,0.2717,3.2945,12
+driver,5882,Yanis DESANGLES,winter,-0.6538,0.5496,-1.5528,0.2544,32
+driver,5938,Davy VANNESTE,winter,2.2605,0.8777,0.8322,3.6822,12
+driver,5947,Daniel ALONSO,winter,-1.0205,1.2646,-3.0902,1.0457,23
+driver,600,Eamonn BOLAND,winter,-0.6525,0.38,-1.2787,-0.0336,113
+driver,602,Enda MCCORMACK,winter,1.9572,1.2807,-0.149,4.0785,17
+driver,610,Thibaut POIZOT,winter,-1.28,1.4034,-3.6204,1.0196,15
+driver,618,Yoann BONATO,winter,0.4675,0.5634,-0.4501,1.4062,39
+driver,620,Philippe BAFFOUN,winter,-2.6258,0.9288,-4.0986,-1.0599,52
+driver,626,Carlo COVI,winter,2.9445,0.9073,1.4427,4.4067,20
+driver,628,Gus GREENSMITH,winter,-0.6776,0.2955,-1.1664,-0.1947,61
+driver,670,Sébastien OGIER,winter,-1.0804,0.2744,-1.5286,-0.6229,131
+driver,700,Kalle ROVANPERÄ,winter,-0.1653,0.2862,-0.6358,0.3067,102
+driver,702,Stéphane SARRAZIN,winter,-2.5472,0.6094,-3.56,-1.5459,23
+driver,7170,William CREIGHTON,winter,0.0895,0.5159,-0.753,0.9305,14
+driver,7307,Alejandro CACHÓN,winter,0.7568,0.3846,0.1231,1.3814,15
+driver,762,Thierry NEUVILLE,winter,-0.8768,0.2623,-1.3023,-0.4455,130
+driver,764,Hayden PADDON,winter,0.4664,0.469,-0.2995,1.2412,14
+driver,770,Mads ØSTBERG,winter,-2.051,0.4631,-2.81,-1.2837,14
+driver,785,Takamoto KATSUTA,winter,-0.0903,0.2795,-0.5535,0.3642,111
+driver,789,Umberto SCANDOLA,winter,0.2816,0.7952,-1.0775,1.5323,5
+driver,8132,Erik CAIS,winter,-0.9942,0.3609,-1.5805,-0.4013,31
+driver,824,Tom WILLIAMS,winter,1.1571,0.9964,-0.4547,2.7988,12
+driver,8279,Filippo MARCHINO,winter,1.1153,0.4825,0.3089,1.9158,54
+driver,8358,Freddy LOIX,winter,2.0224,0.6233,0.9842,3.0152,16
+driver,8359,Frédéric ROSATI,winter,2.3704,0.7713,1.1211,3.6514,24
+driver,8361,Jan ČERNÝ,winter,-0.5358,0.505,-1.3709,0.2768,15
+driver,8382,Roberto DAPRÀ,winter,0.573,0.3765,-0.0477,1.1825,42
+driver,8460,Romet JÜRGENSON,winter,-2.5877,0.8966,-4.0561,-1.0979,13
+driver,8474,Filip KOHN,winter,-0.0331,1.3623,-2.2464,2.214,28
+car,Citroen Rally1_2018,Citroen Rally1_2018,winter,-0.572,0.4284,-1.2749,0.1366,32
+car,Citroen Rally1_2019,Citroen Rally1_2019,winter,-0.2029,0.3431,-0.7774,0.3507,28
+car,Citroen Rally2_2018,Citroen Rally2_2018,winter,0.0414,1.037,-1.6291,1.7424,17
+car,Citroen Rally2_2019,Citroen Rally2_2019,winter,-0.2755,0.4182,-0.9652,0.3925,25
+car,Citroen Rally2_2020,Citroen Rally2_2020,winter,0.6404,0.3776,0.0217,1.2654,76
+car,Citroen Rally2_2021,Citroen Rally2_2021,winter,-0.0634,0.3309,-0.6157,0.4743,82
+car,Citroen Rally2_2022,Citroen Rally2_2022,winter,-1.0169,0.2871,-1.4988,-0.544,47
+car,Citroen Rally2_2023,Citroen Rally2_2023,winter,-0.4817,0.3128,-0.991,0.0366,109
+car,Citroen Rally2_2024,Citroen Rally2_2024,winter,-1.0152,0.287,-1.4835,-0.5407,32
+car,Citroen Rally2_2025,Citroen Rally2_2025,winter,-0.3527,0.3638,-0.9618,0.2452,85
+car,Citroen Rally2_2026,Citroen Rally2_2026,winter,-0.8421,0.4534,-1.591,-0.1014,48
+car,Ford Rally1_2018,Ford Rally1_2018,winter,0.0922,0.3381,-0.4638,0.6456,68
+car,Ford Rally1_2019,Ford Rally1_2019,winter,0.3782,0.3687,-0.2234,0.9923,26
+car,Ford Rally1_2020,Ford Rally1_2020,winter,-0.9574,0.4432,-1.6849,-0.218,46
+car,Ford Rally1_2021,Ford Rally1_2021,winter,1.8348,0.4642,1.0691,2.5934,12
+car,Ford Rally1_2022,Ford Rally1_2022,winter,-0.7454,0.2978,-1.2314,-0.2523,50
+car,Ford Rally1_2023,Ford Rally1_2023,winter,1.0235,0.3672,0.4182,1.6315,39
+car,Ford Rally1_2024,Ford Rally1_2024,winter,0.0891,0.3245,-0.4409,0.6363,29
+car,Ford Rally1_2025,Ford Rally1_2025,winter,-1.4288,0.3819,-2.0538,-0.807,27
+car,Ford Rally1_2026,Ford Rally1_2026,winter,0.5289,0.4749,-0.2499,1.3008,33
+car,Ford Rally2_2018,Ford Rally2_2018,winter,-0.8728,0.3658,-1.4865,-0.2746,78
+car,Ford Rally2_2019,Ford Rally2_2019,winter,-0.1611,0.2743,-0.6147,0.2942,95
+car,Ford Rally2_2020,Ford Rally2_2020,winter,0.173,0.4326,-0.545,0.8899,90
+car,Ford Rally2_2021,Ford Rally2_2021,winter,-0.108,0.409,-0.7692,0.5514,60
+car,Ford Rally2_2022,Ford Rally2_2022,winter,0.1778,0.3588,-0.4116,0.7736,32
+car,Ford Rally2_2023,Ford Rally2_2023,winter,0.9033,0.3392,0.3493,1.461,45
+car,Ford Rally2_2024,Ford Rally2_2024,winter,0.7155,0.5648,-0.2283,1.6332,33
+car,Ford Rally2_2025,Ford Rally2_2025,winter,3.945,0.8732,2.444,5.32,15
+car,Ford Rally2_2026,Ford Rally2_2026,winter,1.0069,0.7691,-0.2936,2.2308,25
+car,Hyundai Rally1_2018,Hyundai Rally1_2018,winter,-0.6964,0.3418,-1.2694,-0.1516,37
+car,Hyundai Rally1_2019,Hyundai Rally1_2019,winter,0.1664,0.2989,-0.3326,0.6531,32
+car,Hyundai Rally1_2020,Hyundai Rally1_2020,winter,-1.9008,0.4143,-2.6001,-1.2261,30
+car,Hyundai Rally1_2021,Hyundai Rally1_2021,winter,0.271,0.3451,-0.2971,0.8364,43
+car,Hyundai Rally1_2022,Hyundai Rally1_2022,winter,1.2839,0.291,0.8012,1.7665,39
+car,Hyundai Rally1_2023,Hyundai Rally1_2023,winter,1.1484,0.3234,0.6206,1.6742,43
+car,Hyundai Rally1_2024,Hyundai Rally1_2024,winter,-0.1382,0.2856,-0.6142,0.3349,48
+car,Hyundai Rally1_2025,Hyundai Rally1_2025,winter,-2.1504,0.3423,-2.7277,-1.5859,45
+car,Hyundai Rally1_2026,Hyundai Rally1_2026,winter,0.5412,0.3652,-0.0638,1.142,41
+car,Hyundai Rally2_2018,Hyundai Rally2_2018,winter,-0.391,0.5724,-1.3338,0.5496,6
+car,Hyundai Rally2_2019,Hyundai Rally2_2019,winter,0.316,0.4748,-0.4544,1.1185,29
+car,Hyundai Rally2_2020,Hyundai Rally2_2020,winter,1.6625,0.4115,0.9941,2.3502,40
+car,Hyundai Rally2_2021,Hyundai Rally2_2021,winter,-0.79,0.4372,-1.5059,-0.0773,11
+car,Hyundai Rally2_2022,Hyundai Rally2_2022,winter,0.3319,0.3275,-0.2102,0.8601,48
+car,Hyundai Rally2_2023,Hyundai Rally2_2023,winter,0.0802,0.3542,-0.4935,0.6601,58
+car,Hyundai Rally2_2024,Hyundai Rally2_2024,winter,0.4915,0.4574,-0.2607,1.2431,47
+car,Hyundai Rally2_2025,Hyundai Rally2_2025,winter,2.2083,0.5694,1.2794,3.1568,58
+car,Hyundai Rally2_2026,Hyundai Rally2_2026,winter,0.3337,0.7501,-0.8918,1.5565,40
+car,Lancia Rally2_2026,Lancia Rally2_2026,winter,-1.6066,0.3825,-2.244,-0.9867,24
+car,Peugeot Rally2_2018,Peugeot Rally2_2018,winter,2.1659,0.811,0.8396,3.5156,17
+car,Skoda Rally2_2018,Skoda Rally2_2018,winter,0.2321,0.3571,-0.3595,0.8147,74
+car,Skoda Rally2_2019,Skoda Rally2_2019,winter,-0.6658,0.277,-1.1273,-0.2178,151
+car,Skoda Rally2_2020,Skoda Rally2_2020,winter,0.8409,0.3826,0.2182,1.4756,94
+car,Skoda Rally2_2021,Skoda Rally2_2021,winter,-0.0009,0.325,-0.5457,0.5298,146
+car,Skoda Rally2_2022,Skoda Rally2_2022,winter,-0.0233,0.2414,-0.4194,0.3685,219
+car,Skoda Rally2_2023,Skoda Rally2_2023,winter,-0.5909,0.2607,-1.0173,-0.1546,323
+car,Skoda Rally2_2024,Skoda Rally2_2024,winter,0.0682,0.2696,-0.3822,0.5103,191
+car,Skoda Rally2_2025,Skoda Rally2_2025,winter,-0.2967,0.299,-0.7804,0.197,206
+car,Skoda Rally2_2026,Skoda Rally2_2026,winter,-1.4595,0.4325,-2.1829,-0.7581,150
+car,Toyota Rally1_2018,Toyota Rally1_2018,winter,0.0023,0.334,-0.5492,0.5423,48
+car,Toyota Rally1_2019,Toyota Rally1_2019,winter,-0.6001,0.3212,-1.1325,-0.0732,38
+car,Toyota Rally1_2020,Toyota Rally1_2020,winter,-1.9404,0.3912,-2.584,-1.3041,56
+car,Toyota Rally1_2021,Toyota Rally1_2021,winter,-0.2393,0.3415,-0.7927,0.3134,48
+car,Toyota Rally1_2022,Toyota Rally1_2022,winter,-0.0258,0.2881,-0.5075,0.4527,62
+car,Toyota Rally1_2023,Toyota Rally1_2023,winter,0.1949,0.3091,-0.3055,0.7105,60
+car,Toyota Rally1_2024,Toyota Rally1_2024,winter,-0.3019,0.2921,-0.7893,0.17,48
+car,Toyota Rally1_2025,Toyota Rally1_2025,winter,-1.4646,0.317,-1.982,-0.946,69
+car,Toyota Rally1_2026,Toyota Rally1_2026,winter,1.2061,0.3202,0.6818,1.7341,64
+car,Toyota Rally2_2024,Toyota Rally2_2024,winter,-0.1415,0.3162,-0.6555,0.3673,58
+car,Toyota Rally2_2025,Toyota Rally2_2025,winter,-0.3941,0.3728,-1.0096,0.2119,41
+car,Toyota Rally2_2026,Toyota Rally2_2026,winter,0.2725,0.3755,-0.3424,0.8926,77
+car,Volkswagen Rally2_2019,Volkswagen Rally2_2019,winter,1.0377,0.3395,0.4672,1.5901,38
+car,Volkswagen Rally2_2020,Volkswagen Rally2_2020,winter,1.1169,0.5635,0.1876,2.0301,56
+car,Volkswagen Rally2_2021,Volkswagen Rally2_2021,winter,-0.9146,0.3721,-1.5351,-0.3112,47
+car,Volkswagen Rally2_2022,Volkswagen Rally2_2022,winter,0.0171,0.3911,-0.6301,0.6547,60
+car,Volkswagen Rally2_2023,Volkswagen Rally2_2023,winter,-2.277,0.8816,-3.7424,-0.854,9
+car,Volkswagen Rally2_2024,Volkswagen Rally2_2024,winter,0.2325,0.9239,-1.3013,1.7786,26
+car,Volkswagen Rally2_2025,Volkswagen Rally2_2025,winter,-0.066,1.0744,-1.8346,1.6726,15
