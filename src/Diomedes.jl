@@ -65,6 +65,7 @@ include("laps.jl")
 include("lapcontext.jl")
 include("lapconditions.jl")
 include("joint.jl")
+include("heldout.jl")
 
 export RESULT_SCHEMA, empty_results, validate_results, LAP_SCHEMA, PIT_SCHEMA, fetch_laps, fetch_pit_stops
 export DataSource, fetch_results, ErgastCSV, JolpicaF1, WRCTiming, wrc_top_tiers, wrc_tier, wrc_machine_key

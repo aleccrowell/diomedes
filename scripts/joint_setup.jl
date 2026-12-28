@@ -7,9 +7,9 @@ const JOINT_RACE_MODEL = "pl_durc_rw_kappa_age_big_slope_dev_circ_track_walk1_wo
 const JOINT_LAP_SEASONS = 2021:2026
 
 "The joint fit's tag for these options (output/<tag>_chain<k>_block<j>.jls)."
-joint_tag(; dev::Symbol = :lap, alllaps::Bool = true, x170::Bool = true, probe::Bool = false) =
+joint_tag(; dev::Symbol = :lap, alllaps::Bool = true, x170::Bool = true, tcirc::Bool = false, probe::Bool = false) =
     "joint_" * JOINT_RACE_MODEL * "_inc" * (dev === :lap ? "_lapdev" : "") * (alllaps ? "" : "_cleanlaps") *
-    (x170 ? "_x170" : "") * (probe ? "_probe" : "")
+    (x170 ? "_x170" : "") * (tcirc ? "_tcirc" : "") * (probe ? "_probe" : "")
 
 "The race part: the published race model on 1950–2020 (`res` its results, `g` its data, `s` its spec)."
 function joint_race_model()
@@ -27,10 +27,10 @@ end
 """
 The lap part on 2021–2026: recorded (reconciled) pit stops, every lap (`alllaps`), the conditions terms; with
 `x170` the #170 other-lap changes (suspension laps out, wet-switch pit laps grouped apart, centred group shifts,
-τ_x ~ N⁺(0, 20)). `lm` is the lap part as the joint model uses it, `lm_std` the lap model as the standalone lap
+τ_x ~ N⁺(0, 20)). With `tcirc` the cost of the two closest dirty-air bins varies by circuit (#125). `lm` is the lap part as the joint model uses it, `lm_std` the lap model as the standalone lap
 fit had it (for warm-start metrics); `res` the results (names), `cnd` the conditions.
 """
-function joint_lap_model(; alllaps::Bool = true, x170::Bool = true)
+function joint_lap_model(; alllaps::Bool = true, x170::Bool = true, tcirc::Bool = false)
     jol = JolpicaF1()
     ss = collect(JOINT_LAP_SEASONS)
     res, laps, pits = fetch_results(jol, ss), fetch_laps(jol, ss), fetch_pit_stops(jol, ss)
@@ -42,7 +42,10 @@ function joint_lap_model(; alllaps::Bool = true, x170::Bool = true)
         keep_laps = Diomedes.wet_green_laps(lc), alllaps, suspension = x170 ? Diomedes.SUSPENSION : Inf,
         pit_switch = x170 ? Diomedes.pit_tyre_switches(lc, nums) : nothing
     )
-    ctx = LapContext(d, laps; traffic = true, fpace = true, short = true)
+    circuit = Dict(r.event_id => r.circuit_id for r in eachrow(circuit_table()))
+    ctx = LapContext(
+        d, laps; traffic = true, fpace = true, short = true, circuits = tcirc ? [circuit[e] for e in d.races] : nothing
+    )
     cnd = LapConditions(
         d, lc, nums; wetdev = true, wetcar = true, wetmin = 1, wetglobal = true, wetrace = true,
         racedeg = true, racedegc = true, tyreage = true, noage = rec.noage
@@ -60,4 +63,24 @@ function joint_lap_model(; alllaps::Bool = true, x170::Bool = true)
     # the lap model as the lap fit had it (clean laps only): its layout maps that fit's adapted metric
     lm_std = lap_effects(d; kw...)
     return (; res, d, lm, lm_std, cnd, ctx)
+end
+
+"""
+    joint_heldout_model(k, K; tcirc) -> (; jm, R, L, jd, hidden, full)
+
+The joint model without the data of fold `k` of `K` (`race_folds` over every race of both parts, #120), and the full one.
+Their parameters line up.
+"""
+function joint_heldout_model(k::Int, K::Int; tcirc::Bool = false)
+    R, L = joint_race_model(), joint_lap_model(; tcirc)
+    events = sort(unique(vcat(unique(R.g.rows.event_id), L.d.races)))
+    hidden = events[Diomedes.race_folds(events, K) .== k]
+    jd = JointDrivers(R.g, L.d)
+    full = joint_effects(R.rm, L.lm, jd; dev = :lap)
+    a = full.args
+    jm = Diomedes.joint_model(
+        Diomedes.hide_results(a.rm, hidden), Diomedes.hide_races(a.lm, intersect(hidden, L.d.races)), jd, a.lapage,
+        a.incident, a.dev
+    )
+    return (; jm, R, L, jd, hidden, full)
 end

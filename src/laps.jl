@@ -1470,7 +1470,8 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
 - Noise: pace + loss (`paceloss_logpdf`) with one σ, incident probability π
   and mean loss λ: traffic, mistakes and damage are losses, as in the race model.
 - Maximum pace and consistency (#113, switched on by `ctx`, a `LapContext`):
-  `traffic`, shared effects of the traffic bins, η_tr ~ N(0, 1) in %; `fpace`, each
+  `traffic`, shared effects of the traffic bins, η_tr ~ N(0, 1) in % (with `ctx.tcirc`, #125, the two closest
+  dirty-air bins also vary by circuit: τ_tc·(u - mean u), τ_tc ~ half-N(0, `TRAFFIC_CIRC_SD`)); `fpace`, each
   car-season's slope on the field pace, φ = β_fp + τ_fp·(u - season mean u),
   β_fp ~ N(1, 0.5), τ_fp ~ half-N(0, 0.5), and with `short` the field pace on the
   shortfall's logit π and log λ too, κ_fp ~ N(0, 1) (so a wet spell's slow laps aren't
@@ -1689,6 +1690,11 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
     if ctx.traffic          # traffic bins, shared, in %
         η_tr ~ StdNormalVec(length(ctx.tnames))
         ηt = η_tr
+        if !isempty(ctx.tcirc)      # by circuit (#125): appended, and picked by the last column of tbin
+            τ_tc ~ filldist(truncated(Normal(0, TRAFFIC_CIRC_SD); lower = 0), TRAFFIC_CIRC_BINS)
+            u_tc ~ StdNormalVec(TRAFFIC_CIRC_BINS * length(ctx.tcirc))
+            ηt = wet_join(ηt, traffic_circuit_devs(τ_tc, u_tc, length(ctx.tcirc)))
+        end
     else
         ηt = 0 .* a_π .+ zeros(1)
     end
@@ -2210,6 +2216,10 @@ function fit_laps(
                 NamedTuple{(rwrel ? :xt_cr : :xs_cr,)}((0.1 .* randn(rng, length(rwm.rwk.prev)),))...,
             ) : (;),
         ctx.traffic ? (; η_tr = 0.05 .* randn(rng, length(ctx.tnames))) : (;),
+        isempty(ctx.tcirc) ? (;) : (;
+                τ_tc = 0.1 .+ 0.1 .* rand(rng, TRAFFIC_CIRC_BINS),
+                u_tc = 0.1 .* randn(rng, TRAFFIC_CIRC_BINS * length(ctx.tcirc)),
+            ),
         ctx.fpace ? (;
                 β_fp = 1 + 0.05 * randn(rng), τ_fp = 0.05 + 0.05 * rand(rng),
                 u_fp = 0.1 .* randn(rng, length(d.machines)), κ_fp = 0.05 .* randn(rng, 2),
@@ -2319,7 +2329,8 @@ lap_layout(
         (walk || rwalk || first(p) ∉ WALK_PARAMS) && (!rwalk || first(p) ∉ (:σ_mach, :b_mach, :τ_en, :σ0_en, :z_en)) &&
         (sdrv || first(p) ∉ (:τ_sd, :u_sd)) &&
         (dinc1 || first(p) ∉ (:τ_dinc1, :u_dinc1)) && (big || first(p) ∉ (:a_ρ, :δ_λ2)) &&
-        (ctx.traffic || first(p) !== :η_tr) && (ctx.fpace || first(p) ∉ FPACE_PARAMS) &&
+        (ctx.traffic || first(p) !== :η_tr) && (!isempty(ctx.tcirc) || first(p) ∉ (:τ_tc, :u_tc)) &&
+        (ctx.fpace || first(p) ∉ FPACE_PARAMS) &&
         (ctx.short || first(p) ∉ SHORT_PARAMS) && (cond.on || first(p) ∉ COND_PARAMS) &&
         (cond.on && cond.wetdev && cond.wetcar && !cond.wetpool && cond.wetmin == 0 || first(p) ∉ WETDEV_PARAMS) &&
         (cond.on && cond.racedeg || first(p) ∉ RACEDEG_PARAMS) &&
@@ -2369,6 +2380,11 @@ lap_layout(
         :a_ρ => (1, nothing), :δ_λ2 => (1, nothing),
         # #113 terms, sampled after the big losses and before the lap-1 incident offsets
         :η_tr => (length(ctx.tnames), ctx.tnames),
+        :τ_tc => (TRAFFIC_CIRC_BINS, nothing),
+        :u_tc => (
+            TRAFFIC_CIRC_BINS * length(ctx.tcirc),
+            [string(b, "|", c) for b in first(ctx.tnames, isempty(ctx.tcirc) ? 0 : TRAFFIC_CIRC_BINS) for c in ctx.tcirc],
+        ),
         :β_fp => (1, nothing), :τ_fp => (1, nothing), :u_fp => (length(d.machines), d.machines),
         :κ_fp => (2, ["π", "λ"]),
         :τ_sh => (4, ["π_drv", "π_car", "λ_drv", "λ_car"]),
@@ -2415,7 +2431,7 @@ const LAP_WARM_DEFAULT = Dict(
     :τ_dinc => 0.01, :u_dinc => 0.01, :τ_ch => 0.01, :σ0_ch => 0.01, :z_ch => 0.01,
     :τ_en => 0.01, :σ0_en => 0.01, :z_en => 0.01, :δ_own => 0.01, :δ_reg => 0.01,
     :β_works => 1.0e-3, :τ_dinc1 => 0.01, :u_dinc1 => 0.01, :a_ρ => 0.01, :δ_λ2 => 0.01,
-    :τ_cr => 0.01, :τ_co => 0.01, :xs_cr => 0.01, :xt_cr => 0.01, :η_tr => 1.0e-4, :β_fp => 1.0e-4,
+    :τ_cr => 0.01, :τ_co => 0.01, :xs_cr => 0.01, :xt_cr => 0.01, :η_tr => 1.0e-4, :τ_tc => 0.01, :u_tc => 0.01, :β_fp => 1.0e-4,
     :τ_fp => 0.01, :u_fp => 0.01, :κ_fp => 1.0e-3, :τ_sh => 0.01, :u_sh => 0.01,
     :z_cond => 1.0e-3, :τ_wet => 0.01, :u_wet => 0.01,
     :σ0_wet => 0.01, :τ_wws => 0.01, :z_wet => 0.01, :τ_wetd => 0.01, :u_wetd => 0.01,

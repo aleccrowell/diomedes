@@ -1958,6 +1958,60 @@ end
         end
     end
 
+    @testset "held-out races (#120)" begin
+        ev = ["$(y)-$(lpad(r, 2, '0'))" for y in 2001:2005 for r in 1:(15 + y % 3)]
+        f = Diomedes.race_folds(ev, 4)
+        @test sort(unique(f)) == 1:4 && f == Diomedes.race_folds(ev, 4)
+        # balanced in every season, and overall
+        @test all(maximum(n) - minimum(n) <= 1 for y in 2001:2005 for n in [[count(==(k), f[startswith.(ev, string(y))]) for k in 1:4]])
+        @test maximum(count(==(k), f) for k in 1:4) - minimum(count(==(k), f) for k in 1:4) <= 1
+        # hiding a set of races, and hiding the others, split the likelihood
+        lt, rows = lap_golden_data()
+        d = prepare_laps(lt, rows; pits = :inferred, alllaps = true)
+        ctx = LapContext(d, lt; traffic = true, short = true, circuits = [isodd(r) ? "a" : "b" for r in eachindex(d.races)])
+        lm = lap_effects(d; ctx, starts = true, lead = true, tyre_mgmt = true, slopes = true, alllaps = true, incident = true, xcentred = true)
+        DP = Turing.DynamicPPL
+        v = Diomedes.draw_params(Turing.sample(Xoshiro(3), lm, Turing.Prior(), 1; progress = false))
+        loglik(m) = DP.getloglikelihood(last(DP.init!!(m, DP.VarInfo(m), Turing.InitFromParams(v), DP.UnlinkAll())))
+        A = d.races[1:1]
+        ha, hb = Diomedes.hide_races(lm, A), Diomedes.hide_races(lm, setdiff(d.races, A))
+        @test loglik(ha) + loglik(hb) ≈ loglik(lm)
+        @test isfinite(loglik(ha)) && length(ha.args.d.y) == count(!=(1), d.race) && ha.args.d.races == d.races
+        @test_throws ArgumentError Diomedes.hide_races(lm, ["1900-01"])
+    end
+
+    @testset "traffic costs by circuit (#125)" begin
+        lt, rows = lap_golden_data()
+        d = prepare_laps(lt, rows; pits = :inferred)
+        c0 = LapContext(d, lt; traffic = true, short = true)
+        circuits = [isodd(r) ? "a" : "b" for r in eachindex(d.races)]
+        c1 = LapContext(d, lt; traffic = true, short = true, circuits)
+        nT = length(c0.tnames)
+        # the extra column: the lap's circuit within its dirty-air bin, for the two closest bins only
+        @test c1.tcirc == ["a", "b"] && c1.tbin[:, 1:(end - 1)] == c0.tbin
+        @test all(eachindex(d.y)) do j
+            b = c0.tbin[j, 1]
+            c1.tbin[j, end] == (1 <= b <= 2 ? nT + 2(b - 1) + (circuits[d.race[j]] == "a" ? 1 : 2) : 0)
+        end
+        @test any(>(0), c1.tbin[:, end])
+        dev = Diomedes.traffic_circuit_devs([0.2, 0.4], [1.0, 3.0, -1.0, 0.0], 2)
+        @test dev ≈ [-0.2, 0.2, -0.2, 0.2]
+        @test_throws ArgumentError LapContext(d, lt; circuits)
+        @test_throws DimensionMismatch LapContext(d, lt; traffic = true, circuits = ["a"])
+        DP = Turing.DynamicPPL
+        m0, m1 = lap_effects(d; ctx = c0), lap_effects(d; ctx = c1)
+        v0 = Diomedes.draw_params(Turing.sample(Xoshiro(1), m0, Turing.Prior(), 1; progress = false))
+        loglik(m, v) = DP.getloglikelihood(last(DP.init!!(m, DP.VarInfo(m), Turing.InitFromParams(v), DP.UnlinkAll())))
+        with(u) = merge(v0, (; τ_tc = [0.2, 0.4], u_tc = u))
+        # equal circuits: the model without; otherwise the likelihood moves
+        @test loglik(m1, with(fill(0.7, 4))) ≈ loglik(m0, v0)
+        @test !(loglik(m1, with([1.0, -1.0, 2.0, 0.0])) ≈ loglik(m0, v0))
+        f(ad) = DP.LogDensityFunction(m1, DP.getlogjoint_internal, DP.LinkAll(); adtype = ad)
+        x = 0.1 .* randn(Xoshiro(2), DP.LogDensityProblems.dimension(f(AutoForwardDiff())))
+        g1, g2 = (last(DP.LogDensityProblems.logdensity_and_gradient(f(ad), x)) for ad in (AutoForwardDiff(), AutoReverseDiff()))
+        @test g1 ≈ g2
+    end
+
     @testset "the incident term in the lap likelihood (#128)" begin
         FD = Base.require(Base.PkgId(Base.UUID("f6369f11-7733-5829-9624-2563aa707210"), "ForwardDiff"))
         lt, rows = lap_golden_data()

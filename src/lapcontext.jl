@@ -117,7 +117,7 @@ const TRAFFIC_BINS = [
 ]
 
 """
-    LapContext(d::LapData, laps; traffic = false, fpace = false, short = false)
+    LapContext(d::LapData, laps; traffic = false, fpace = false, short = false, circuits = nothing)
     LapContext()
 
 Per-lap context and the switches for the lap model's #113 terms:
@@ -125,7 +125,10 @@ Per-lap context and the switches for the lap model's #113 terms:
   numbered across groups, 0 if none; `tnames` the bins);
 - `fpace`: car-season slopes on `field_pace(d)` (`fp`);
 - `short`: driver and car-season offsets on the shortfall (logit π and log λ), with
-  the lap's mean pace as the location (see `lap_loglik`).
+  the lap's mean pace as the location (see `lap_loglik`);
+- `circuits`, each race's circuit id (with `traffic`): the cost of the two closest dirty-air bins varies by circuit
+  (#125). `tbin` gets one more column, the lap's circuit and bin, numbered after the shared bins, circuits within bin;
+  `tcirc` are the circuits.
 `LapContext()` has none of them.
 """
 struct LapContext
@@ -135,12 +138,35 @@ struct LapContext
     traffic::Bool
     fpace::Bool
     short::Bool
+    tcirc::Vector{String}
 end
+LapContext(tbin, tnames, fp, traffic, fpace, short) = LapContext(tbin, tnames, fp, traffic, fpace, short, String[])
 LapContext() = LapContext(zeros(Int, 0, 0), String[], Float64[], false, false, false)
 
-function LapContext(d::LapData, laps::AbstractDataFrame; traffic::Bool = false, fpace::Bool = false, short::Bool = false)
+const TRAFFIC_CIRC_BINS = 2         # dirty-air bins with a cost by circuit: < 0.5 s and 0.5-1 s, the first two (#125)
+const TRAFFIC_CIRC_SD = 0.3         # prior scale of their spread over circuits, in % (the data check found 0.22-0.26)
+
+function LapContext(
+        d::LapData, laps::AbstractDataFrame; traffic::Bool = false, fpace::Bool = false, short::Bool = false,
+        circuits = nothing
+    )
     tbin, tnames = traffic_bins(LapTraffic(d, laps))
-    return LapContext(tbin, tnames, field_pace(d), traffic, fpace, short)
+    circuits === nothing && return LapContext(tbin, tnames, field_pace(d), traffic, fpace, short)
+    traffic || throw(ArgumentError("circuits makes the traffic costs vary by circuit: it needs traffic"))
+    length(circuits) == length(d.races) || throw(DimensionMismatch("$(length(circuits)) circuits for $(length(d.races)) races"))
+    tcirc = sort(unique(String.(circuits)))
+    c = [findfirst(==(x), tcirc) for x in circuits]
+    col = [
+        1 <= tbin[j, 1] <= TRAFFIC_CIRC_BINS ? length(tnames) + (tbin[j, 1] - 1) * length(tcirc) + c[d.race[j]] : 0
+            for j in axes(tbin, 1)
+    ]
+    return LapContext(hcat(tbin, col), tnames, field_pace(d), traffic, fpace, short, tcirc)
+end
+
+"Each circuit's extra cost of the two closest dirty-air bins, in %: τ[bin]·(u - mean over circuits), circuits within bin."
+function traffic_circuit_devs(τ_tc, u_tc, nc::Int)
+    blocks = repeat(1:TRAFFIC_CIRC_BINS; inner = nc)
+    return τ_tc[blocks] .* center_by(u_tc, blocks, fill(nc, TRAFFIC_CIRC_BINS))
 end
 
 "Bin index of every lap in each `TRAFFIC_BINS` group (numbered across groups, 0 if none) and the bins' names."
