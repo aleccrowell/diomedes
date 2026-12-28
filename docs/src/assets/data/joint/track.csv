@@ -1,4 +1,4 @@
 term,label,share,pi_odds_mean,pi_odds_q05,pi_odds_q95,lambda_mult_mean,lambda_mult_q05,lambda_mult_q95
-tight,Walls (tight score 1 vs 0),0.3086,1.2413,0.9442,1.5949,1.2708,1.1662,1.3826
-mixed,Mixed race (vs dry),0.0918,2.054,1.4423,2.8479,1.1862,1.0686,1.3112
-wet,Wet race (vs dry),0.0537,5.8168,3.1117,10.4727,1.239,1.1145,1.3809
+tight,Walls (tight score 1 vs 0),0.3086,1.2402,0.9429,1.5946,1.2718,1.1668,1.3843
+mixed,Mixed race (vs dry),0.0918,2.0503,1.4383,2.8479,1.1862,1.068,1.3115
+wet,Wet race (vs dry),0.0537,5.8097,3.1115,10.4251,1.2382,1.1139,1.3799

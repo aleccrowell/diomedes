@@ -127,7 +127,7 @@ Each chain is saved in blocks under `output/<tag>_chain<k>`. Chain ``k`` starts 
 the race model's starting values and the last draw of chain ``k`` of the lap fit,
 with the lap fit's adapted metric on the lap part; `restartfrom=<tag>` starts it
 instead from a saved joint fit, with that fit's metric and step size. The published
-fit is 4 chains of 300 warm-up iterations and 1,000 draws, on a Raspberry Pi 5.
+fit is 4 chains of 300 warm-up iterations and 1,100 draws, on a Raspberry Pi 5.
 It continued the previous fit of the same model after the last two races of 2026
 were added (`newraces=`, [#194](https://github.com/aleccrowell/diomedes/issues/194)):
 each chain started from the last draw and metric of one of its chains.
@@ -181,6 +181,14 @@ fetch(documenterBaseURL + "/assets/data/joint/manifest.json").then(r => r.json()
 }).catch(() => {});
 </script>
 ```
+
+Four values have an R-hat just over 1.05: Alfa Romeo's 2021 car, and the peak pace of
+Giovinazzi, Räikkönen and Kubica. They are one trade-off. Those three drivers drove
+only that car in the lap part, so the laps alone can't say how much of its pace was
+the car, and the sampler moves slowly between the two readings. Their R-hat stopped
+falling at about 700 draws, so the fit wasn't extended further. The chains wander
+across each other rather than settling apart, and their means differ by less than
+half a posterior standard deviation. Read those four with extra caution.
 
 The tables pool every chain. Each chain's mean log density is in `modes.csv` (see
 [Checking for multiple modes](@ref)).
