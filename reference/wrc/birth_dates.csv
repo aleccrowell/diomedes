@@ -122,6 +122,7 @@ driver_id,name,country,stage_times,birth_date,wikidata,method
 5817,Lorenzo BONTEMPELLI,Italy,37,1965-10-31,Q131480884,"Wikidata drivers, exact name"
 7599,Alexey LUKYANUK,AIN,37,1980-12-12,Q18524203,"Wikidata drivers, name"
 7876,Lambros ATHANASSOULAS,Greece IOC,37,1976-11-10,Q1801488,"Wikidata drivers, name"
+14233,Gerardo ROSSELOT,Chile IOC,37,2002-01-10,Q141456961,manual: https://gerarally.cl/ https://www.sofascore.com/motorsport/driver/rosselot-gerardo/493304 (Wikidata has 20 January without a source)
 24095,Takumi MATSUSHITA,Japan,36,1999-12-23,Q139907260,"Wikidata drivers, exact name"
 24097,Shotaro GOTO,Japan,36,2002-03-31,Q139907391,"Wikidata drivers, exact name"
 4515,Petter SOLBERG,Norway,35,1974-11-18,Q215813,"Wikidata drivers, name"

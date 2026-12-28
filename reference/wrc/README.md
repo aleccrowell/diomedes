@@ -70,7 +70,7 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 
 | drivers with | matched | share of their stage times |
 |---|---|---|
-| ≥ 1 stage time | 211 of 667 | 74% |
+| ≥ 1 stage time | 212 of 667 | 74% |
 | ≥ 100 | 89 of 115 | 90% |
 | ≥ 300 | 43 of 43 | 100% |
 | ≥ 1,000 | 10 of 10 | 100% |
@@ -82,7 +82,8 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 - **Namesakes, left out:** a Wikidata person matched to more than one driver is wrong for at least one of them, so all
   are dropped unless a hand-checked row settles it: both Jorge Martínezes (they had matched a motorcycle racer) and
   both Francisco Lópezes. Diego Domínguez had his father's date and is now corrected.
-- **Conflicting dates, left out:** Gerardo Rosselot (10 or 20 January 2002). Two items on Wikidata carry two dates each
+- **Conflicting dates:** Gerardo Rosselot is 10 January 2002, from his own site; Wikidata has the 20th, without a source.
+  Two other items on Wikidata carry two dates each
   and use the first: Štěpán Vojtěch (April 1977, as Wikipedia and eWRC-results) and Ricardo Triviño (1973, as Wikipedia).
 - **1 January dates:** Rossel, Verschueren, Llarena, Miguel María García and Tukiainen (5–87 stage times) have
   1 January dates, possibly year-only, so their age may be off by up to a year.
