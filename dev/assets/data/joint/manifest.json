@@ -2,15 +2,15 @@
     "model": "joint race + lap model (src/joint.jl, #128): race part pl_durc_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc on 1950–2020, lap part on every lap of 2021–2026; shared driver ability, age curve, career slopes and incident offsets; lap deviations for drivers in both",
     "fit": "joint_pl_durc_rw_kappa_age_big_slope_dev_circ_track_walk1_works_dinc_inc_lapdev_x170",
     "chains": 4,
-    "draws_per_chain": 1000,
+    "draws_per_chain": 1100,
     "mean_logjoint_by_chain": [
-        -234499.2,
-        -234495.3,
-        -234509.3,
-        -234511.0
+        -237174.2,
+        -237186.1,
+        -237137.6,
+        -237150.5
     ],
     "race_data": "F1 1950–2020, Jolpica API, all classified finishers and retirements from 1996 as partial gaps",
-    "lap_data": "F1 2021–2026, every lap (Jolpica lap times, reconciled pit stops; conditions from FastF1 and OpenF1): 134 races, 38 drivers, 128632 clean laps, 17690 other laps (pit, safety-car, restart) and 2624 starts; 370 red-flag suspension laps left out",
+    "lap_data": "F1 2021–2026, every lap (Jolpica lap times, reconciled pit stops; conditions from FastF1 and OpenF1): 136 races, 38 drivers, 130727 clean laps, 17845 other laps (pit, safety-car, restart) and 2667 starts; 370 red-flag suspension laps left out",
     "drivers": {
         "total": 571,
         "race": 554,
@@ -19,84 +19,84 @@
     },
     "scalars": {
         "chassis_first": {
-            "mean": 1.0897,
-            "q05": 0.8854,
-            "q95": 1.317
+            "mean": 1.0999,
+            "q05": 0.8818,
+            "q95": 1.3458
         },
         "chassis_step": {
-            "mean": 0.3641,
-            "q05": 0.2902,
-            "q95": 0.4496
+            "mean": 0.3678,
+            "q05": 0.2839,
+            "q95": 0.4537
         },
         "engine_first": {
-            "mean": 0.2432,
-            "q05": 0.0222,
-            "q95": 0.5509
+            "mean": 0.2461,
+            "q05": 0.0257,
+            "q95": 0.5414
         },
         "engine_step": {
-            "mean": 0.2109,
-            "q05": 0.1298,
-            "q95": 0.2957
+            "mean": 0.2161,
+            "q05": 0.1369,
+            "q95": 0.3043
         },
         "ownership_multiplier": {
-            "mean": 2.2548,
-            "q05": 1.5217,
-            "q95": 3.0995
+            "mean": 2.2614,
+            "q05": 1.5328,
+            "q95": 3.1368
         },
         "regulation_multiplier": {
-            "mean": 1.1728,
-            "q05": 1.011,
-            "q95": 1.4582
+            "mean": 1.1704,
+            "q05": 1.009,
+            "q95": 1.4741
         },
         "residual_sd": {
-            "mean": 0.4333,
-            "q05": 0.3567,
-            "q95": 0.5025
+            "mean": 0.4285,
+            "q05": 0.3501,
+            "q95": 0.5042
         },
         "sigma_a": {
-            "mean": 0.6214,
-            "q05": 0.5482,
-            "q95": 0.7005
+            "mean": 0.6108,
+            "q05": 0.5326,
+            "q95": 0.6933
         },
         "tau_cx_rough": {
-            "mean": 0.1215,
-            "q05": 0.0944,
-            "q95": 0.1481
+            "mean": 0.1207,
+            "q05": 0.0929,
+            "q95": 0.1482
         },
         "tau_cx_speed": {
             "mean": 0.1587,
-            "q05": 0.1323,
-            "q95": 0.1847
+            "q05": 0.1318,
+            "q95": 0.1846
         },
         "tau_cx_temp": {
-            "mean": 0.0992,
-            "q05": 0.0768,
-            "q95": 0.1213
+            "mean": 0.0982,
+            "q05": 0.0759,
+            "q95": 0.1197
         },
         "tau_dev": {
-            "mean": 0.5226,
-            "q05": 0.4595,
-            "q95": 0.5919
+            "mean": 0.5242,
+            "q05": 0.4534,
+            "q95": 0.5928
         },
         "tau_inc": {
-            "mean": 1.126,
-            "q05": 0.936,
-            "q95": 1.3236
+            "mean": 1.1318,
+            "q05": 0.9477,
+            "q95": 1.3333
         },
         "tau_l": {
-            "mean": 0.3513,
-            "q05": 0.2314,
-            "q95": 0.4988
+            "mean": 0.3465,
+            "q05": 0.2262,
+            "q95": 0.4957
         },
         "tau_slope": {
-            "mean": 1.0014,
-            "q05": 0.8397,
-            "q95": 1.1666
+            "mean": 0.9878,
+            "q05": 0.8258,
+            "q95": 1.1627
         },
         "works": {
-            "mean": -0.3838,
-            "q05": -0.7552,
-            "q95": 0.0031
+            "mean": -0.386,
+            "q05": -0.78,
+            "q95": 0.0112
         }
     },
     "circuit_covariate_sd": {
@@ -110,118 +110,118 @@
         "2023": 22,
         "2024": 24,
         "2025": 24,
-        "2026": 21
+        "2026": 23
     },
     "convergence": {
-        "max_rhat": 1.035,
-        "min_ess": 108.9,
-        "divergences": 0,
+        "max_rhat": 1.058,
+        "min_ess": 76.9,
+        "divergences": 1,
         "groups": {
             "drivers": {
-                "max_rhat": 1.01,
-                "min_ess": 269.6,
+                "max_rhat": 1.034,
+                "min_ess": 189.7,
                 "over_105": 0,
                 "n": 571
             },
             "lap_deviations": {
-                "max_rhat": 1.022,
-                "min_ess": 252.1,
+                "max_rhat": 1.034,
+                "min_ess": 130.5,
                 "over_105": 0,
                 "n": 21
             },
             "slopes": {
-                "max_rhat": 1.035,
-                "min_ess": 321.4,
+                "max_rhat": 1.014,
+                "min_ess": 300.2,
                 "over_105": 0,
                 "n": 571
             },
             "incident_offsets": {
-                "max_rhat": 1.01,
-                "min_ess": 1099.1,
+                "max_rhat": 1.005,
+                "min_ess": 1072.2,
                 "over_105": 0,
                 "n": 571
             },
             "age_curve": {
-                "max_rhat": 1.009,
-                "min_ess": 619,
+                "max_rhat": 1.01,
+                "min_ess": 542.9,
                 "over_105": 0,
                 "n": 39
             },
             "race_cars": {
-                "max_rhat": 1.01,
-                "min_ess": 1106.4,
+                "max_rhat": 1.006,
+                "min_ess": 1158.9,
                 "over_105": 0,
                 "n": 848
             },
             "race_walks": {
-                "max_rhat": 1.006,
-                "min_ess": 1046.1,
+                "max_rhat": 1.009,
+                "min_ess": 983.7,
                 "over_105": 0,
                 "n": 1256
             },
             "race_seasons": {
-                "max_rhat": 1.016,
-                "min_ess": 691.9,
+                "max_rhat": 1.012,
+                "min_ess": 626.2,
                 "over_105": 0,
                 "n": 213
             },
             "race_circuits": {
-                "max_rhat": 1.01,
-                "min_ess": 2028.7,
+                "max_rhat": 1.006,
+                "min_ess": 2366.3,
                 "over_105": 0,
                 "n": 2544
             },
             "lap_drivers": {
-                "max_rhat": 1.02,
-                "min_ess": 147.5,
+                "max_rhat": 1.045,
+                "min_ess": 97.5,
                 "over_105": 0,
                 "n": 38
             },
             "lap_cars": {
-                "max_rhat": 1.018,
-                "min_ess": 108.9,
-                "over_105": 0,
+                "max_rhat": 1.057,
+                "min_ess": 76.9,
+                "over_105": 1,
                 "n": 61
             },
             "lap_tyres_starts": {
-                "max_rhat": 1.005,
-                "min_ess": 1286.6,
+                "max_rhat": 1.004,
+                "min_ess": 1549,
                 "over_105": 0,
                 "n": 160
             },
             "lap_circuits": {
-                "max_rhat": 1.011,
-                "min_ess": 199.4,
+                "max_rhat": 1.013,
+                "min_ess": 332.9,
                 "over_105": 0,
                 "n": 183
             },
             "peak": {
-                "max_rhat": 1.024,
-                "min_ess": 144.4,
-                "over_105": 0,
+                "max_rhat": 1.058,
+                "min_ess": 79.7,
+                "over_105": 3,
                 "n": 190
             },
             "wet": {
-                "max_rhat": 1.007,
-                "min_ess": 1111.8,
+                "max_rhat": 1.005,
+                "min_ess": 1612,
                 "over_105": 0,
                 "n": 116
             },
             "race_degradation": {
-                "max_rhat": 1.007,
-                "min_ess": 1988.4,
+                "max_rhat": 1.003,
+                "min_ess": 1655.7,
                 "over_105": 0,
-                "n": 134
+                "n": 136
             },
             "conditions": {
-                "max_rhat": 1.01,
-                "min_ess": 198.6,
+                "max_rhat": 1.006,
+                "min_ess": 265.1,
                 "over_105": 0,
                 "n": 20
             }
         }
     },
     "exported_by": "scripts/export_site.jl joint",
-    "export_commit": "2d063eb",
-    "date": "2026-12-10"
+    "export_commit": "ad5abe9",
+    "date": "2026-12-28"
 }
