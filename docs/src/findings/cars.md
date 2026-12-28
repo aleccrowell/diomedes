@@ -51,7 +51,7 @@ parts; from 2021 those fields are empty.
 ```@raw html
 <p>2026 has the
 <span class="diomedes-stat" data-path="assets/data/joint/cars.csv" data-stat="max" data-x="rows" data-filter="season==2026 & part==lap" data-format="int">…</span>
-races run when it was fitted.</p>
+races, the whole season.</p>
 <div id="fig-car-season" class="diomedes-figure"></div>
 <script>
 diomedesFigure("fig-car-season", {
