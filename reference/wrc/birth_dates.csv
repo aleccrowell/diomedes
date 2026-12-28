@@ -14,6 +14,7 @@ driver_id,name,country,stage_times,birth_date,wikidata,method
 538,Andreas MIKKELSEN,Norway,846,1989-06-22,Q499628,"Wikidata drivers, name"
 5280,Sami PAJARI,Finland,839,2001-12-01,Q110542364,"Wikidata drivers, name"
 2475,Kajetan KAJETANOWICZ,Poland,830,1979-03-05,Q11733364,"Wikidata drivers, name"
+5791,Joshua MCERLEAN,Ireland,808,1999-07-16,,manual: https://www.wrc.com/en/drivers/josh-mcerlean https://en.wikipedia.org/wiki/Josh_McErlean
 4727,Yohan ROSSEL,France,776,1995-02-13,Q20149395,"Wikidata drivers, name"
 5279,Grégoire MUNSTER,Luxembourg,761,1998-12-24,Q103916380,"Wikidata drivers, name"
 4776,Fau ZALDIVAR,Paraguay IOC,681,2001-02-08,Q115286955,manual: https://www.wikidata.org/wiki/Q115286955 (Fabrizio Zaldivar)
@@ -29,9 +30,14 @@ driver_id,name,country,stage_times,birth_date,wikidata,method
 1250,Jari HUTTUNEN,Finland,431,1994-02-28,Q28787969,"Wikidata drivers, name"
 5619,Robert VIRVES,Estonia,415,2000-07-08,Q116033518,"Wikidata drivers, name"
 2462,Martin PROKOP,Czech Republic,412,1982-10-04,Q304171,"Wikidata drivers, name"
+1824,Mauro MIELE,Italy,406,1956-01-26,,manual: https://www.the-sports.org/mauro-miele-rally-spf535790.html https://www.varesenews.it/2019/01/le-cose-facili-non-fanno-miele-sfida-monte-carlo-63-anni/785828/
+600,Eamonn BOLAND,Ireland,384,1961-02-25,,manual: https://www.the-sports.org/eamonn-boland-rally-spf79273.html https://www.ewrc-results.com/profile/177-eamonn-boland/
+5504,Miguel DÍAZ ABOITIZ,Spain,377,1966-07-04,,manual: https://www.ewrc-results.com/profile/14487-miguel-diaz-aboitiz/ https://www.the-sports.org/miguel-diaz-aboitiz-rally-spf611910.html
 5295,Lauri JOONA,Finland,372,1996-12-07,Q115254978,"Wikidata drivers, name"
+12460,Yuki YAMAMOTO,Japan,361,1997-02-23,,manual: https://toyotagazooracing.com/challengeprogram_rally/team/2026/
 582,Ole Christian VEIBY,Norway,348,1996-06-17,Q20146434,"Wikidata drivers, name"
 4615,Armin KREMER,Germany,337,1968-12-04,Q1723474,"Wikidata drivers, name"
+5703,Ugur SOYLU,Turkey,322,1972-06-28,,manual: https://www.ewrc-results.com/profile/3918-ugur-soylu/ https://www.sofascore.com/driver/soylu-ugur/362966
 558,Nicolas CIAMIN,France,320,1998-02-18,Q117265512,"Wikidata drivers, name"
 550,Kris MEEKE,United Kingdom,314,1979-07-02,Q509287,"Wikidata drivers, name"
 8382,Roberto DAPRÀ,Italy,312,2001-04-25,Q134470510,"Wikidata drivers, exact name"
@@ -49,7 +55,7 @@ driver_id,name,country,stage_times,birth_date,wikidata,method
 4884,Benito GUERRA,Mexico,206,1985-03-25,Q2896833,"Wikidata drivers, exact name"
 4509,Jan KOPECKY,Czech Republic,202,1982-01-28,Q552636,"Wikidata drivers, name"
 2092,Stéphane LEFEBVRE,France,202,1992-03-16,Q16916417,"Wikidata drivers, exact name"
-17318,Diego DOMÍNGUEZ,Paraguay IOC,202,1972-12-20,Q19957536,"Wikidata drivers, name"
+17318,Diego DOMÍNGUEZ,Paraguay IOC,202,2000-04-17,,manual: https://en.wikipedia.org/wiki/Diego_Dom%C3%ADnguez_Jr. (the son)
 1246,Sébastien LOEB,France,200,1974-02-26,Q7855,"Wikidata drivers, name"
 4777,Sean JOHNSTON,United States of America,193,1990-11-17,Q16600192,Wikidata search: American rally driver
 21354,Jon ARMSTRONG,Ireland,192,1994-12-11,Q134436261,"Wikidata drivers, name"
@@ -72,7 +78,6 @@ driver_id,name,country,stage_times,birth_date,wikidata,method
 7170,William CREIGHTON,Ireland,142,1997-11-20,Q122389797,"Wikidata drivers, name"
 3260,Diogo SALVI,Portugal IOC,138,1969-07-21,Q117356244,"Wikidata drivers, name"
 574,Enrico BRAZZOLI,Italy,138,1965-06-27,Q67200513,"Wikidata drivers, exact name"
-14234,Jorge MARTÍNEZ,Peru,133,1962-08-29,Q722881,Wikidata search: Spanish motorcycle racer
 5334,Bernhard TEN BRINKE,Netherlands IOC,133,1977-09-06,Q20727810,"Wikidata drivers, name"
 787,Hiroki ARAI,Japan,123,1993-08-02,Q43425738,"Wikidata drivers, exact name"
 2489,Gaurav GILL,India,122,1981-12-02,Q934350,"Wikidata drivers, name"
@@ -80,7 +85,6 @@ driver_id,name,country,stage_times,birth_date,wikidata,method
 774,Lorenzo BERTELLI,Italy,117,1988-05-10,Q17279874,"Wikidata drivers, name"
 772,Henning SOLBERG,Norway,116,1973-01-08,Q254951,"Wikidata drivers, name"
 570,Guillaume DE MEVIUS,Belgium,114,1994-08-04,Q116264602,"Wikidata drivers, name"
-5041,Jorge MARTÍNEZ,Chile IOC,108,1962-08-29,Q722881,Wikidata search: Spanish motorcycle racer
 626,Carlo COVI,Italy,108,1961-11-29,Q5041490,"Wikidata drivers, name"
 4708,Rachele SOMASCHINI,Italy,106,1994-02-18,Q86360236,"Wikidata drivers, exact name"
 4771,Eyvind BRYNILDSEN,Norway,102,1988-01-14,Q747682,"Wikidata drivers, name"
@@ -147,7 +151,6 @@ driver_id,name,country,stage_times,birth_date,wikidata,method
 7171,Niko PULIC,Croatia,18,1963-07-12,Q16040927,"Wikidata drivers, name"
 24105,Urmo AAVA,Estonia,18,1979-02-02,Q718363,"Wikidata drivers, name"
 5309,Kris PRINCEN,Belgium,17,1974-04-30,Q3199731,"Wikidata drivers, name"
-12832,Francisco LÓPEZ,Spain,17,1975-09-15,Q2734086,"Wikidata drivers, exact name"
 5605,Karl KRUUDA,Estonia,17,1992-12-31,Q3738958,"Wikidata drivers, name"
 5607,Rainer AUS,Estonia,17,1987-04-14,Q30346653,"Wikidata drivers, name"
 7705,Kurt DUJARDYN,Belgium,17,1958-03-22,Q115863972,"Wikidata drivers, exact name"
@@ -174,11 +177,10 @@ driver_id,name,country,stage_times,birth_date,wikidata,method
 5810,Kevin GILARDONI,Italy,13,1992-03-16,Q11738812,"Wikidata drivers, exact name"
 636,Damiano DE TOMMASO,Italy,13,1996-02-05,Q139666824,"Wikidata drivers, name"
 17490,Jos VERSTAPPEN,Netherlands IOC,13,1972-03-04,Q173145,"Wikidata drivers, name"
-19647,Diego DOMÍNGUEZ SR.,Paraguay IOC,13,1972-12-20,Q19957536,Wikidata search: Paraguayan Rally Championship driver
+19647,Diego DOMÍNGUEZ SR.,Paraguay IOC,13,1972-12-20,Q19957536,manual: https://en.wikipedia.org/wiki/Diego_Dom%C3%ADnguez_(rally_driver) (the father)
 23096,Tristan CHARPENTIER,France,13,2000-08-12,Q87472604,"Wikidata drivers, exact name"
 2095,Max VATANEN,Finland,12,1990-09-26,Q28497404,"Wikidata drivers, name"
 4755,Marcus GRÖNHOLM,Finland,12,1968-02-05,Q211421,"Wikidata drivers, name"
-5045,Francisco LOPEZ,Chile,12,1975-09-15,Q2734086,"Wikidata drivers, exact name"
 5953,Philippe ROUX,Switzerland,12,1952-12-07,Q180412,"Wikidata drivers, name"
 8780,Per Gunnar ANDERSSON,Sweden,12,1980-03-10,Q717010,"Wikidata drivers, name"
 19656,Miguel María GARCÍA,Paraguay IOC,12,2005-01-01,Q131153704,"Wikidata drivers, exact name"

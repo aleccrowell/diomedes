@@ -12,6 +12,7 @@ Sources, in order (Wikidata is CC0; each row records its item and how it was mat
      human (P31 Q5) with a day-precision birth date who is a driver by Wikidata's own statements (occupation
      rally / racing driver or co-driver, or sport rallying / motorsport) or by the item's English description.
      Several such candidates for one driver is left out (`ambiguous`).
+A Wikidata person matched to more than one driver is left out for all of them.
   3. Hand-checked rows in reference/wrc/birth_dates_manual.csv (driver_id, birth_date, source), which win.
 Responses are cached under data/cache/wikidata/; requests are spaced REQUEST_GAP seconds apart and back off
 on HTTP 429.
@@ -216,6 +217,12 @@ def main():
             rows[d] = dict(birth_date=b, wikidata=q, method=f"Wikidata search: {desc}")
         elif len(qs) > 1:
             ambiguous.append((full, sorted(qs)))
+    # one Wikidata person matched to several drivers is wrong for at least one of them (namesakes, father and son):
+    # all are left out unless a hand-checked row settles them
+    uses = collections.Counter(r["wikidata"] for r in rows.values())
+    for d in [d for d in rows if uses[rows[d]["wikidata"]] > 1]:
+        ambiguous.append((info[d][2], [(rows[d]["wikidata"], "also matched to another driver")]))
+        del rows[d]
     man = os.path.join(OUT, "birth_dates_manual.csv")
     if os.path.exists(man):
         for r in csv.DictReader(open(man)):

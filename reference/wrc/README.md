@@ -70,18 +70,20 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 
 | drivers with | matched | share of their stage times |
 |---|---|---|
-| ≥ 1 stage time | 209 of 667 | 70% |
-| ≥ 100 | 85 of 115 | 85% |
-| ≥ 300 | 37 of 43 | 92% |
+| ≥ 1 stage time | 211 of 667 | 74% |
+| ≥ 100 | 89 of 115 | 90% |
+| ≥ 300 | 43 of 43 | 100% |
 | ≥ 1,000 | 10 of 10 | 100% |
 
-**Known gaps (2026-12-10):**
-- **Not on Wikidata with a birth date** (≥ 300 stage times): Eamonn Boland, Mauro Miele, Miguel Díaz Aboitiz,
-  Joshua McErlean, Fau Zaldivar. A Wikipedia search for them is still to do: Wikimedia's rate limit stopped
-  it. They need `birth_dates_manual.csv` rows with a cited source.
-- **Ambiguous, left out:** 11 drivers matched more than one candidate. Some are two people (Gerardo Rosselot,
-  father and son; Jorge Martínez). Some are one item with two conflicting dates (Štěpán Vojtěch; Ricardo
-  Triviño, 1972 or 1973). Rachele Somaschini has two items. The full list is in the builder's output.
+**Known gaps (2026-12-28):**
+- **Every driver with ≥ 300 stage times has a date.** Seven of them, and the two Diego Domínguezes, come from
+  `birth_dates_manual.csv`, most from two sources that agree. Those are sports and rally databases, team pages and
+  Wikipedia, not official records.
+- **Namesakes, left out:** a Wikidata person matched to more than one driver is wrong for at least one of them, so all
+  are dropped unless a hand-checked row settles it: both Jorge Martínezes (they had matched a motorcycle racer) and
+  both Francisco Lópezes. Diego Domínguez had his father's date and is now corrected.
+- **Conflicting dates, left out:** Gerardo Rosselot (10 or 20 January 2002). Two items on Wikidata carry two dates each
+  and use the first: Štěpán Vojtěch (April 1977, as Wikipedia and eWRC-results) and Ricardo Triviño (1973, as Wikipedia).
 - **1 January dates:** Rossel, Verschueren, Llarena, Miguel María García and Tukiainen (5–87 stage times) have
   1 January dates, possibly year-only, so their age may be off by up to a year.
 - **One row per person:** `driver_id` is the person's id from `driver_ids.csv`.
