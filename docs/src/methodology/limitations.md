@@ -58,8 +58,6 @@
   1996, retirements as partial gaps. A driver whose incidents usually ended in
   retirement before 1996 looks less prone than they were
   ([#101](https://github.com/aleccrowell/diomedes/issues/101)).
-- **2026 is a partial season,** with the races run when the lap data was fetched;
-  its car-seasons and walk states will move as the season finishes.
 - **Sparse car-seasons stay imprecise.** A 1950s car with a few races is still
   identified mostly by those races; pooling over a works' seasons helps little
   ([#91](https://github.com/aleccrowell/diomedes/issues/91), [#95](https://github.com/aleccrowell/diomedes/issues/95)).

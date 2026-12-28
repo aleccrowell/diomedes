@@ -1,8 +1,7 @@
 # Formula 1
 
 Every F1 result on these pages comes from one model fit: the joint race + lap
-model, fitted to every F1 race from 1950 to 2026 (2026 through the races run
-when it was fitted).
+model, fitted to every F1 race from 1950 to 2026.
 
 ## Two parts, one fit
 

@@ -3,8 +3,8 @@
 Results of the lap part of the joint race + lap model (see the
 [Joint race + lap model](../models/joint.md) and [The lap-time model](@ref)).
 Results to 2020 come from finishing gaps and from 2021 from laps; see
-[Two parts, one fit](@ref). This page is the lap part: every lap of 2021 to the
-2026 races run when it was fitted (Jolpica lap times, pit stops checked against
+[Two parts, one fit](@ref). This page is the lap part: every lap of 2021 to
+2026 (Jolpica lap times, pit stops checked against
 the timing data). Every figure on it is from the lap part, 2021–2026.
 
 The two parts share:
@@ -328,7 +328,7 @@ track drying or the rain easing, not the tyres.</p>
 <span class="diomedes-stat" data-path="assets/data/joint/conditions.csv" data-stat="mean" data-x="mean" data-filter="group==pace & mean>0">…</span> %
 slower. Rain falling barely moves the peak beyond the tyres (−0.22 %); it goes to the
 shortfall instead. In rain, laps fall short of the peak far more often (logit +2.1)
-and by more (log +0.46). On wet tyres laps fall short by less (log −0.66), as the
+and by more (log +0.46). On wet tyres laps fall short by less (log −0.67), as the
 tyres' own offsets already carry the slower limit; how often they fall short on them
 (logit +1.1 ± 0.4) is less well measured.</p>
 <p><b>The field's pace.</b> A lap moves with the field's pace on that lap by the

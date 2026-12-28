@@ -128,6 +128,16 @@ the race model's starting values and the last draw of chain ``k`` of the lap fit
 with the lap fit's adapted metric on the lap part; `restartfrom=<tag>` starts it
 instead from a saved joint fit, with that fit's metric and step size. The published
 fit is 4 chains of 300 warm-up iterations and 1,000 draws, on a Raspberry Pi 5.
+It continued the previous fit of the same model after the last two races of 2026
+were added (`newraces=`, [#194](https://github.com/aleccrowell/diomedes/issues/194)):
+each chain started from the last draw and metric of one of its chains.
+
+Every block of every chain has its own random numbers. In fits before 2026-12-24
+neighbouring chains repeated each other's, one block apart, so their convergence
+figures were too optimistic
+([#199](https://github.com/aleccrowell/diomedes/issues/199)). Because the chains
+start from a previous fit, their first and second halves were compared as well as
+the chains with each other.
 
 In Julia:
 
