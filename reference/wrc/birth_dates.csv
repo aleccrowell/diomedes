@@ -46,20 +46,26 @@ driver_id,name,country,stage_times,birth_date,wikidata,method
 3125,Jourdan SERDERIDIS,Greece IOC,296,1964-01-29,Q20119949,"Wikidata drivers, name"
 6098,Mikko HEIKKILÄ,Finland,296,1992-01-17,Q118304373,"Wikidata drivers, name"
 4068,Eric CAMILLI,France,283,1987-09-06,Q20119965,"Wikidata drivers, name"
+3230,Christopher INGRAM,United Kingdom,270,1994-07-07,,manual: https://en.wikipedia.org/wiki/Chris_Ingram_(rally_driver) https://fia.com/node/29871
 8460,Romet JÜRGENSON,Estonia,270,1999-12-22,Q130262056,"Wikidata drivers, name"
 2084,Pontus TIDEMAND,Sweden,261,1990-12-10,Q4299006,"Wikidata drivers, name"
 764,Hayden PADDON,New Zealand,256,1987-04-20,Q1591872,"Wikidata drivers, name"
 3169,Mārtinš SESKS,Latvia IOC,251,1999-09-18,Q118867691,"Wikidata drivers, name"
 9683,Miko MARCZYK,Poland,242,1995-10-24,Q60613443,"Wikidata drivers, name"
+5873,Johannes KEFERBÖCK,Austria,238,1972-12-31,,manual: https://www.ewrc-results.com/classwins/3975-johannes-keferbock/ https://www.the-sports.org/johannes-keferbock-rally-spf207282.html
 2052,Alberto HELLER,Chile IOC,221,1993-12-28,Q127025606,"Wikidata drivers, name"
+8783,Bruno BULACIA,Bolivia (Plurinational State of),220,2002-08-13,,manual: https://www.wrc.com/a/drivers/w23205_BrunoBulacia
 4884,Benito GUERRA,Mexico,206,1985-03-25,Q2896833,"Wikidata drivers, exact name"
 4509,Jan KOPECKY,Czech Republic,202,1982-01-28,Q552636,"Wikidata drivers, name"
 2092,Stéphane LEFEBVRE,France,202,1992-03-16,Q16916417,"Wikidata drivers, exact name"
 17318,Diego DOMÍNGUEZ,Paraguay IOC,202,2000-04-17,,manual: https://en.wikipedia.org/wiki/Diego_Dom%C3%ADnguez_Jr. (the son)
+5466,Fabrizio ARENGI,Italy,202,1964-05-16,,manual: https://www.ewrc-results.com/profile/121603-fabrizio-arengi-bentivoglio/ https://www.the-sports.org/fabrizio-arengi-bentivoglio-rally-spf544559.html
 1246,Sébastien LOEB,France,200,1974-02-26,Q7855,"Wikidata drivers, name"
 4777,Sean JOHNSTON,United States of America,193,1990-11-17,Q16600192,Wikidata search: American rally driver
 21354,Jon ARMSTRONG,Ireland,192,1994-12-11,Q134436261,"Wikidata drivers, name"
 5609,Egon KAUR,Estonia,188,1987-08-20,Q5348208,"Wikidata drivers, name"
+5618,Rakan ALRASHED,Saudi Arabia IOC,183,1989-12-30,,manual: https://www.wrc.com/a/drivers/w23458_RakanAl-Rashed https://www.the-sports.org/rakan-al-rashed-rally-spf676462.html
+17310,Pablo SARRAZIN,France,181,2005-10-26,,manual: https://en.wikipedia.org/wiki/Draft:Pablo_Sarrazin https://www.fiaerc.com/en/drivers/pablo-sarrazin (which prints 26.19.2005)
 3228,Simone TEMPESTINI,Romania,174,1994-08-12,Q20146160,"Wikidata drivers, name"
 17308,Léo ROSSEL,France,174,1997-01-01,Q130679221,"Wikidata drivers, name"
 1262,Ricardo TRIVIÑO,Mexico,172,1973-02-15,Q7322836,Wikidata search: Mexican rally driver
@@ -71,6 +77,8 @@ driver_id,name,country,stage_times,birth_date,wikidata,method
 1807,Fabio ANDOLFI,Italy,160,1993-05-27,Q113666540,"Wikidata drivers, name"
 4523,Jean-Michel RAOUX,France,160,1971-04-07,Q20107616,"Wikidata drivers, name"
 5137,Armindo ARAÚJO,Portugal IOC,152,1977-09-01,Q523275,"Wikidata drivers, name"
+12462,Hikaru KOGURE,Japan,150,2001-04-19,,manual: https://toyotagazooracing.com/challengeprogram_rally/team/2025/
+2483,Kees BURGER,Netherlands,149,1960-02-13,,manual: https://www.ewrc-results.com/profile/9373-kees-burger/ https://www.the-sports.org/kees-burger-rally-spf193034.html
 4088,Paulo NOBRE,Brazil,149,1968-02-24,Q3372817,"Wikidata drivers, name"
 4077,Rhys YATES,United Kingdom,144,1992-05-06,Q100419235,"Wikidata drivers, name"
 3131,Nil SOLANS,Spain,143,1992-04-14,Q54670600,"Wikidata drivers, name"
@@ -85,6 +93,7 @@ driver_id,name,country,stage_times,birth_date,wikidata,method
 774,Lorenzo BERTELLI,Italy,117,1988-05-10,Q17279874,"Wikidata drivers, name"
 772,Henning SOLBERG,Norway,116,1973-01-08,Q254951,"Wikidata drivers, name"
 570,Guillaume DE MEVIUS,Belgium,114,1994-08-04,Q116264602,"Wikidata drivers, name"
+5041,Jorge MARTÍNEZ,Chile IOC,108,1987-01-10,Q18719815,manual: https://www.wikidata.org/wiki/Q18719815 https://www.the-sports.org/jorge-martinez-fontena-rally-spf593776.html (Jorge Martínez Fontena)
 626,Carlo COVI,Italy,108,1961-11-29,Q5041490,"Wikidata drivers, name"
 4708,Rachele SOMASCHINI,Italy,106,1994-02-18,Q86360236,"Wikidata drivers, exact name"
 4771,Eyvind BRYNILDSEN,Norway,102,1988-01-14,Q747682,"Wikidata drivers, name"
