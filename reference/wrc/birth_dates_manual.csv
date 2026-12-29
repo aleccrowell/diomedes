@@ -1,2 +1,339 @@
-driver_id,birth_date,wikidata,source
-4776,2001-02-08,Q115286955,https://www.wikidata.org/wiki/Q115286955 (Fabrizio Zaldivar)
+driver_id,birth_date,wikidata,evidence,source
+4776,2001-02-08,Q115286955,confirmed,https://www.wikidata.org/wiki/Q115286955 (Fabrizio Zaldivar)
+5791,1999-07-16,,confirmed,https://www.wrc.com/en/drivers/josh-mcerlean https://en.wikipedia.org/wiki/Josh_McErlean
+1824,1956-01-26,,confirmed,https://www.the-sports.org/mauro-miele-rally-spf535790.html https://www.varesenews.it/2019/01/le-cose-facili-non-fanno-miele-sfida-monte-carlo-63-anni/785828/
+600,1961-02-25,,confirmed,https://www.the-sports.org/eamonn-boland-rally-spf79273.html https://www.ewrc-results.com/profile/177-eamonn-boland/
+5504,1966-07-04,,confirmed,https://www.ewrc-results.com/profile/14487-miguel-diaz-aboitiz/ https://www.the-sports.org/miguel-diaz-aboitiz-rally-spf611910.html
+12460,1997-02-23,,confirmed,https://toyotagazooracing.com/challengeprogram_rally/team/2026/
+5703,1972-06-28,,confirmed,https://www.ewrc-results.com/profile/3918-ugur-soylu/ https://www.sofascore.com/driver/soylu-ugur/362966
+17318,2000-04-17,,confirmed,https://en.wikipedia.org/wiki/Diego_Dom%C3%ADnguez_Jr. (the son)
+19647,1972-12-20,Q19957536,confirmed,https://en.wikipedia.org/wiki/Diego_Dom%C3%ADnguez_(rally_driver) (the father)
+14233,2002-01-10,Q141456961,confirmed,https://gerarally.cl/ https://www.sofascore.com/motorsport/driver/rosselot-gerardo/493304 (Wikidata has 20 January without a source)
+3230,1994-07-07,,confirmed,https://en.wikipedia.org/wiki/Chris_Ingram_(rally_driver) https://fia.com/node/29871
+12462,2001-04-19,,confirmed,https://toyotagazooracing.com/challengeprogram_rally/team/2025/
+8783,2002-08-13,,confirmed,https://www.wrc.com/a/drivers/w23205_BrunoBulacia
+5618,1989-12-30,,confirmed,https://www.wrc.com/a/drivers/w23458_RakanAl-Rashed https://www.the-sports.org/rakan-al-rashed-rally-spf676462.html
+5873,1972-12-31,,confirmed,https://www.ewrc-results.com/classwins/3975-johannes-keferbock/ https://www.the-sports.org/johannes-keferbock-rally-spf207282.html
+5041,1987-01-10,Q18719815,confirmed,https://www.wikidata.org/wiki/Q18719815 https://www.the-sports.org/jorge-martinez-fontena-rally-spf593776.html (Jorge Martínez Fontena)
+2483,1960-02-13,,confirmed,https://www.ewrc-results.com/profile/9373-kees-burger/ https://www.the-sports.org/kees-burger-rally-spf193034.html
+5466,1964-05-16,,confirmed,https://www.ewrc-results.com/profile/121603-fabrizio-arengi-bentivoglio/ https://www.the-sports.org/fabrizio-arengi-bentivoglio-rally-spf544559.html
+17310,2005-10-26,,confirmed,https://en.wikipedia.org/wiki/Draft:Pablo_Sarrazin https://www.fiaerc.com/en/drivers/pablo-sarrazin (which prints 26.19.2005)
+17316,1945-07-16,,confirmed,https://www.ewrc-results.com/profile/439-henk-vossen/ https://www.sofascore.com/motorsport/driver/vossen-henk/214750
+3062,1989-07-11,,confirmed,https://www.ewrc-results.com/profile/135866-emilio-fernandez/ https://www.the-sports.org/emilio-fernandez-rally-spf529868.html
+8279,1980-09-14,,confirmed,https://www.fiaerc.com/en/drivers/filippo-marchino
+5631,2000-12-16,,confirmed,https://rallyhungary.com/en/about-erc/erc-drivers/ https://www.snaplap.net/driver/gregor-jeets/
+7437,1983-07-13,,confirmed,https://www.ewrc-results.com/coprofile/436530-daniel-chwist/ https://www.kwa-kwa.pl/strona/polska-zawodnicy/itemlist/category/95-chwist-daniel.html
+16277,2006-09-04,Q132745254,confirmed,https://www.fiaerc.com/en/drivers/tuukka-kauppinen
+3156,1995-09-26,,confirmed,https://www.ewrc-results.com/profile/95666-sebastien-bedoret https://www.eurosport.co.uk/wrc/sebastien-bedoret_prs449645/person.shtml
+13283,1978-02-27,,confirmed,https://www.ewrc-results.com/profile/14911-jaroslaw-koltun/ https://rallyhungary.com/en/about-erc/erc-drivers/
+5194,1953-12-23,,confirmed,https://www.wrc.com/en/drivers/luciano-cobbe
+5138,1975-12-29,,confirmed,http://motornonstop.blogspot.com/2009/06/jose-pedro-fontes-antonio-costa.html https://www.ewrc-results.com/profile/1248-jose-pedro-fontes/
+5135,1975-12-24,,confirmed,https://www.the-sports.org/ricardo-teodosio-rally-spf85220.html https://www.ewrc-results.com/profile/362-Ricardo-Teodosio/
+620,1966-11-25,,confirmed,https://www.the-sports.org/philippe-baffoun-rally-spf375076.html https://ewrc-results.com/profile/44078-philippe-baffoun
+5182,1977-09-27,,confirmed,https://www.acisport.it/it/cigt/protagonisti/2023/7975/pablo-biolghini https://www.ewrc-results.com/profile/409-pablo-biolghini/
+2481,1976-07-27,,confirmed,https://www.acisport.it/en/CIRT/protagonists/2018/4565/giuseppe-dettori https://ewrc-results.com/profile/420-giuseppe-dettori
+7433,1991-05-07,,confirmed,https://www.the-sports.org/karan-patel-rally-spf451071.html https://www.ewrc-results.com/profile/73496-karan-patel/
+7435,1973-09-08,,confirmed,https://motorsportuganda.com/the-shell-vpower-pearl-of-africa-uganda-rally-2026-driver-profile-2/ https://ewrc-results.com/profile/16535-aakif-virani
+5204,1962-04-16,,confirmed,http://www.acisport.it/it/CIRT/protagonisti/2018/3487/francesco-tali https://www.ewrc-results.com/profile/171804-francesco-tali/
+5049,1985-11-13,,confirmed,https://www.wrc.com/en/drivers/eduardo-castro https://www.ewrc-results.com/profile/12022-eduardo-castro/
+12097,1973-07-26,,confirmed,https://www.ewrc-results.com/profile/2545-satoshi-imai/ https://www.motorsportstats.com/driver/satoshi-imai/stats/series/fia-world-rally-championship/starts
+10702,2005-02-21,,confirmed,https://www.motorprofis.at/motorsport/rallye-ass-fabio-schwarz https://ewrc-results.com/profile/220078-fabio-schwarz
+5947,1965-02-25,,confirmed,https://es.wikipedia.org/wiki/Daniel_Alonso https://motorsportstats.com/driver/daniel-alonso-villaron/summary/series/fia-european-rally-championship
+5882,1972-03-28,,confirmed,https://www.les-sports.info/yanis-desangles-rallye-spf704961.html https://ewrc-results.com/profile/19163-yanis-desangles
+14195,1988-06-07,,confirmed,https://www.sofascore.com/motorsport/driver/dolofan-cristian/490585 https://ewrc-results.com/profile/142913-cristian-dolofan
+14198,1978-09-13,,confirmed,https://www.sofascore.com/motorsport/driver/caragui-eugen/490581 https://www.ewrc-results.com/profile/169992-eugen-caragui/
+4689,1955-12-06,,confirmed,https://www.centpourcent-vosges.fr/sport-vosges/autres-sports/rallye-bertrand-pierrat-toujours-pied-plancher/ https://www.ewrc-results.com/profile/3079-bertrand-pierrat/
+8529,2003-11-25,,confirmed,https://www.fia-rallycross.com/world-rx/championship/teams-drivers/rx2e/isak-reiersen/
+5024,1979-04-12,,confirmed,https://www.ewrc-results.com/profile/1411-alejandro-galanti/ https://www.driverdb.com/drivers/alejandro-galanti
+799,1961-04-24,,confirmed,https://www.the-sports.org/lars-stugemo-rally-spf405902.html https://www.ewrc-results.com/profile/32694-lars-stugemo/
+5315,1995-06-10,,confirmed,https://www.autosport.be/profiel/rijder/pieter-jan-michiel-cracco.html https://www.snaplap.net/driver/pieter-jan-michiel-cracco/
+7291,1967-10-24,,confirmed,https://www.wrc.com/en/drivers/paulo-neto https://www.ewrc-results.com/profile/3887-paulo-neto/
+8359,1964-02-10,,confirmed,https://www.wrc.com/en/championship/teams-and-drivers/wrc2/driver/frederic-rosati/ https://ewrc-results.com/profile/74681-frederic-rosati
+8161,2000-10-14,,confirmed,https://www.fiaerc.com/en/drivers/diego-ruiloba https://www.ewrc-results.com/profile/209102-diego-ruiloba
+8134,1972-02-22,,confirmed,https://www.wrc.com/en/championship/teams-and-drivers/wrc2/driver/neil-simpson/ https://ewrc-results.com/profile/18792-neil-simpson
+21378,2001-09-23,,confirmed,https://www.euromotor.app/equipos/i/94934058/wrc2-piloto-matteo-chatillon-da-el-salto-al-wrc2-con-un-skoda-fabia-rs-rally2-en-2026 https://www.ewrc-results.com/profile/223309-matteo-chatillon/
+21803,1972-10-17,,confirmed,https://lanacion.com.py/otros_deportes_edicion_impresa/2022/08/18/andrea-ante-otro-desafio/ https://ewrc-results.com/profile/212007-andrea-lafarja
+21382,2000-04-22,,confirmed,https://www.fiaerc.com/en/drivers/arthur-pelamourgues https://ewrc-results.com/profile/248976-arthur-pelamourgues
+21380,2007-09-06,,confirmed,https://www.fiaerc.com/en/drivers/eliott-delecour https://swiatwyscigow.pl/kierowcy/eliott-delecour
+5537,1963-05-20,,confirmed,https://www.wrc.com/en/championship/teams-and-drivers/wrc3/driver/zoltan-laszlo/ https://www.ewrc-results.com/profile/83397-zoltan-laszlo/
+5563,1974-10-20,,confirmed,https://www.the-sports.org/raul-jeets-rally-spf267564.html https://www.ewrc-results.com/profile/9038-raul-jeets/
+7300,1975-09-21,,confirmed,https://www.the-sports.org/norbert-herczig-rally-spf534197.html https://ewrc-results.com/profile/8634-norbert-herczig/6
+8474,2003-03-20,,confirmed,https://www.filipkohn.cz/en/o-filipovi https://www.ewrc-results.com/profile/276164-filip-kohn/
+8062,1984-11-01,,confirmed,https://www.ewrc-results.com/profile/218-riku-tahko/ https://motorsportstats.com/driver/riku-tahko/summary/series/fia-world-rally-championship
+7882,1998-05-22,,confirmed,https://www.ewrc-results.com/profile/172555-panagiotis-roustemis/ https://www.the-sports.org/roustemis-panagiotis-rally-spf707235.html
+5938,1979-02-24,,confirmed,https://ewrc-results.com/profile/4880-davy-vanneste https://www.les-sports.info/davy-vanneste-rallye-spf183827.html
+7183,1992-01-18,,confirmed,https://www.the-sports.org/aljosa-novak-rally-spf267573.html https://ewrc-results.com/profile/12929-aljosa-novak https://motorsportstats.com/driver/aljosa-novak/summary/series/world-rally-championship
+12099,1968-11-17,,confirmed,https://ewrc-results.com/profile/501-norihiko-katsuta https://www.sofascore.com/motorsport/driver/katsuta-norihiko/456905
+19648,1988-08-09,,confirmed,https://www.ewrc-results.com/profile/19386-augusto-bestard/ https://www.wrc.com/en/wrc-2/drivers/drivers/driver/augusto-bestard-/page/895-273-895--.html?h=2014%2Fdrivers%2F4454
+5660,1992-06-27,,confirmed,https://lt.wikipedia.org/wiki/Vladas_Jurkevi%C4%8Dius https://www.ewrc-results.com/profile/142656-jurkevicius-vladas/
+554,1969-01-24,,confirmed,https://www.acisport.it/it/ciar/protagonisti/2013/1015/manuel-villa https://www.ewrc-results.com/profile/1995-manuel-villa/136
+5200,1996-01-25,,confirmed,http://www.acisport.it/it/ciar/protagonisti/2022/7488/Alessio-Profeta https://www.ewrc-results.com/profile/85519-alessio-profeta/
+10883,1970-12-17,,confirmed,https://www.ewrc-results.com/profile/12676-thierry-colney/ https://www.les-sports.info/thierry-colney-rallye-spf140953.html
+5141,1997-12-13,,confirmed,https://www.wrc.com/en/drivers/pedro-almeida https://www.ewrc-results.com/profile/125949-pedro-almeida/6
+791,1964-11-14,,confirmed,https://www.ewrc-results.com/profile/2113-radik-shaymiev/ https://www.wikidata.org/wiki/Q30177550
+7604,2003-04-29,,confirmed,https://www.ewrc-results.com/profile/257266-joosep-ralf-nogene/ https://powerstage.ee/player/joosep-ralf-nogene/
+7185,1969-12-21,,confirmed,https://www.ewrc-results.com/profile/2130-darko-peljhan/ https://www.the-sports.org/darko-peljhan-rally-spf315286.html
+2465,1979-12-05,,confirmed,https://www.ewrc-results.com/profile/9997-cyrille-feraud/ https://www.the-sports.org/cyrille-feraud-rally-spf684823.html
+2096,1988-12-03,,confirmed,https://www.ewrc-results.com/profile/4258-murat-bostanci/ https://tr.wikipedia.org/wiki/Murat_Bostanc%C4%B1
+14810,2001-04-02,,confirmed,https://www.wrc.com/en/drivers/charles-munster https://kroon-oil-brc.be/en/participants/charles-munster/ https://ewrc-results.com/profile/205583-charles-munster
+10319,1968-01-20,,confirmed,https://www.segre.com/es/deportes/231128/al-dakar-con-ambicion_263390.html https://www.ewrc-results.com/profile/1264-eduard-pons/
+13369,1981-12-20,,confirmed,https://ewrc-results.com/profile/99967-yasin-nasser https://motorsportuganda.com/the-shell-vpower-pearl-of-africa-uganda-rally-2026-driver-profile-4/
+3258,1981-03-19,,confirmed,https://www.wikidata.org/wiki/Q2801665 https://www.ewrc-results.com/profile.php?p=474 https://www.les-sports.info/burcu-cetinkaya-rallye-spf56696.html
+5829,1986-10-22,,confirmed,https://www.varesesport.com/2014/rally-internazionale-dei-laghi-i-dieci-favoriti-sotto-la-lente/ https://www.ewrc-results.com/profile/11184-andrea-spataro/
+5789,1985-01-19,,confirmed,https://www.ewrc-results.com/profile/6243-cedric-de-cecco/ https://www.les-sports.info/cedric-de-cecco-rallye-spf128879.html
+5051,1991-08-07,,confirmed,https://www.ewrc-results.com/profile/148383-martin-scuncio/ https://www.speedsport-magazine.com/race-driver-database/biography/martin-scuncio-moro_-_7724.html
+5212,1973-08-20,,confirmed,https://ewrc-results.com/profile/32724-gabriele-campagnoli https://www.gli-sport.info/gabriele-campagnoli-rally-spf684824.html
+3077,1982-05-31,,confirmed,https://www.ewrc-results.com/profile/14537-mattias-monelius/ https://www.the-sports.org/mattias-monelius-rally-spf553480.html
+16282,1972-05-26,,confirmed,https://www.ewrc-results.com/profile/99848-Andrea-Piva/433 https://motorsportstats.com/driver/andrea-piva/summary/series/fia-world-rally-championship
+3238,1979-05-15,,confirmed,https://www.ewrc-results.com/profile/100268-bora-manyera/ https://www.snaplap.net/driver/bora-manyera/
+5144,1992-10-29,,confirmed,https://www.dinkel-rallyesport.de/dominik-dinkel/ https://ewrc-results.com/profile/16220-dominik-dinkel
+2485,1969-02-18,,confirmed,https://www.the-sports.org/giovanni-bitti-rally-spf444433.html https://www.ewrc-results.com/profile.php?p=11292
+24084,2007-03-06,,confirmed,https://toyotagazooracing.com/challengeprogram_rally/team/2026/ https://ewrc-results.com/profile/248796-jaspar-vaher
+172,1987-09-28,,confirmed,https://www.ewrc-results.com/profile/974-steve-glenney/ https://www.adac-rallye-deutschland.de/uk/fahrerportrait-2018/steve-glenney-4170/
+2124,1974-02-08,,confirmed,https://www.ewrc-results.com/profile/1255-pedro-meireles/1 https://motorsportstats.com/driver/pedro-meireles/stats/series/fia-world-rally-championship/wins
+7699,1970-04-08,,confirmed,https://www.ewrc-results.com/profile/4287-filip-pyck/26 https://www.the-sports.org/filip-pyck-rally-spf128872.html
+5312,1969-08-25,,confirmed,https://www.ewrc-results.com/profile/9820-marco-roncoroni/ https://www.suissemotorsport.ch/59-rally-coppa-valtellina-ecco-i-protagonisti/
+3081,1996-12-22,,confirmed,https://www.wrc.com/en/drivers/ville-pynnonen https://ewrc-results.com/profile/123082-ville-pynnonen
+4073,1984-09-26,,confirmed,https://www.fiaerc.com/en/drivers/matt-edwards https://ewrc-results.com/profile/17749-matt-edwards
+5792,1964-03-20,,confirmed,https://jackogliari.it/curriculum https://www.ewrc-results.com/profile/957-giacomo-ogliari/
+5864,1980-02-14,,confirmed,https://www.ewrc-results.com/profile/99207-frederic-roussel/28 https://www.les-sports.info/frederic-roussel-rallye-spf669116.html
+14602,1969-04-01,,confirmed,https://www.the-sports.org/pierre-lafay-motor-sport-spf574591.html https://ewrc-results.com/profile/17471-pierre-lafay https://motorsportstats.com/driver/pierre-lafay/stats/series/fia-world-rally-championship/bestGridPosition
+5935,1983-11-09,,confirmed,https://www.ewrc-results.com/profile/10682-cedric-cherain/268 https://www.les-sports.info/cedric-cherain-rallye-spf199400.html
+5570,1997-07-26,,confirmed,https://it.wikipedia.org/wiki/Alberto_Battistolli https://ewrc-results.com/profile/120338-alberto-battistolli
+22176,1986-06-06,,confirmed,https://www.ewrc-results.com/profile/15832-viliam-prodan/ https://www.the-sports.org/viliam-prodan-rally-spf222745.html
+7525,1998-09-27,,confirmed,https://www.wrc.com/en/drivers/hamza-anwar https://motorsportuganda.com/the-shell-vpower-pearl-of-africa-uganda-rally-2026-driver-profile-7/
+5196,1989-01-11,,confirmed,https://www.acisport.it/it/cirt/protagonisti/2019/5014/giacomo-costenaro https://www.ewrc-results.com/profile/10227-giacomo-costenaro/
+821,1997-04-07,,confirmed,https://aciteamitalia.it/piloti/stagione-2019/ https://www.ewrc-results.com/profile/67491-luca-bottarelli/
+5955,1979-04-23,,confirmed,https://www.motorsport.com/driver/mike-coppens/455560/ https://ewrc-results.com/profile/15849-mike-coppens https://www.eurosport.fr/erc/mike-coppens_prs374191/person.shtml
+6100,1978-07-14,,confirmed,https://en.wikipedia.org/wiki/Mattias_Ekstr%C3%B6m https://www.redbull.com/int-en/athlete/mattias-ekstroem https://www.autosport.com/driver/mattias-ekstrom/829180/
+10457,1982-03-25,,confirmed,https://ewrc-results.com/profile/81929-leroy-gomes https://www.motorsportstats.com/driver/leroy-gomes/summary/series/world-rally-championship
+16680,1997-04-26,,confirmed,https://www.motorone.gr/epikairotita/ellada/117428/gnoriste-ta-pliromata-tis-on-sale-rally-team-giorgos-amoutzas-giorgos-iliopoulos/ https://www.ewrc-results.com/profile/327478-giorgos-amoutzas/
+19438,1969-07-09,,confirmed,https://www.sofascore.com/driver/bulantsev-igor/343280 https://www.ewrc-results.com/profile/10824-bulantsev-igor/
+5809,1989-04-10,,confirmed,https://acisport.it/it/ciar/protagonisti/2018/3488/giacomo-scattolon https://ewrc-results.com/profile/20450-giacomo-scattolon
+14448,1988-05-26,,confirmed,https://www.ewrc-results.com/profile/63540-emeric-rary/ https://motorsportstats.com/driver/emeric-rary/summary/series/fia-world-rally-championship
+21721,1996-04-02,,confirmed,https://kroon-oil-brc.be/en/participants/cedric-de-cecco-2/ https://ewrc-results.com/profile/221602-emile-breittmayer/304
+5192,1991-01-11,,confirmed,http://www.acisport.it/it/cirt/protagonisti/2020/6226/nicol%C3%B2-marchioro https://www.acisport.it/en/CIRT/protagonists/2018/3442/nicol%C3%B2-marchioro
+8372,1975-02-10,,confirmed,https://www.acisport.it/it/ciar/protagonisti/2013/994/elwis-chentre https://www.the-sports.org/elwis-chentre-motor-sport-spf199404.html
+8866,1963-09-03,,confirmed,https://www.ewrc-results.com/profile/110215-jose-luis-garcia-molina/ https://www.x-raid.de/driver/jose-luis-garcia/
+4696,1977-08-15,,confirmed,https://ewrc-results.com/profile/12972-davide-caffoni https://www.the-sports.org/davide-caffoni-rally-spf139824.html
+8250,1984-10-12,,confirmed,https://www.acisport.it/it/CIAR/protagonisti/2023/7734/alberto-dall'era
+14445,1991-04-07,,confirmed,https://www.osobnosti.cz/jan-skala.php https://ewrc-results.com/profile/61984-jan-skala
+4932,1972-03-09,,confirmed,https://www.ewrc-results.com/profile/9179-jean-charles-beaubelique/ https://www.snaplap.net/driver/jean-charles-beaubelique/
+5045,1975-09-15,,confirmed,https://www.mhsports.cl/chile-en-30-historias-del-deporte/francisco-chaleco-lopez-rally-dakar/ https://culturacurico1.wixsite.com/culturacuricana/personajes-destacados https://es.wikipedia.org/wiki/Francisco_L%C3%B3pez_(piloto)
+10461,1998-12-14,,confirmed,https://en.wikipedia.org/wiki/Jeremy_Wahome https://ewrc-results.com/profile/276594-jeremiah-wahome
+21052,1974-06-21,,confirmed,https://kamadatakuma.com/profile https://ja.wikipedia.org/wiki/%E9%8E%8C%E7%94%B0%E5%8D%93%E9%BA%BB https://ewrc-results.com/profile/34-takuma-kamada/1
+838,1959-07-02,,confirmed,https://www.snaplap.net/driver/kjell-sandberg/ https://www.ewrc-results.com/profile/9442-kjell-sandberg/ https://www.driverdb.com/drivers/kjell-sandberg
+4740,1959-09-13,,confirmed,https://www.the-sports.org/ermanno-dionisio-rally-spf633788.html https://www.acisport.it/it/tcritaly/protagonisti/2018/4537/ermanno-dionisio https://www.ewrc-results.com/profile/1546-ermanno-dionisio/874
+5876,1988-06-23,,confirmed,https://www.motorline.cc/rallye/2016/Rallye-%C3%96M-&-ARC/Rallye-%C3%96M-News-Hermann-Neubauer-startet-2016-im-WRC-202090.html https://ewrc-results.com/profile/8865-hermann-neubauer
+7691,1988-10-14,,confirmed,https://kroon-oil-brc.be/en/participants/ghislain-de-mevius/ https://www.ewrc-results.com/profile/10325-ghislain-de-mevius/ https://motorsportstats.com/driver/ghislain-de-mevius/summary/series/fia-world-rally-championship
+8138,1999-09-30,,confirmed,https://www.ewrc-results.com/profile/60638-sebastian-perez/ https://motorsportstats.com/driver/seb-perez/summary/series/world-rally-championship https://www.driverdb.com/drivers/sebastian-perez-6538245
+7710,1990-08-11,,confirmed,https://kroon-oil-brc.be/en/participants/gino-bux/ https://www.ewrc-results.com/profile/63314-gino-bux/
+23104,1971-01-19,,confirmed,https://www.wikidata.org/wiki/Q19301301 https://www.ewrc-results.com/profile/367113-ferran-jubany-herms/
+844,1972-12-31,,confirmed,https://ewrc-results.com/profile/58388-fredrik-alsdal https://www.speedweek.com/d/fredrik-alsdal/results
+8065,1973-11-13,,confirmed,https://www.the-sports.org/martin-vlcek-rally-spf355356.html https://ewrc-results.com/profile/4063-martin-vlcek
+12343,1972-08-12,,confirmed,https://www.wrc.com/en/drivers/christian-merli https://www.wikidata.org/wiki/Q23829598
+14236,1997-09-23,,confirmed,https://www.wrc.com/en/drivers/andre-martinez
+8565,2000-12-06,,confirmed,https://www.ewrc-results.com/profile/278585-christian-tiramani/ https://www.rallyssimo.it/2024/09/20/trofeo-pirelli-accademia-crz-zona-6-titoli-e-premi-a-tiramani-ricciardi-e-mangiarotti/
+21693,1989-04-01,,confirmed,https://www.fiaerc.com/en/drivers/robert-kolcak https://ewrc-results.com/profile/328098-robert-kolcak
+22814,1986-04-22,,confirmed,https://www.ewrc-results.com/profile/10402-enrique-cruz/ https://www.canarias7.es/deportes/motor/disfruten-constelacion-estrellas-resumidas-protagonistas-20260422131206-nt.html
+22816,1982-07-31,,confirmed,https://www.ewrc-results.com/classwins/10494-armide-martin/?grp=595 https://www.canarias7.es/deportes/motor/disfruten-constelacion-estrellas-resumidas-protagonistas-20260422131206-nt.html
+5723,1969-07-30,,confirmed,https://www.ewrc-results.com/profile/2263-ulysses-bertholdo/ https://www.wikidata.org/wiki/Q15695332
+7892,1975-10-09,,confirmed,https://www.the-sports.org/simos-galatariotis-rally-spf497014.html https://ewrc-results.com/profile/1715-simos-galatariotis
+7875,1985-02-02,,confirmed,https://en.wikipedia.org/wiki/Crazy_Leo https://ewrc-results.com/profile/13321-leonid-urlichich
+12898,1977-10-10,,confirmed,https://www.wrc.com/en/drivers/nuno-pinto https://www.ewrc-results.com/profile/8035-nuno-pinto/ https://www.driverdb.com/drivers/nuno-pinto
+10641,2003-04-28,,confirmed,https://www.fiaerc.com/en/drivers/benjamin-korhola
+21691,1974-10-30,,confirmed,https://www.ewrc-results.com/profile/364958-cristian-baumgart/ https://www.euromotor.app/equipos/i/94350946/wrc2-piloto-cristian-baumgart-el-brasileno-que-triunfa-en-el-dakar-sertoes-y-rallies-europeos
+11079,1996-03-08,,confirmed,https://www.fiaerc.com/en/drivers/adam-brez%C3%ADk https://ewrc-results.com/profile/113416-adam-brezik
+11361,1987-10-28,,confirmed,http://trt-motorsport.blogspot.com/p/fahrer.html
+12372,1988-06-27,,confirmed,https://ewrc-results.com/profile/68096-jeremy-prat https://www.les-sports.info/jeremy-prat-rallye-spf768026.html
+7312,1981-08-19,,confirmed,https://www.wrc.com/en/drivers/ernesto-cunha
+3154,1970-03-18,,confirmed,http://trt-motorsport.blogspot.com/p/fahrer.html https://www.ewrc-results.com/profile/35664-gerald-rigler/
+4926,1971-03-06,,confirmed,https://ewrc-results.com/profile/18005-petr-nesetril https://commons.wikimedia.org/wiki/Category:Petr_Ne%C5%A1et%C5%99il
+3161,1999-02-05,,confirmed,https://roman-schwedt.de/fahrer/ https://www.ewrc-results.com/profile/135646-roman-schwedt/
+7878,1992-02-06,,confirmed,https://www.4troxoi.gr/agones/ellinikoi-agones/alexandros-tsoyloftas/ https://www.the-sports.org/alexandros-tsouloftas-rally-spf465611.html https://ewrc-results.com/profile/109316-alexandros-tsouloftas
+12374,1967-10-05,,confirmed,https://www.ewrc-results.com/profile/1603-nicolas-ressegaire/ https://motorsportstats.com/driver/nicolas-ressegaire/summary/series/world-rally-championship
+5843,1994-10-06,,confirmed,https://www.sportecomunicazione-archivio.it/filippo-lorenzon/ https://www.ewrc-results.com/profile/66437-filippo-lorenzon/
+5837,1973-08-19,,single,https://www.ewrc-results.com/profile/5734-massimiliano-locatelli/
+6821,1994-04-29,,single,https://www.ewrc-results.com/profile/74892-kevin-raith/
+4701,1966-07-18,,single,https://www.ewrc-results.com/profile/3509-claudio-marenco/1
+795,1991-05-11,,single,https://ewrc-results.com/profile/14543-mattias-adielsson
+5525,1990-04-20,,single,https://ewrc-results.com/profile/54965-tony-ribaudo
+3072,1974-03-07,,single,https://ewrc-results.com/profile/1347-marko-manty
+4687,1968-03-29,,single,https://www.ewrc-results.com/profile/11285-marco-paccagnella/
+4083,1990-01-16,,single,https://www.ewrc-results.com/profile/15023-Alex-Laffey/
+7888,1979-07-07,,single,https://www.ewrc-results.com/profile/782-ioannis-plagos/ https://ewrc-results.com/coprofile/26991-ioannis-plagos
+7904,1986-07-06,,single,https://www.ewrc-results.com/coprofile/186134-epaminondas-karanikolas/
+3051,1971-06-21,,single,https://ewrc-results.com/profile/6455-jouni-virtanen
+610,1996-01-18,,single,https://www.ewrc-results.com/profile/70835-thibaut-poizot/
+7718,1982-01-26,,single,https://www.ewrc-results.com/profile/209418-nicola-stampaert/
+6105,1978-02-18,,single,https://www.ewrc-results.com/profile/14682-tuomas-skantz/
+12773,1956-12-21,,single,https://www.ewrc-results.com/profile/303353-thomas-pahlitzsch/
+5202,1974-10-07,,single,https://www.ewrc-results.com/profile/172471-massimo-squarcialupi/
+6929,1972-11-09,,single,https://www.ewrc-results.com/profile/17343-ales-zrinski/
+5510,1973-12-23,,single,https://ewrc-results.com/profile/17382-christophe-ganguet/1
+5711,1974-12-17,,single,https://ewrc-results.com/profile/3230-simone-romagna
+7880,1985-10-03,,single,https://www.ewrc-results.com/profile/85479-giorgos-kehagias/
+1268,1982-04-15,,single,https://ewrc-results.com/profile/21682-ricardo-cordero
+5471,1969-11-02,,single,https://ewrc-results.com/profile/78104-karppanen-mika
+17315,1961-09-21,,single,https://ewrc-results.com/profile/219654-daniel-guex
+803,1959-11-07,,single,https://www.ewrc-results.com/profile.php?p=1540
+5713,1991-04-01,,single,https://www.ewrc-results.com/profile/38459-gianmarco-donetto/
+5611,1983-01-05,,single,https://www.ewrc-results.com/profile/16915-priit-koik/
+1791,1950-06-07,,single,https://ewrc-results.com/profile/29375-john-coyne
+14871,1980-01-24,,single,https://www.snaplap.net/driver/williams-zanotto/ https://www.whysport.it/atleti/zanotto-williams/
+8376,1966-03-19,,single,https://www.ewrc-results.com/profile/12645-luc-pistachi/
+23770,1997-04-12,,single,https://ewrc-results.com/profile/139684-conner-martell
+13865,1963-05-21,,single,https://www.ewrc-results.com/profile/103468-alex-strobl/
+19053,1963-07-02,,single,https://www.pintarally.com/project/bancher-pierleonardo/
+24086,2005-12-12,,single,https://ewrc-results.com/profile/265966-patrick-enok
+17643,1977-07-08,,single,https://ewrc-results.com/profile/166906-carlos-moreno-cordoba
+7900,1961-01-31,,single,https://www.ewrc-results.com/profile/788-dionyssis-spanos/
+1820,1992-07-20,,single,https://www.esgazete.com/rallide-hizli-olmak-disinda-akilli-olmak-da-gerekiyor
+10113,1983-11-26,,single,https://www.ewrc-results.com/profile/16545-Stephen-Petch/
+4761,1977-04-09,,single,https://www.ewrc-results.com/profile/14538-martin-berglund/
+4942,1970-06-09,,single,https://www.ewrc-results.com/profile/12642-laurent-fauguet/
+11242,1982-05-30,,single,https://www.ewrc-results.com/profile/771-manos-stefanis/
+3201,1977-10-08,,single,https://www.ewrc-results.com/profile/2098-sebastian-schwinn/
+2136,1969-06-11,,single,https://www.ewrc-results.com/profile/68558-joaquim-alves/6
+17309,1981-09-06,,single,https://www.ewrc-results.com/profile/6646-alberto-roveta/
+7898,1972-02-29,,single,https://www.ewrc-results.com/profile/184754-panagiotis-iliopoulos/
+1834,1984-04-24,,single,https://www.ewrc-results.com/profile/48011-thomas-argenti/
+8271,1977-01-15,,single,https://ewrc-results.com/profile/19058-nicola-fiore
+8256,1981-06-26,,single,https://www.ewrc-results.com/profile/6644-jacopo-civelli/
+23110,1985-06-22,,single,https://www.ewrc-results.com/profile/16840-ruben-rodrigues/
+2146,1976-06-19,,single,https://www.ewrc-results.com/profile/3883-ricardo-marques/
+5190,1991-03-20,,single,https://51gt3.com/fr/racer/st%C3%A9phane-consani https://www.ewrc-results.com/profile/12122-stephane-consani/
+19649,1996-06-24,,single,https://www.ewrc-results.com/profile/82058-juan-martin-masi/
+21426,1984-05-01,,single,https://ewrc-results.com/profile/8239-paolo-vallivero
+1828,1951-07-29,,single,https://ewrc-results.com/profile/940-alain-vauthier
+5844,1975-09-09,,single,https://www.les-sports.info/stefano-serini-rallye-spf669606.html
+7720,1969-12-22,,single,https://www.ewrc-results.com/profile/61540-jimmy-dhondt/
+8275,1980-08-29,,single,https://www.ewrc-results.com/profile/108376-maurizio-santalucia/
+3079,1970-10-20,,single,https://www.ewrc-results.com/profile/9362-hamalainen-kari/
+5827,1977-09-17,,single,https://ewrc-results.com/profile/5601-paolo-moricci
+5815,1991-09-18,,single,https://ewrc-results.com/profile/134531-paul-andre-mariani
+5823,1966-06-13,,single,https://www.the-sports.org/marco-gianesini-rally-spf669600.html
+6101,1973-05-31,,single,https://ewrc-results.com/profile/389-ville-ruokanen
+6117,1988-06-25,,single,https://www.ewrc-results.com/profile/91403-ville-hanhisuanto/
+6103,1984-01-25,,single,https://www.ewrc-results.com/profile/11397-pekka-keski-korsu/
+6109,1979-11-07,,single,https://ewrc-results.com/profile/91414-ari-pekka-koivisto
+7450,1962-11-28,,single,https://ewrc-results.com/profile/5532-giancarlo-davite
+23135,1973-04-15,,single,https://www.ewrc-results.com/profile/4895-hugues-lapouille/
+4986,1963-01-28,,single,https://ewrc-results.com/profile/5260-pierre-tanci
+15939,1961-06-29,,single,https://www.ewrc-results.com/profile/418-costantino-mura/
+21428,1976-07-20,,single,https://ewrc-results.com/profile/312800-andreas-franke
+22823,1976-07-22,,single,https://www.ewrc-results.com/profile/33583-zosimo-hernandez/89
+2132,1972-12-30,,single,https://www.ewrc-results.com/profile/23820-antonio-dias/
+5289,1972-11-25,,single,https://www.ewrc-results.com/profile/183-marc-amourette/
+8258,1961-07-17,,single,https://ewrc-results.com/profile/68448-patrizia-perosino
+7452,1978-01-09,,confirmed,https://www.the-sports.org/jasmeet-chana-rally-spf689092.html https://ewrc-results.com/profile/32002-jasmeet-chana
+4693,1988-02-21,,single,https://www.ewrc-results.com/profile/18045-nicolas-hernandez/
+5949,1977-09-03,,confirmed,https://www.the-sports.org/jerome-chavanne-rally-spf673409.html https://ewrc-results.com/profile/10250-jerome-chavanne
+5951,1971-09-13,,single,https://ewrc-results.com/profile/20202-carlo-boroli
+4742,1955-04-11,,single,https://www.ewrc-results.com/profile/61204-pascal-eouzan/1
+12905,1998-09-17,,single,https://www.ewrc-results.com/profile/176834-goncalo-henriques/
+24090,1999-02-27,,single,https://ewrc-results.com/profile/45844-karl-martin-volver
+24323,1990-04-11,,single,https://ewrc-results.com/profile/31567-olli-lahti
+846,1976-05-01,,single,https://www.ewrc-results.com/profile/664-christian-august-selmer/
+4769,1988-03-08,,single,https://www.ewrc-results.com/profile/18565-yigit-alpaslan-timur/301
+12832,1978-09-15,,single,https://www.ewrc-results.com/profile/43490-francisco-antonio-lopez-pacheco/
+5896,1980-10-08,,single,https://www.ewrc-results.com/profile/38387-francois-delgery/
+4825,1962-04-10,,single,https://www.ewrc-results.com/profile/21188-glenn-egon-strom/
+8893,1998-07-21,,single,https://www.ewrc-results.com/profile/139995-lucas-simoes/
+10944,1980-11-17,,single,https://www.ewrc-results.com/profile/12709-steve-fernandes/ https://rally.fandom.com/wiki/Steve_Fernandes
+10942,1985-03-10,,single,https://www.ewrc-results.com/profile/69721-steve-becaert/
+2050,1981-08-18,,single,https://www.ewrc-results.com/profile/68136-tiago-weiler/
+5627,1997-06-08,,single,https://www.ewrc-results.com/profile/24290-kaspar-kasari/
+7288,1991-08-13,,confirmed,https://www.ewrc-results.com/profile/155886-miguel-correia/ https://www.agaragem.pt/2022/04/18/miguel-correia-de-promessa-a-confirmacao-no-nacional-de-ralis/ https://www.wrc.com/en/drivers/miguel-correia
+8880,1979-02-16,,single,https://www.ewrc-results.com/profile/121306-paulo-caldeira/
+8882,1979-03-16,,single,https://www.ewrc-results.com/profile/76804-ricardo-filipe/
+12474,1986-10-14,,single,https://www.ewrc-results.com/profile/10013-matthieu-margaillan/
+16174,1980-01-28,,single,https://www.ewrc-results.com/profile/11276-matiss-mezaks/
+16177,1972-02-05,,single,https://www.ewrc-results.com/profile/18456-Arturs-Priednieks/
+12709,1982-03-14,,single,https://ewrc-results.com/profile/5647-rok-turk https://ercdatabase.fandom.com/wiki/Rok_Turk
+12708,1984-04-09,,single,https://ewrc-results.com/profile/11118-vlastimil-majercak
+19653,1997-04-24,,confirmed,https://ewrc-results.com/profile/255314-franco-pappalardo https://production.motorsportstats.com/driver/franco-pappalardo/summary/series/fia-world-rally-championship
+4786,1964-07-18,,single,https://www.ewrc-results.com/profile/2387-Martin-Zellhofer/
+5897,1986-10-08,,confirmed,https://www.ewrc-results.com/coprofile/183145/ http://www.motorsportmemorial.org/focus.php?db=ct&n=14934
+10109,1967-04-04,,single,https://www.ewrc-results.com/profile/35046-paul-rowley/
+8139,1989-05-22,,single,https://www.ewrc-results.com/profile/68220-freddie-milne/
+12349,1992-06-11,,single,https://ewrc-results.com/profile/17829-bruno-riberi https://www.les-sports.info/bruno-riberi-rallye-spf207035.html
+12341,1985-07-23,,single,https://www.ewrc-results.com/profile/15651-simone-niboli/
+12347,1987-04-26,,single,https://www.ewrc-results.com/profile/78856-jean-charles-albertini/
+14599,1995-03-31,,confirmed,https://ewrc-results.com/profile/40457-jordan-berfa https://www.driverdb.com/drivers/jordan-berfa https://motorsmag.fr/jordan-berfa-champion-insatiable/
+4622,1997-03-08,,single,https://ewrc-results.com/profile/139365-lewis-bates
+21166,2003-11-21,,single,https://www.ewrc-results.com/profile/372851-hamza-bakhashab/
+21169,1973-02-10,,single,https://www.ewrc-results.com/profile/95926-ihab-al-shorafa/
+25299,1985-12-02,,single,https://www.ewrc-results.com/profile/221507-stefano-avandero/
+25284,1975-04-27,,single,https://www.ewrc-results.com/profile/32836-sebastiano-serpelloni/
+2142,1964-01-26,,single,https://www.ewrc-results.com/profile/38776-alfredo-barros/
+4779,1992-02-11,,confirmed,https://www.the-sports.org/jacob-jansson-rally-spf579834.html https://ewrc-results.com/profile/17688-jacob-jansson
+634,1981-02-02,,confirmed,https://ewrc-results.com/profile/4942-deividas-jocius https://vision2020.wrc.com/fr/championnat/equipes-pilotes/season-2021/wrc/drivers/deividias-jocius/
+624,1969-08-20,,single,https://www.ewrc-results.com/profile/1898-nicolas-latil/ https://www.eurosport.fr/wrc/nicolas-latil_prs416830/person.shtml
+7173,1977-02-05,,confirmed,https://www.ewrc-results.com/profile/35424-panagiotis-yannick/ https://www.les-sports.info/yannick-panagiotis-rallye-spf439178.html https://worldofeuronascar.com/drivers/yannick-panagiotis/
+8374,1994-07-10,,single,https://www.ewrc-results.com/profile/190722-pierre-pergola/
+5807,1989-03-22,,single,https://www.ewrc-results.com/coprofile/228268-romain-haut-labourdette/
+12213,1968-09-15,,single,https://www.ewrc-results.com/profile/219043-peter-rullo/
+22183,1964-04-03,,single,https://www.ewrc-results.com/profile/230725-eris-marotti/
+801,1980-04-20,,single,https://www.ewrc-results.com/profile/65456-jarmo-berg/
+2126,1978-06-09,,single,https://www.a2.com.pt/UserFiles/Magazine%20TT%20n3.pdf
+4521,1970-10-07,,single,https://www.ewrc-results.com/profile/272-albert-orriols/
+2364,1976-02-21,,single,https://ewrc-results.com/profile/68116-michiel-becx
+8141,1982-03-10,,single,https://ewrc-results.com/profile/208068-juan-antonio-castillo-fernandez
+8371,1970-01-27,,single,https://www.ewrc-results.com/profile/12377-frederik-casciani/
+6500,1968-09-29,,single,https://www.ewrc-results.com/profile/1383-todd-bawden/
+14450,1989-10-20,,single,https://www.ewrc-results.com/profile/39553-christian-allkofer/
+11092,1982-11-19,,single,https://www.ewrc-results.com/profile/4504-michal-horak/
+14594,1970-02-08,,single,https://www.ewrc-results.com/profile/17312-federico-laurencich/
+3048,1994-02-18,,single,https://www.ewrc-results.com/profile/92215-juhana-raitanen/ https://www.ewrc-results.com/coprofile/121550-juhana-raitanen/
+17645,1973-03-19,,single,https://www.ewrc-results.com/profile/39368-juan-carlos-quintana/
+14114,1964-02-14,,single,https://ewrc-results.com/profile/54513-lubomir-konsel
+2166,1996-11-19,,single,https://ewrc-results.com/profile/66874-juuso-nordgren
+3075,1992-08-13,,single,https://www.ewrc-results.com/profile/16809-kristian-kiviniemi/
+5613,1998-04-11,,single,https://www.ewrc-results.com/profile/24291-gustav-kruuda/
+3188,1970-12-06,,single,https://ewrc-results.com/profile/510-osamu-fukunaga
+17644,2007-01-21,,single,https://ewrc-results.com/profile/319402-giovanni-trentin
+21664,2005-04-29,,single,https://ewrc-results.com/profile/278004-mille-johansson
+3242,1969-03-16,,single,the-sports.org (Georgios Vasilakis)
+2493,1963-03-07,,single,https://www.eurosport.com/wrc/francesco-marrone_prs334915/person.shtml
+2497,1959-05-01,,single,https://ewrc-results.com/profile/5368-giuseppe-pozzo
+854,1964-08-24,,single,https://ewrc-results.com/profile/223-joakim-roman
+2144,1964-11-26,,single,https://ewrc-results.com/profile/2414-francisco-teixeira
+12455,1998-01-22,,single,https://ewrc-results.com/profile/107472-miguel-zaldivar-jr
+13852,1991-08-05,,single,https://ewrc-results.com/profile/319520-tommi-jylha
+4940,1965-03-07,,single,https://ewrc-results.com/profile/2319-stefan-gottig
+602,1971-04-03,,single,https://ewrc-results.com/profile/10384-enda-mccormack
+4698,1982-05-28,,single,https://ewrc-results.com/profile/11418-alessandro-gino
+10879,1979-11-15,,single,https://ewrc-results.com/profile/11502-anssi-rytkonen
+7305,1977-03-17,,single,https://ewrc-results.com/profile/67521-pauric-duffy
+10882,1962-09-24,,single,https://ewrc-results.com/profile/226-fabio-frisiero
+21168,2002-03-31,,single,https://ewrc-results.com/profile/300511-adrien-mosca
+7302,1981-07-25,,single,https://ewrc-results.com/profile/171209-jonathan-rieu
+14224,1975-09-24,,single,https://ewrc-results.com/profile/284812-juan-carlos-peralta
+6392,1977-04-27,,single,https://ewrc-results.com/profile/187123-luke-anear
+828,1995-06-01,,single,https://rally.fandom.com/ (fan wiki; eWRC-results has the year 1995)
+19665,1991-12-27,,single,https://rallycross.fandom.com/wiki/Blas_Zapag (fan wiki)
+824,1998-12-04,,single,https://www.the-sports.org/tom-williams-rally-spf361381.html https://rally.fandom.com/wiki/Tom_Williams (fan wiki)
+7176,1978-01-18,,disputed,https://ewrc-results.com/profile/6511-janos-puskadi https://motorsportstats.com/driver/janos-puskadi/results (motorsportstats has 19 January)
+7352,1985-05-04,,disputed,https://acisport.it/it/ciar/protagonisti/2018/3420/simone-bertolotti https://ewrc-results.com/profile/659-simone-bertolotti (one eWRC-results snippet had 5 May)
+2487,1993-05-28,,disputed,https://www.acisport.it/it/ciar/protagonisti/2018/4566/andrea-dalmazzini https://www.snaplap.net/driver/andrea-dalmazzini/ https://www.lionspavullo.org/audalm.htm (eWRC-results has 8 September; lionspavullo.org 20 September)
+5812,1972-10-26,,disputed,https://www.acisport.it/it/ciar/protagonisti/2023/7737/antonio-rusce https://www.ewrc-results.com/profile/14016-antonio-rusce/ (motorsport.com has 6 October)
+10945,1972-03-19,,disputed,https://kroon-oil-brc.be/en/participants/roger-hodenius/ https://ewrc-results.com/profile/297596-roger-hodenius (motorsportstats and DriverDB have 29 March)
+572,1985-09-05,,disputed,https://acisport.it/it/CIAR/protagonisti/2012/854/eddie-sciessere https://it.motorsport.com/driver/eddie-sciessere/176713/ https://www.rallyssimo.it/2017/09/11/quattro-chiacchere-con-eddie-sciessere/ (one reading of eWRC-results was 9 May)
+7178,1967-10-06,,disputed,"https://www.ewrc-results.com/profile/17777-eddie-lemaitre/ https://www.les-sports.info/eddie-lemaitre-rallye-spf432197.html (motorsportstats has 10 June, probably day and month swapped)"
+10647,1967-01-21,,disputed,https://ewrc-results.com/profile/3949-sergey-uger (another reading of the same page was 1 January)
+14234,1965-07-15,,approximate,https://www.ewrc-results.com/profile/12008-jorge-martinez-merizalde/ (known only: July 1965)
+8277,1973-07-01,,approximate,https://www.ewrc-results.com/profile/4775/ (known only: 1973)
+7303,1959-07-01,,approximate,https://ewrc-results.com/profile/10007-daniel-salin (known only: 1959)
+2148,1965-07-01,,approximate,https://www.ewrc-results.com/profile/1278-joao-fernando-ramos/ https://www.eurosport.no/wrc/joao-fernando-ramos_prs306863/person.shtml (known only: 1965)
+5064,1995-05-15,,approximate,https://www.latercera.com/el-deportivo/noticia/quinto-la-dinastia-rosselot/37041/ (known only: May 1995)
+2138,1981-09-15,,approximate,https://www.ewrc-results.com/profile/12889-manuel-castro/6 https://ewrc-results.com/profile/12889-manuel-castro (known only: September 1981)
+1881,1963-07-01,,approximate,https://ewrc-results.com/profile/51647-dai-wei-yein (known only: 1963)
+5179,1974-07-01,,approximate,https://www.rallyssimo.it/2019/06/04/wrc-debutto-mondiale-in-sardegna-per-giancarlo-pusceddu/ (known only: 1974)
+19645,1995-07-01,,approximate,https://www.tacpy.com.py/articulos/1320/agustin-alonso-escribe-su-nombre-en-la-historia-como-flamante-vencedor-del-48o-petrobras-transchaco-rally (known only: 1995)
+21394,1974-12-06,,single,https://www.ewrc-results.com/profile/20193-stefano-mella/ (year also at rallyrace.it)
+5655,1984-05-15,,approximate,https://ewrc-results.com/profile/19259-alexander-rzhevkin/1 (known only: May 1984)
+17361,1965-07-01,,approximate,https://ewrc-results.com/profile/69361-didier-thoral (known only: 1965)
+17313,1994-07-01,,approximate,https://www.ewrc-results.com/profile/82944-jonathan-michellod/ (known only: 1994)
+640,1977-07-01,,approximate,https://www.ewrc-results.com/profile/1894-renaud-dolce/ (known only: 1977)
+23134,1972-02-25,,single,https://www.ewrc-results.com/profile/370368-oscar-ral/ (matched by name and country)
