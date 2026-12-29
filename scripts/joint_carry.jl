@@ -60,6 +60,15 @@ function joint_carry(start, jm; κ0 = 0.7, window = 4)
     fage = Diomedes.age_curve(v.τ_age, v.e_age, rm.args.age_basis)[jm.args.lapage]
     put!("lap.t_dr", Diomedes.driver_race_means(ac, κ0 .* sl, κ0 .* fage, cx, x, dr, d.race_x), 0.003)
     put!("lap.τ_dr", 0.2, 0.002); put!("lap.τ_cw", 0.2, 0.005)
+    # the other laps' terms from the laps themselves: their groups change with the data (which laps are neutralised)
+    xl = lm.args.xl
+    if xl !== nothing
+        o = Diomedes.other_laps_init(d, xl)
+        nl, ng = [count(==(t), xl.xt) for t in eachindex(xl.types)], [count(==(g), d.x_group) for g in eachindex(d.group_type)]
+        put!("lap.σ_x", o.σ_x, 1 ./ nl); put!("lap.μ_x", o.μ_x, o.τ_x .^ 2 ./ xl.ngt); put!("lap.τ_x", o.τ_x, 0.5 ./ xl.ngt)
+        put!("lap.a_qx", o.a_qx, 20 ./ nl); put!("lap.a_lx", o.a_lx, 10 ./ nl)
+        put!("lap.ν_x", o.ν_x, o.σ_x[xl.gt] .^ 2 ./ ng)
+    end
     for q in fresh
         r = vr[q]
         occursin("tc", q) || error("no starting value for $q")
