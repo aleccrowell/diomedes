@@ -15,9 +15,9 @@ joint_tag(;
     (alllaps ? "" : "_cleanlaps") * (x170 ? "_x170" : "") * (tcirc ? "_tcirc" : "") * (driverrace ? "_dr" : "") *
     (probe ? "_probe" : "")
 
-"The race part: the published race model on 1950–2020 (`res` its results, `g` its data, `s` its spec)."
-function joint_race_model()
-    res, g = gap_data(JOINT_RACE_MODE; io = devnull)
+"The race part: the published race model on `mode`, 1950–2020 (`res` its results, `g` its data, `s` its spec)."
+function joint_race_model(; mode::AbstractString = JOINT_RACE_MODE)
+    res, g = gap_data(mode; io = devnull)
     s = model_spec(JOINT_RACE_MODEL)
     rm = paceloss_effects(
         g; loss_duration = s.loss_duration, era = s.era, pace_scale = s.pace_scale, age = s.age,
@@ -35,9 +35,11 @@ The lap part on 2021–2026: recorded (reconciled) pit stops, every lap (`alllap
 the laps see one pace per driver and race, with the driver's and the car's race-day scatter (#210). `lm` is the lap part as the joint model uses it, `lm_std` the lap model as the standalone lap
 fit had it (for warm-start metrics); `res` the results (names), `cnd` the conditions.
 """
-function joint_lap_model(; alllaps::Bool = true, x170::Bool = true, tcirc::Bool = true, driverrace::Bool = true)
+function joint_lap_model(;
+        alllaps::Bool = true, x170::Bool = true, tcirc::Bool = true, driverrace::Bool = true, seasons = JOINT_LAP_SEASONS
+    )
     jol = JolpicaF1()
-    ss = collect(JOINT_LAP_SEASONS)
+    ss = collect(seasons)
     res, laps, pits = fetch_results(jol, ss), fetch_laps(jol, ss), fetch_pit_stops(jol, ss)
     lc = read_lap_conditions()
     nums = jolpica_driver_numbers(jol, ss)
