@@ -73,13 +73,15 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 | `wikidata` | 202 | 68% | matched automatically, Wikidata only |
 | `confirmed` | 154 | 19% | looked up: an official page, or two sites that agree |
 | `single` | 162 | 7% | looked up: one source, and none found against it |
+| `disputed` | 8 | 0.3% | sources differ within one year; the better-supported date is used, and `method` gives the others |
+| `approximate` | 14 | 0.6% | only the year or month is known: 1 July, or the 15th of the month |
 
 **Coverage:**
 
 | drivers with | have a date | share of their stage times |
 |---|---|---|
-| ≥ 1 stage time | 518 of 667 | 94% |
-| ≥ 100 | 108 of 115 | 98% |
+| ≥ 1 stage time | 540 of 667 | 95% |
+| ≥ 100 | 109 of 115 | 98% |
 | ≥ 300 | 43 of 43 | 100% |
 | ≥ 1,000 | 10 of 10 | 100% |
 
@@ -87,34 +89,31 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 - **Limits of the evidence:** eWRC-results and many official pages can't be opened automatically, so their dates
   were read from search results. Sports and rally databases may copy each other, so two that agree are weaker
   evidence than they look.
-- **Sources disagree, left out.** Same year: Puskádi (18 or 19 January 1978), Bertolotti (4 or 5 May 1985),
-  Dalmazzini (28 May, 8 or 20 September 1993), Rusce (6 or 26 October 1972), Hodenius (19 or 29 March 1972),
-  Sciessere (9 May or 5 September 1985), Lemaitre (10 June or 6 October 1967), Uger (1 or 21 January 1967).
-  Different years: Chiarani (25 February 1971 or 1972), Philip Allen (10 January 1984 or 26 February 1992), Güral
-  (1978 or 1970), Semenuk (2 February 1991 or 1992, or 2 March 1991), Patera (1967; ages in the press suggest 1969).
+- **Sources disagree on the year, left out:** Chiarani (25 February 1971 or 1972), Philip Allen (10 January 1984 or
+  26 February 1992), Güral (1978 or 1970), Semenuk (2 February 1991 or 1992, or 2 March 1991), Patera (1967; ages in
+  the press suggest 1969).
 - **Left out for other reasons:** Jörgen Jonasson (the date found may be another driver's) and Mattias Jirvelius
   (the same person as Mattias Monelius, #209). "Pedro", "Piano" and Knapick race under pseudonyms.
-- **No full date found (131):** Miguel Granados, Alejandro Mauro, Alexander Villanueva, Jorge Martínez, Luca
-  Hoelbling, Jari Tuuri, Patrick Dejean, Maurizio Morato, Vasileios Velanis, Marko Viitanen, Efthymios Chalkias,
-  Nasser Khalifa Al-Atya, Miguel Ángel Zaldivar, Zoltan Szabo, Daniel Salin, Diogo Marújo, Jari Huuhka, Antonio
-  Forné, Eamonn Kelly, César Pedotti, Samman Singh Vohra, Alejandro Cancio, Cristobal Vidaurre, João Ramos, Robert
-  Blomberg, Petros Panteli, James Leckey, Gianpietro Bendotti, Patrick O'Brien, Amaanraj Singh Rai, Mauricio
-  González, Nikolaos Pavlidis, Chrysostomos Karellis, Eduardo Kovacs, Daniel Sigurðarson, Christophe Barneaud, Luis
-  Arceluz, Davide Riccio, Arto Soininen, Óscar Ral, Tiago Silva, Miguel Ortega, Sebastián Barchini, Francisco
-  Delgado, Mitja Klemenčič, Eugen Gotze, Johan Holmberg, Miguel Ángel García, Sebastián González, Pasi Lyytikäinen,
-  Giancarlo Terzi, Carlos Salas, Didier Thoral, Luis Ortega, Johnny Andersson, Eli Evans, Anton Eriksson, Kimmo
-  Kurkela, Alexander Rzhevkin, Maurizio Mauri, Kevin Hommes, Juan Jose Abia, Etienne Verbeke, Maxime Soete, Brendan
-  Cumiskey, Juuso Metsälä, Petr Kačírek, Jirí Jirovec, Andy Martin, Jonathan Michellod, Renaud Dolce, Flavio Brega,
-  Giovanni Galleni, Raana Horan, Nicola Tali, Conor Wilson, Roberto Rodríguez, Stefano Mella, Fabrizio Galanti,
-  Martin Grigg, Tiziano Gecchele, Danilo Scanzi, Giuseppe Messori, Didier Arias, Dimitrios Drivakos, Olivier
-  Capanaccia, Michel Branca, Vicente Israel, Samuel Israel, Pierre Davroux, Antonio Corda, Dave Wallingford, Stefano
-  Gibellini, Agustín Alonso, Kathia Renucci, Barry Mckenna, Harry Bouillon, Jussi Keskiniva, Adrian Chwietczuk,
-  Panagiotis Chatzitsopanis, Kingsley Jones, Wojciech Musiał, Deniz Fahri, Takemi Matsuno, Germán Lyon, Davide
-  Maggi, Romano Pasquali, Giuseppe Barbati, Louis Antonini, Michele Degani, Georgios Athanasopoulos, Marios
-  Xanthakos, Juha Liimatainen, Hugo Lopes, Felipe Rossi, Giancarlo Pusceddu, Robert Simonetti, Benjamín Israel,
-  Tomás Etcheverry, Manuel Castro, Davide Biancu, Matías Domínguez, Claude Carret, Franck Sias, Tadeo Rosselot,
-  Alexandre Verbeke, Georgios Filippidis, Dai-Wei Yein, Petr Hlavatý, Tejveer Rai, Christian Windischberger. For
-  some, only a year or a month is known.
+- **No usable date found (117):** Miguel Granados, Alejandro Mauro, Alexander Villanueva, Luca Hoelbling, Jari
+  Tuuri, Patrick Dejean, Maurizio Morato, Vasileios Velanis, Marko Viitanen, Efthymios Chalkias, Nasser Khalifa
+  Al-Atya, Miguel Ángel Zaldivar, Zoltan Szabo, Diogo Marújo, Jari Huuhka, Antonio Forné, Eamonn Kelly, César
+  Pedotti, Samman Singh Vohra, Alejandro Cancio, Cristobal Vidaurre, Robert Blomberg, Petros Panteli, James Leckey,
+  Patrick O'Brien, Amaanraj Singh Rai, Mauricio González, Nikolaos Pavlidis, Chrysostomos Karellis, Eduardo Kovacs,
+  Daniel Sigurðarson, Christophe Barneaud, Luis Arceluz, Davide Riccio, Arto Soininen, Óscar Ral, Tiago Silva,
+  Miguel Ortega, Sebastián Barchini, Francisco Delgado, Mitja Klemenčič, Eugen Gotze, Johan Holmberg, Miguel Ángel
+  García, Sebastián González, Pasi Lyytikäinen, Giancarlo Terzi, Carlos Salas, Luis Ortega, Johnny Andersson, Eli
+  Evans, Anton Eriksson, Kimmo Kurkela, Maurizio Mauri, Kevin Hommes, Juan Jose Abia, Etienne Verbeke, Maxime Soete,
+  Brendan Cumiskey, Juuso Metsälä, Petr Kačírek, Jirí Jirovec, Andy Martin, Flavio Brega, Giovanni Galleni, Raana
+  Horan, Nicola Tali, Conor Wilson, Roberto Rodríguez, Fabrizio Galanti, Martin Grigg, Tiziano Gecchele, Danilo
+  Scanzi, Giuseppe Messori, Didier Arias, Dimitrios Drivakos, Olivier Capanaccia, Michel Branca, Vicente Israel,
+  Samuel Israel, Pierre Davroux, Antonio Corda, Dave Wallingford, Stefano Gibellini, Kathia Renucci, Barry Mckenna,
+  Harry Bouillon, Jussi Keskiniva, Adrian Chwietczuk, Panagiotis Chatzitsopanis, Kingsley Jones, Wojciech Musiał,
+  Deniz Fahri, Takemi Matsuno, Germán Lyon, Davide Maggi, Romano Pasquali, Giuseppe Barbati, Louis Antonini, Michele
+  Degani, Georgios Athanasopoulos, Marios Xanthakos, Juha Liimatainen, Hugo Lopes, Felipe Rossi, Robert Simonetti,
+  Benjamín Israel, Tomás Etcheverry, Davide Biancu, Matías Domínguez, Claude Carret, Franck Sias, Alexandre Verbeke,
+  Georgios Filippidis, Petr Hlavatý, Tejveer Rai, Christian Windischberger. A possible year turned up for five, not
+  used: Óscar Ral, Musiał and Forné (perhaps other people), and Barneaud and Eamonn Kelly (the year itself is in
+  doubt).
 - **Namesakes:** a Wikidata person matched to more than one driver is wrong for at least one of them, so all are dropped
   unless a hand-checked row settles it. Both Jorge Martínezes had matched a motorcycle racer, and Diego Domínguez his
   father. The two Francisco Lópezes are

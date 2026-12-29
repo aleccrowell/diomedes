@@ -14,7 +14,9 @@ Sources, in order (Wikidata is CC0; each row records its item and how it was mat
      Several such candidates for one driver is left out (`ambiguous`).
 A Wikidata person matched to more than one driver is left out for all of them.
   3. Hand-checked rows in reference/wrc/birth_dates_manual.csv (driver_id, birth_date, wikidata, evidence, source), which win.
-     `evidence` is "confirmed" (an official page, or two sites that agree) or "single" (one source, none against it).
+     `evidence` is "confirmed" (an official page, or two sites that agree) "single" (one source, none against it),
+     "disputed" (sources differ within one year; the better-supported date) or "approximate" (only the year or
+     month is known: 1 July, or the 15th).
 Responses are cached under data/cache/wikidata/; requests are spaced REQUEST_GAP seconds apart and back off
 on HTTP 429.
 
