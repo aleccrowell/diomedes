@@ -70,8 +70,8 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 
 | drivers with | matched | share of their stage times |
 |---|---|---|
-| ≥ 1 stage time | 230 of 667 | 79% |
-| ≥ 100 | 103 of 115 | 96% |
+| ≥ 1 stage time | 260 of 667 | 83% |
+| ≥ 100 | 104 of 115 | 96% |
 | ≥ 300 | 43 of 43 | 100% |
 | ≥ 1,000 | 10 of 10 | 100% |
 
@@ -79,11 +79,17 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 - **Every driver with ≥ 300 stage times has a date.** `birth_dates_manual.csv` holds the hand-checked ones: from an
   official page (WRC, a team, the driver's own site), or from two that agree. Sports and rally databases may copy each
   other, so two of those are weaker evidence than they look.
-- **Only one source, so not used** (eWRC-results unless noted): Fukunaga (6 December 1970), Trentin (21 January 2007),
-  Mille Johansson (29 April 2005), Zoltán László (20 May 1963), Chiarani (25 February 1972), Vasilakis (16 March 1969,
-  the-sports.org).
-- **≥ 100 stage times, no date found:** Granados, Alejandro Mauro, Villanueva, Hoelbling, and Jorge Martínez of Peru
-  (July 1965, day unknown). "Pedro" races under a pseudonym and is left out on purpose.
+- **Researched down to 50 stage times.** Hand-checked dates come from an official page or two sites that agree; some
+  pages could only be read through search results.
+- **Only one usable source, so not used** (eWRC-results unless noted): Fukunaga (6 December 1970), Trentin (21 January
+  2007), Mille Johansson (29 April 2005), Vasilakis (16 March 1969, the-sports.org), Marrone (7 March 1963, Eurosport),
+  Pozzo (1 May 1959), Joakim Roman (24 August 1964), Francisco Teixeira (26 November 1964), Miguel Zaldivar, the son
+  (22 January 1998), Jylhä (5 August 1991), Göttig (7 March 1965), McCormack (3 April 1971), Gino (28 May 1982),
+  Rytkönen (15 November 1979), Duffy (17 March 1977), Frisiero (24 September 1962), Mosca (31 March 2002), Rieu
+  (25 July 1981), Peralta (24 September 1975), Anear (27 April 1977).
+- **Sources disagree:** Chiarani, 25 February 1971 (WRC) or 1972 (eWRC-results).
+- **No date found, ≥ 50 stage times:** Granados, Alejandro Mauro, Villanueva, Hoelbling, Morato, Tuuri, and Jorge
+  Martínez of Peru (July 1965, day unknown). "Pedro" and "Piano" race under pseudonyms and are left out on purpose.
 - **Namesakes:** a Wikidata person matched to more than one driver is wrong for at least one of them, so all are dropped
   unless a hand-checked row settles it. Both Jorge Martínezes had matched a motorcycle racer, and Diego Domínguez his
   father. Both Francisco Lópezes are left out.
