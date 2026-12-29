@@ -246,19 +246,17 @@ function fixed_nuts(Minv::AbstractVector, ϵ::Real)
     return externalsampler(AdvancedHMC.HMCSampler(κ, metric, AdvancedHMC.NoAdaptation()); adtype = gap_sampler().adtype)
 end
 
-# `n` draws from `last` (a chain's final draw) with a fixed metric and step size. The
-# sampler's first transition is its starting point, a repeat of `last`'s, so one
-# extra iteration is drawn and the first dropped.
+# `n` draws from `last` (a chain's final draw) with a fixed metric and step size. The first is a transition from
+# `last`, not a repeat of it, so all are kept (until #210 it was dropped, a draw wasted in each block).
 function draws_from(
         model, last, Minv, ϵ, n; rng, progress_log = nothing, log_every = 100, trace = nothing,
         trace_block = 1
     )
-    c = run_nuts(
-        model, [InitFromParams(last, Turing.FlexiChains.niters(last), 1)]; n_samples = n + 1, n_chains = 1,
+    return run_nuts(
+        model, [InitFromParams(last, Turing.FlexiChains.niters(last), 1)]; n_samples = n, n_chains = 1,
         ensemble = MCMCSerial(), sampler = fixed_nuts(Minv, ϵ), rng, progress = false, progress_log,
         log_every, n_adapts = 0, trace, trace_block
     )
-    return c[iter = 2:(n + 1)]
 end
 
 # A copy of a chain without the sampler state, which would embed the model and its data
