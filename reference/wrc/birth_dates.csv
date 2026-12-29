@@ -300,9 +300,10 @@ driver_id,name,country,stage_times,birth_date,evidence,wikidata,method
 10885,Peter THOMSON,Canada,21,1965-04-25,wikidata,Q3376923,"Wikidata drivers, name"
 5627,Kaspar KASARI,Estonia,21,1997-06-08,single,,manual: https://www.ewrc-results.com/profile/24290-kaspar-kasari/
 23104,Ferran JUBANY,Spain,21,1971-01-19,confirmed,,manual: https://www.wikidata.org/wiki/Q19301301 https://www.ewrc-results.com/profile/367113-ferran-jubany-herms/
+23134,Óscar RAL,Spain,21,1972-02-25,single,,manual: https://www.ewrc-results.com/profile/370368-oscar-ral/ (matched by name and country)
 5713,Gianmarco DONETTO,Italy,20,1991-04-01,single,,manual: https://www.ewrc-results.com/profile/38459-gianmarco-donetto/
-824,Tom WILLIAMS,United Kingdom,20,1998-12-04,single,,manual: https://rally.fandom.com/wiki/Tom_Williams (fan wiki)
-7288,Miguel CORREIA,Portugal,20,1991-08-13,single,,manual: https://www.ewrc-results.com/profile/155886-miguel-correia/ https://www.agaragem.pt/2022/04/18/miguel-correia-de-promessa-a-confirmacao-no-nacional-de-ralis/
+824,Tom WILLIAMS,United Kingdom,20,1998-12-04,single,,manual: https://www.the-sports.org/tom-williams-rally-spf361381.html https://rally.fandom.com/wiki/Tom_Williams (fan wiki)
+7288,Miguel CORREIA,Portugal,20,1991-08-13,confirmed,,manual: https://www.ewrc-results.com/profile/155886-miguel-correia/ https://www.agaragem.pt/2022/04/18/miguel-correia-de-promessa-a-confirmacao-no-nacional-de-ralis/ https://www.wrc.com/en/drivers/miguel-correia
 6929,Aleš ZRINSKI,Slovenia,20,1972-11-09,single,,manual: https://www.ewrc-results.com/profile/17343-ales-zrinski/
 7878,Alexandros TSOULOFTAS,Greece,20,1992-02-06,confirmed,,manual: https://www.4troxoi.gr/agones/ellinikoi-agones/alexandros-tsoyloftas/ https://www.the-sports.org/alexandros-tsouloftas-rally-spf465611.html https://ewrc-results.com/profile/109316-alexandros-tsouloftas
 8880,Paulo CALDEIRA,Portugal,20,1979-02-16,single,,manual: https://www.ewrc-results.com/profile/121306-paulo-caldeira/
@@ -317,14 +318,14 @@ driver_id,name,country,stage_times,birth_date,evidence,wikidata,method
 8065,Martin VLČEK,Czech Republic,19,1973-11-13,confirmed,,manual: https://www.the-sports.org/martin-vlcek-rally-spf355356.html https://ewrc-results.com/profile/4063-martin-vlcek
 12708,Vlastmil MAJERČÁK,Slovakia,19,1984-04-09,single,,manual: https://ewrc-results.com/profile/11118-vlastimil-majercak
 12709,Rok TURK,Slovenia IOC,19,1982-03-14,single,,manual: https://ewrc-results.com/profile/5647-rok-turk https://ercdatabase.fandom.com/wiki/Rok_Turk
-19653,Franco PAPPALARDO,Paraguay IOC,19,1997-04-24,single,,manual: https://ewrc-results.com/profile/255314-franco-pappalardo
+19653,Franco PAPPALARDO,Paraguay IOC,19,1997-04-24,confirmed,,manual: https://ewrc-results.com/profile/255314-franco-pappalardo https://production.motorsportstats.com/driver/franco-pappalardo/summary/series/fia-world-rally-championship
 3232,Yagiz AVCI,Turkey,18,1984-02-02,wikidata,Q16010855,"Wikidata drivers, name"
 4075,David BOGIE,United Kingdom,18,1987-07-31,wikidata,Q13410991,"Wikidata drivers, name"
 4786,Martin ZELLHOFER,Austria,18,1964-07-18,single,,manual: https://www.ewrc-results.com/profile/2387-Martin-Zellhofer/
 3107,Roland POOM,Estonia,18,1996-03-18,wikidata,Q65262490,"Wikidata drivers, name"
 7171,Niko PULIC,Croatia,18,1963-07-12,wikidata,Q16040927,"Wikidata drivers, name"
-7178,Eddie LEMAITRE,France,18,1967-10-06,disputed,,manual: https://www.ewrc-results.com/profile/17777-eddie-lemaitre/ (motorsportstats has 10 June)
-5897,Stan SCHWAB,France,18,1986-10-08,single,,manual: https://www.ewrc-results.com/coprofile/183145/ http://www.motorsportmemorial.org/focus.php?db=ct&n=14934
+7178,Eddie LEMAITRE,France,18,1967-10-06,disputed,,"manual: https://www.ewrc-results.com/profile/17777-eddie-lemaitre/ https://www.les-sports.info/eddie-lemaitre-rallye-spf432197.html (motorsportstats has 10 June, probably day and month swapped)"
+5897,Stan SCHWAB,France,18,1986-10-08,confirmed,,manual: https://www.ewrc-results.com/coprofile/183145/ http://www.motorsportmemorial.org/focus.php?db=ct&n=14934
 10109,Paul ROWLEY,Ireland,18,1967-04-04,single,,manual: https://www.ewrc-results.com/profile/35046-paul-rowley/
 17361,Didier THORAL,France,18,1965-07-01,approximate,,manual: https://ewrc-results.com/profile/69361-didier-thoral (known only: 1965)
 10461,Jeremiah WAHOME,Kenya,18,1998-12-14,confirmed,,manual: https://en.wikipedia.org/wiki/Jeremy_Wahome https://ewrc-results.com/profile/276594-jeremiah-wahome
@@ -396,14 +397,13 @@ driver_id,name,country,stage_times,birth_date,evidence,wikidata,method
 7286,Bernardo SOUSA,Portugal,15,1987-05-16,wikidata,Q2756496,"Wikidata drivers, name"
 7427,Onkar RAI,Kenya,15,1988-05-29,wikidata,Q112758066,"Wikidata drivers, exact name"
 8139,Freddie MILNE,United Kingdom,15,1989-05-22,single,,manual: https://www.ewrc-results.com/profile/68220-freddie-milne/
-6478,Ben HUNT,New Zealand,15,1988-05-16,single,,manual: https://www.ewrc-results.com/profile/10455-ben-hunt/ https://www.motorsportstats.com/driver/ben-hunt/summary/series/world-rally-championship https://rally.fandom.com/wiki/Ben_Hunt
 8364,François DELECOUR,France,15,1962-08-29,wikidata,Q456610,"Wikidata drivers, name"
 12341,Simone NIBOLI,Italy,15,1985-07-23,single,,manual: https://www.ewrc-results.com/profile/15651-simone-niboli/
 12343,Christian MERLI,Italy,15,1972-08-12,confirmed,,manual: https://www.wrc.com/en/drivers/christian-merli https://www.wikidata.org/wiki/Q23829598
 12347,Jean Charles ALBERTINI,France,15,1987-04-26,single,,manual: https://www.ewrc-results.com/profile/78856-jean-charles-albertini/
 12349,Bruno RIBERI,France,15,1992-06-11,single,,manual: https://ewrc-results.com/profile/17829-bruno-riberi https://www.les-sports.info/bruno-riberi-rallye-spf207035.html
 14236,André MARTÍNEZ,Peru,15,1997-09-23,confirmed,,manual: https://www.wrc.com/en/drivers/andre-martinez
-14599,Jordan BERFA,France,15,1995-03-31,single,,manual: https://ewrc-results.com/profile/40457-jordan-berfa https://www.driverdb.com/drivers/jordan-berfa https://motorsmag.fr/jordan-berfa-champion-insatiable/
+14599,Jordan BERFA,France,15,1995-03-31,confirmed,,manual: https://ewrc-results.com/profile/40457-jordan-berfa https://www.driverdb.com/drivers/jordan-berfa https://motorsmag.fr/jordan-berfa-champion-insatiable/
 4622,Lewis BATES,Australia,15,1997-03-08,single,,manual: https://ewrc-results.com/profile/139365-lewis-bates
 8565,Christian TIRAMANI,Italy,15,2000-12-06,confirmed,,manual: https://www.ewrc-results.com/profile/278585-christian-tiramani/ https://www.rallyssimo.it/2024/09/20/trofeo-pirelli-accademia-crz-zona-6-titoli-e-premi-a-tiramani-ricciardi-e-mangiarotti/
 17313,Jonathan MICHELLOD,Switzerland IOC,15,1994-07-01,approximate,,manual: https://www.ewrc-results.com/profile/82944-jonathan-michellod/ (known only: 1994)
@@ -416,22 +416,22 @@ driver_id,name,country,stage_times,birth_date,evidence,wikidata,method
 22816,Armide MARTÍN,Spain,15,1982-07-31,confirmed,,manual: https://www.ewrc-results.com/classwins/10494-armide-martin/?grp=595 https://www.canarias7.es/deportes/motor/disfruten-constelacion-estrellas-resumidas-protagonistas-20260422131206-nt.html
 25284,Sebastiano SERPELLONI,Italy,15,1975-04-27,single,,manual: https://www.ewrc-results.com/profile/32836-sebastiano-serpelloni/
 25299,Stefano AVANDERO,Italy,15,1985-12-02,single,,manual: https://www.ewrc-results.com/profile/221507-stefano-avandero/
-634,Deividas JOCIUS,Lithuania,14,1981-02-02,single,,manual: https://ewrc-results.com/profile/4942-deividas-jocius
+634,Deividas JOCIUS,Lithuania,14,1981-02-02,confirmed,,manual: https://ewrc-results.com/profile/4942-deividas-jocius https://vision2020.wrc.com/fr/championnat/equipes-pilotes/season-2021/wrc/drivers/deividias-jocius/
 2142,Alfredo BARROS,Portugal,14,1964-01-26,single,,manual: https://www.ewrc-results.com/profile/38776-alfredo-barros/
-4779,Jacob JANSSON,Sweden,14,1992-02-11,single,,manual: https://www.the-sports.org/jacob-jansson-rally-spf579834.html https://ewrc-results.com/profile/17688-jacob-jansson
+4779,Jacob JANSSON,Sweden,14,1992-02-11,confirmed,,manual: https://www.the-sports.org/jacob-jansson-rally-spf579834.html https://ewrc-results.com/profile/17688-jacob-jansson
 5173,Juho HÄNNINEN,Finland,14,1981-07-25,wikidata,Q714472,"Wikidata drivers, name"
 624,Nicolas LATIL,France,14,1969-08-20,single,,manual: https://www.ewrc-results.com/profile/1898-nicolas-latil/ https://www.eurosport.fr/wrc/nicolas-latil_prs416830/person.shtml
 5723,Ulysses BERTHOLDO,Brazil,14,1969-07-30,confirmed,,manual: https://www.ewrc-results.com/profile/2263-ulysses-bertholdo/ https://www.wikidata.org/wiki/Q15695332
 7875,Leonid URLICHICH,Canada,14,1985-02-02,confirmed,,manual: https://en.wikipedia.org/wiki/Crazy_Leo https://ewrc-results.com/profile/13321-leonid-urlichich
 7892,Simos GALATARIOTIS,Cyprus,14,1975-10-09,confirmed,,manual: https://www.the-sports.org/simos-galatariotis-rally-spf497014.html https://ewrc-results.com/profile/1715-simos-galatariotis
-7173,Yannick PANAGIOTIS,France,14,1977-02-05,single,,manual: https://www.ewrc-results.com/profile/35424-panagiotis-yannick/ https://www.les-sports.info/yannick-panagiotis-rallye-spf439178.html
+7173,Yannick PANAGIOTIS,France,14,1977-02-05,confirmed,,manual: https://www.ewrc-results.com/profile/35424-panagiotis-yannick/ https://www.les-sports.info/yannick-panagiotis-rallye-spf439178.html https://worldofeuronascar.com/drivers/yannick-panagiotis/
 8374,Pierre PERGOLA,France,14,1994-07-10,single,,manual: https://www.ewrc-results.com/profile/190722-pierre-pergola/
 5807,Romain HAUT-LABOURDETTE,France,14,1989-03-22,single,,manual: https://www.ewrc-results.com/coprofile/228268-romain-haut-labourdette/
 4986,Pierre TANCI,France,14,1963-01-28,single,,manual: https://ewrc-results.com/profile/5260-pierre-tanci
 15939,Costantino MURA,Italy,14,1961-06-29,single,,manual: https://www.ewrc-results.com/profile/418-costantino-mura/
 18007,Philip GEIPEL,Germany IOC,14,1986-12-09,wikidata,Q2033430,"Wikidata drivers, exact name"
 21386,Amaury MOLLE,Belgium,14,1994-12-17,wikidata,Q119560173,"Wikidata drivers, name"
-21394,Stefano MELLA,Switzerland IOC,14,1974-07-01,approximate,,manual: https://www.rallyrace.it/cms/stefano-mella-ed-ivan-ballinari-gareggeranno-nel-campionato-assoluto-svizzero-con-le-ford-fiesta-della-mv-motorsport/ https://www.ewrc-results.com/profile/20193-stefano-mella/ (known only: 1974)
+21394,Stefano MELLA,Switzerland IOC,14,1974-12-06,single,,manual: https://www.ewrc-results.com/profile/20193-stefano-mella/ (year also at rallyrace.it)
 21428,Andreas FRANKE,Germany IOC,14,1976-07-20,single,,manual: https://ewrc-results.com/profile/312800-andreas-franke
 22823,Zósimo HERNÁNDEZ,Spain,14,1976-07-22,single,,manual: https://www.ewrc-results.com/profile/33583-zosimo-hernandez/89
 793,Fredrik ÅHLIN,Sweden,13,1991-08-02,wikidata,Q59940817,"Wikidata drivers, exact name"
@@ -445,7 +445,7 @@ driver_id,name,country,stage_times,birth_date,evidence,wikidata,method
 8258,Patrizia PEROSINO,Italy,13,1961-07-17,single,,manual: https://ewrc-results.com/profile/68448-patrizia-perosino
 17490,Jos VERSTAPPEN,Netherlands IOC,13,1972-03-04,wikidata,Q173145,"Wikidata drivers, name"
 14445,Jan SKÁLA,Czech Republic,13,1991-04-07,confirmed,,manual: https://www.osobnosti.cz/jan-skala.php https://ewrc-results.com/profile/61984-jan-skala
-7452,Jasmeet CHANA,Kenya,13,1978-01-09,single,,manual: https://www.the-sports.org/jasmeet-chana-rally-spf689092.html
+7452,Jasmeet CHANA,Kenya,13,1978-01-09,confirmed,,manual: https://www.the-sports.org/jasmeet-chana-rally-spf689092.html https://ewrc-results.com/profile/32002-jasmeet-chana
 19647,Diego DOMÍNGUEZ SR.,Paraguay IOC,13,1972-12-20,confirmed,Q19957536,manual: https://en.wikipedia.org/wiki/Diego_Dom%C3%ADnguez_(rally_driver) (the father)
 23096,Tristan CHARPENTIER,France,13,2000-08-12,wikidata,Q87472604,"Wikidata drivers, exact name"
 2095,Max VATANEN,Finland,12,1990-09-26,wikidata,Q28497404,"Wikidata drivers, name"
@@ -454,7 +454,7 @@ driver_id,name,country,stage_times,birth_date,evidence,wikidata,method
 4932,Jean-Charles BEAUBELIQUE,France,12,1972-03-09,confirmed,,manual: https://www.ewrc-results.com/profile/9179-jean-charles-beaubelique/ https://www.snaplap.net/driver/jean-charles-beaubelique/
 5045,Francisco LOPEZ,Chile,12,1975-09-15,confirmed,,manual: https://www.mhsports.cl/chile-en-30-historias-del-deporte/francisco-chaleco-lopez-rally-dakar/ https://culturacurico1.wixsite.com/culturacuricana/personajes-destacados https://es.wikipedia.org/wiki/Francisco_L%C3%B3pez_(piloto)
 4742,Pascal EOUZAN,France,12,1955-04-11,single,,manual: https://www.ewrc-results.com/profile/61204-pascal-eouzan/1
-5949,Jérôme CHAVANNE,France,12,1977-09-03,single,,manual: https://www.the-sports.org/jerome-chavanne-rally-spf673409.html
+5949,Jérôme CHAVANNE,France,12,1977-09-03,confirmed,,manual: https://www.the-sports.org/jerome-chavanne-rally-spf673409.html https://ewrc-results.com/profile/10250-jerome-chavanne
 5951,Carlo BOROLI,Italy,12,1971-09-13,single,,manual: https://ewrc-results.com/profile/20202-carlo-boroli
 5953,Philippe ROUX,Switzerland,12,1952-12-07,wikidata,Q180412,"Wikidata drivers, name"
 8372,Elwis CHENTRE,Italy,12,1975-02-10,confirmed,,manual: https://www.acisport.it/it/ciar/protagonisti/2013/994/elwis-chentre https://www.the-sports.org/elwis-chentre-motor-sport-spf199404.html

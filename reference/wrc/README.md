@@ -71,10 +71,10 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 | evidence | drivers | share of all stage times | meaning |
 |---|---|---|---|
 | `wikidata` | 202 | 68% | matched automatically, Wikidata only |
-| `confirmed` | 154 | 19% | looked up: an official page, or two sites that agree |
-| `single` | 162 | 7% | looked up: one source, and none found against it |
+| `confirmed` | 163 | 19% | looked up: an official page, or two sites that agree |
+| `single` | 154 | 7% | looked up: one source, and none found against it |
 | `disputed` | 8 | 0.3% | sources differ within one year; the better-supported date is used, and `method` gives the others |
-| `approximate` | 14 | 0.6% | only the year or month is known: 1 July, or the 15th of the month |
+| `approximate` | 13 | 0.6% | only the year or month is known: 1 July, or the 15th of the month |
 
 **Coverage:**
 
@@ -90,16 +90,16 @@ A name that matches several people is left out (see below). `birth_dates_manual.
   were read from search results. Sports and rally databases may copy each other, so two that agree are weaker
   evidence than they look.
 - **Sources disagree on the year, left out:** Chiarani (25 February 1971 or 1972), Philip Allen (10 January 1984 or
-  26 February 1992), Güral (1978 or 1970), Semenuk (2 February 1991 or 1992, or 2 March 1991), Patera (1967; ages in
-  the press suggest 1969).
+  26 February 1992), Güral (1978 or 1970), Ben Hunt (16 May 1987 or 1988), Semenuk (2 February 1991 or 1992, or 2
+  March 1991), Patera (1967; ages in the press suggest 1969).
 - **Left out for other reasons:** Jörgen Jonasson (the date found may be another driver's) and Mattias Jirvelius
   (the same person as Mattias Monelius, #209). "Pedro", "Piano" and Knapick race under pseudonyms.
-- **No usable date found (117):** Miguel Granados, Alejandro Mauro, Alexander Villanueva, Luca Hoelbling, Jari
+- **No usable date found (116):** Miguel Granados, Alejandro Mauro, Alexander Villanueva, Luca Hoelbling, Jari
   Tuuri, Patrick Dejean, Maurizio Morato, Vasileios Velanis, Marko Viitanen, Efthymios Chalkias, Nasser Khalifa
   Al-Atya, Miguel Ángel Zaldivar, Zoltan Szabo, Diogo Marújo, Jari Huuhka, Antonio Forné, Eamonn Kelly, César
   Pedotti, Samman Singh Vohra, Alejandro Cancio, Cristobal Vidaurre, Robert Blomberg, Petros Panteli, James Leckey,
   Patrick O'Brien, Amaanraj Singh Rai, Mauricio González, Nikolaos Pavlidis, Chrysostomos Karellis, Eduardo Kovacs,
-  Daniel Sigurðarson, Christophe Barneaud, Luis Arceluz, Davide Riccio, Arto Soininen, Óscar Ral, Tiago Silva,
+  Daniel Sigurðarson, Christophe Barneaud, Luis Arceluz, Davide Riccio, Arto Soininen, Tiago Silva,
   Miguel Ortega, Sebastián Barchini, Francisco Delgado, Mitja Klemenčič, Eugen Gotze, Johan Holmberg, Miguel Ángel
   García, Sebastián González, Pasi Lyytikäinen, Giancarlo Terzi, Carlos Salas, Luis Ortega, Johnny Andersson, Eli
   Evans, Anton Eriksson, Kimmo Kurkela, Maurizio Mauri, Kevin Hommes, Juan Jose Abia, Etienne Verbeke, Maxime Soete,
@@ -111,8 +111,8 @@ A name that matches several people is left out (see below). `birth_dates_manual.
   Deniz Fahri, Takemi Matsuno, Germán Lyon, Davide Maggi, Romano Pasquali, Giuseppe Barbati, Louis Antonini, Michele
   Degani, Georgios Athanasopoulos, Marios Xanthakos, Juha Liimatainen, Hugo Lopes, Felipe Rossi, Robert Simonetti,
   Benjamín Israel, Tomás Etcheverry, Davide Biancu, Matías Domínguez, Claude Carret, Franck Sias, Alexandre Verbeke,
-  Georgios Filippidis, Petr Hlavatý, Tejveer Rai, Christian Windischberger. A possible year turned up for five, not
-  used: Óscar Ral, Musiał and Forné (perhaps other people), and Barneaud and Eamonn Kelly (the year itself is in
+  Georgios Filippidis, Petr Hlavatý, Tejveer Rai, Christian Windischberger. A possible year turned up for four, not
+  used: Musiał and Forné (perhaps other people), and Barneaud and Eamonn Kelly (the year itself is in
   doubt).
 - **Namesakes:** a Wikidata person matched to more than one driver is wrong for at least one of them, so all are dropped
   unless a hand-checked row settles it. Both Jorge Martínezes had matched a motorcycle racer, and Diego Domínguez his
