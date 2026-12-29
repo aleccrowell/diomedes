@@ -1,229 +1,548 @@
-driver_id,name,country,stage_times,birth_date,wikidata,method
-762,Thierry NEUVILLE,Belgium,1759,1988-06-16,Q975283,"Wikidata drivers, name"
-534,Elfyn EVANS,United Kingdom,1721,1988-12-28,Q5359948,"Wikidata drivers, name"
-785,Takamoto KATSUTA,Japan,1474,1993-03-17,Q16265228,"Wikidata drivers, name"
-524,Ott TÄNAK,Estonia,1473,1987-10-15,Q1068686,"Wikidata drivers, name"
-670,Sébastien OGIER,France,1459,1983-12-17,Q368793,"Wikidata drivers, name"
-700,Kalle ROVANPERÄ,Finland,1318,2000-10-01,Q20914862,"Wikidata drivers, name"
-628,Gus GREENSMITH,United Kingdom,1272,1996-12-26,Q21621401,"Wikidata drivers, name"
-4676,Adrien FOURMAUX,France,1221,1995-05-03,Q62752728,"Wikidata drivers, name"
-17305,Nikolay GRYAZIN,Bulgaria IOC,1126,1997-10-07,Q63922326,"Wikidata drivers, name"
-5357,Oliver SOLBERG,Sweden,1060,2001-09-23,Q30325770,"Wikidata drivers, name"
-566,Teemu SUNINEN,Finland,968,1994-02-01,Q18633759,"Wikidata drivers, name"
-548,Esapekka LAPPI,Finland,914,1991-01-17,Q3018435,"Wikidata drivers, name"
-538,Andreas MIKKELSEN,Norway,846,1989-06-22,Q499628,"Wikidata drivers, name"
-5280,Sami PAJARI,Finland,839,2001-12-01,Q110542364,"Wikidata drivers, name"
-2475,Kajetan KAJETANOWICZ,Poland,830,1979-03-05,Q11733364,"Wikidata drivers, name"
-5791,Joshua MCERLEAN,Ireland,808,1999-07-16,,manual: https://www.wrc.com/en/drivers/josh-mcerlean https://en.wikipedia.org/wiki/Josh_McErlean
-4727,Yohan ROSSEL,France,776,1995-02-13,Q20149395,"Wikidata drivers, name"
-5279,Grégoire MUNSTER,Luxembourg,761,1998-12-24,Q103916380,"Wikidata drivers, name"
-4776,Fau ZALDIVAR,Paraguay IOC,681,2001-02-08,Q115286955,manual: https://www.wikidata.org/wiki/Q115286955 (Fabrizio Zaldivar)
-3049,Emil LINDHOLM,Finland,652,1996-07-19,Q42901468,"Wikidata drivers, name"
-2469,Pierre-Louis LOUBET,France,638,1997-02-18,Q50142981,"Wikidata drivers, exact name"
-542,Daniel SORDO,Spain,631,1983-05-02,Q268089,"Wikidata drivers, name"
-1253,Marco BULACIA,Bolivia (Plurinational State of),617,2000-09-27,Q63357186,"Wikidata drivers, name"
-552,Craig BREEN,Ireland,544,1990-02-02,Q25737,"Wikidata drivers, name"
-5155,Georg LINNAMÄE,Estonia,534,1998-07-08,Q112082041,"Wikidata drivers, name"
-526,Jari-Matti LATVALA,Finland,465,1985-04-03,Q351839,"Wikidata drivers, name"
-770,Mads ØSTBERG,Norway,452,1987-10-11,Q457075,"Wikidata drivers, name"
-4929,Jan SOLANS,Spain,444,1997-12-25,Q65038079,"Wikidata drivers, name"
-1250,Jari HUTTUNEN,Finland,431,1994-02-28,Q28787969,"Wikidata drivers, name"
-5619,Robert VIRVES,Estonia,415,2000-07-08,Q116033518,"Wikidata drivers, name"
-2462,Martin PROKOP,Czech Republic,412,1982-10-04,Q304171,"Wikidata drivers, name"
-1824,Mauro MIELE,Italy,406,1956-01-26,,manual: https://www.the-sports.org/mauro-miele-rally-spf535790.html https://www.varesenews.it/2019/01/le-cose-facili-non-fanno-miele-sfida-monte-carlo-63-anni/785828/
-600,Eamonn BOLAND,Ireland,384,1961-02-25,,manual: https://www.the-sports.org/eamonn-boland-rally-spf79273.html https://www.ewrc-results.com/profile/177-eamonn-boland/
-5504,Miguel DÍAZ ABOITIZ,Spain,377,1966-07-04,,manual: https://www.ewrc-results.com/profile/14487-miguel-diaz-aboitiz/ https://www.the-sports.org/miguel-diaz-aboitiz-rally-spf611910.html
-5295,Lauri JOONA,Finland,372,1996-12-07,Q115254978,"Wikidata drivers, name"
-12460,Yuki YAMAMOTO,Japan,361,1997-02-23,,manual: https://toyotagazooracing.com/challengeprogram_rally/team/2026/
-582,Ole Christian VEIBY,Norway,348,1996-06-17,Q20146434,"Wikidata drivers, name"
-4615,Armin KREMER,Germany,337,1968-12-04,Q1723474,"Wikidata drivers, name"
-5703,Ugur SOYLU,Turkey,322,1972-06-28,,manual: https://www.ewrc-results.com/profile/3918-ugur-soylu/ https://www.sofascore.com/driver/soylu-ugur/362966
-558,Nicolas CIAMIN,France,320,1998-02-18,Q117265512,"Wikidata drivers, name"
-550,Kris MEEKE,United Kingdom,314,1979-07-02,Q509287,"Wikidata drivers, name"
-8382,Roberto DAPRÀ,Italy,312,2001-04-25,Q134470510,"Wikidata drivers, exact name"
-9102,Roope KORHONEN,Finland,307,1998-09-18,Q119081199,"Wikidata drivers, name"
-7307,Alejandro CACHÓN,Spain,297,1999-01-28,Q134289957,"Wikidata drivers, name"
-3125,Jourdan SERDERIDIS,Greece IOC,296,1964-01-29,Q20119949,"Wikidata drivers, name"
-6098,Mikko HEIKKILÄ,Finland,296,1992-01-17,Q118304373,"Wikidata drivers, name"
-4068,Eric CAMILLI,France,283,1987-09-06,Q20119965,"Wikidata drivers, name"
-3230,Christopher INGRAM,United Kingdom,270,1994-07-07,,manual: https://en.wikipedia.org/wiki/Chris_Ingram_(rally_driver) https://fia.com/node/29871
-8460,Romet JÜRGENSON,Estonia,270,1999-12-22,Q130262056,"Wikidata drivers, name"
-2084,Pontus TIDEMAND,Sweden,261,1990-12-10,Q4299006,"Wikidata drivers, name"
-764,Hayden PADDON,New Zealand,256,1987-04-20,Q1591872,"Wikidata drivers, name"
-3169,Mārtinš SESKS,Latvia IOC,251,1999-09-18,Q118867691,"Wikidata drivers, name"
-9683,Miko MARCZYK,Poland,242,1995-10-24,Q60613443,"Wikidata drivers, name"
-5873,Johannes KEFERBÖCK,Austria,238,1972-12-31,,manual: https://www.ewrc-results.com/classwins/3975-johannes-keferbock/ https://www.the-sports.org/johannes-keferbock-rally-spf207282.html
-2052,Alberto HELLER,Chile IOC,221,1993-12-28,Q127025606,"Wikidata drivers, name"
-8783,Bruno BULACIA,Bolivia (Plurinational State of),220,2002-08-13,,manual: https://www.wrc.com/a/drivers/w23205_BrunoBulacia
-4884,Benito GUERRA,Mexico,206,1985-03-25,Q2896833,"Wikidata drivers, exact name"
-4509,Jan KOPECKY,Czech Republic,202,1982-01-28,Q552636,"Wikidata drivers, name"
-2092,Stéphane LEFEBVRE,France,202,1992-03-16,Q16916417,"Wikidata drivers, exact name"
-17318,Diego DOMÍNGUEZ,Paraguay IOC,202,2000-04-17,,manual: https://en.wikipedia.org/wiki/Diego_Dom%C3%ADnguez_Jr. (the son)
-5466,Fabrizio ARENGI,Italy,202,1964-05-16,,manual: https://www.ewrc-results.com/profile/121603-fabrizio-arengi-bentivoglio/ https://www.the-sports.org/fabrizio-arengi-bentivoglio-rally-spf544559.html
-1246,Sébastien LOEB,France,200,1974-02-26,Q7855,"Wikidata drivers, name"
-4777,Sean JOHNSTON,United States of America,193,1990-11-17,Q16600192,Wikidata search: American rally driver
-21354,Jon ARMSTRONG,Ireland,192,1994-12-11,Q134436261,"Wikidata drivers, name"
-5609,Egon KAUR,Estonia,188,1987-08-20,Q5348208,"Wikidata drivers, name"
-5618,Rakan ALRASHED,Saudi Arabia IOC,183,1989-12-30,,manual: https://www.wrc.com/a/drivers/w23458_RakanAl-Rashed https://www.the-sports.org/rakan-al-rashed-rally-spf676462.html
-17310,Pablo SARRAZIN,France,181,2005-10-26,,manual: https://en.wikipedia.org/wiki/Draft:Pablo_Sarrazin https://www.fiaerc.com/en/drivers/pablo-sarrazin (which prints 26.19.2005)
-3228,Simone TEMPESTINI,Romania,174,1994-08-12,Q20146160,"Wikidata drivers, name"
-17308,Léo ROSSEL,France,174,1997-01-01,Q130679221,"Wikidata drivers, name"
-1262,Ricardo TRIVIÑO,Mexico,172,1973-02-15,Q7322836,Wikidata search: Mexican rally driver
-3047,Eerik PIETARINEN,Finland,171,1993-12-05,Q65178218,"Wikidata drivers, name"
-1259,Pedro HELLER,Chile IOC,170,1988-10-14,Q60613316,"Wikidata drivers, name"
-781,Lukasz PIENIAZEK,Poland,169,1990-09-19,Q61944378,"Wikidata drivers, name"
-4520,Pepe LÓPEZ,Spain,162,1995-08-17,Q62559451,"Wikidata drivers, name"
-17307,Olivier BURRI,Switzerland IOC,160,1963-09-04,Q3350870,"Wikidata drivers, exact name"
-1807,Fabio ANDOLFI,Italy,160,1993-05-27,Q113666540,"Wikidata drivers, name"
-4523,Jean-Michel RAOUX,France,160,1971-04-07,Q20107616,"Wikidata drivers, name"
-5137,Armindo ARAÚJO,Portugal IOC,152,1977-09-01,Q523275,"Wikidata drivers, name"
-12462,Hikaru KOGURE,Japan,150,2001-04-19,,manual: https://toyotagazooracing.com/challengeprogram_rally/team/2025/
-2483,Kees BURGER,Netherlands,149,1960-02-13,,manual: https://www.ewrc-results.com/profile/9373-kees-burger/ https://www.the-sports.org/kees-burger-rally-spf193034.html
-4088,Paulo NOBRE,Brazil,149,1968-02-24,Q3372817,"Wikidata drivers, name"
-4077,Rhys YATES,United Kingdom,144,1992-05-06,Q100419235,"Wikidata drivers, name"
-3131,Nil SOLANS,Spain,143,1992-04-14,Q54670600,"Wikidata drivers, name"
-8132,Erik CAIS,Czech Republic,143,1999-08-05,Q98420959,"Wikidata drivers, name"
-7170,William CREIGHTON,Ireland,142,1997-11-20,Q122389797,"Wikidata drivers, name"
-3260,Diogo SALVI,Portugal IOC,138,1969-07-21,Q117356244,"Wikidata drivers, name"
-574,Enrico BRAZZOLI,Italy,138,1965-06-27,Q67200513,"Wikidata drivers, exact name"
-5334,Bernhard TEN BRINKE,Netherlands IOC,133,1977-09-06,Q20727810,"Wikidata drivers, name"
-787,Hiroki ARAI,Japan,123,1993-08-02,Q43425738,"Wikidata drivers, exact name"
-2489,Gaurav GILL,India,122,1981-12-02,Q934350,"Wikidata drivers, name"
-5567,Michał SOŁOWOW,Poland,121,1962-07-11,Q960582,"Wikidata drivers, name"
-774,Lorenzo BERTELLI,Italy,117,1988-05-10,Q17279874,"Wikidata drivers, name"
-772,Henning SOLBERG,Norway,116,1973-01-08,Q254951,"Wikidata drivers, name"
-570,Guillaume DE MEVIUS,Belgium,114,1994-08-04,Q116264602,"Wikidata drivers, name"
-5041,Jorge MARTÍNEZ,Chile IOC,108,1987-01-10,Q18719815,manual: https://www.wikidata.org/wiki/Q18719815 https://www.the-sports.org/jorge-martinez-fontena-rally-spf593776.html (Jorge Martínez Fontena)
-626,Carlo COVI,Italy,108,1961-11-29,Q5041490,"Wikidata drivers, name"
-4708,Rachele SOMASCHINI,Italy,106,1994-02-18,Q86360236,"Wikidata drivers, exact name"
-4771,Eyvind BRYNILDSEN,Norway,102,1988-01-14,Q747682,"Wikidata drivers, name"
-3070,Teemu ASUNMAA,Finland,98,1987-05-14,Q104889366,"Wikidata drivers, name"
-21668,Taylor GILL,Australia,87,2003-10-30,Q141277400,"Wikidata drivers, name"
-873,Johan KRISTOFFERSSON,Sweden,77,1988-12-06,Q1692026,"Wikidata drivers, exact name"
-12815,Sarah RUMEAU,France,75,1995-05-15,Q134470520,"Wikidata drivers, name"
-7429,Carl TUNDO,Kenya,72,1973-12-11,Q2939004,"Wikidata drivers, name"
-4695,Matteo GAMBA,Italy,70,1979-10-19,Q15714397,"Wikidata drivers, name"
-5833,Maxime POTTY,Belgium,68,1999-11-25,Q29892075,"Wikidata drivers, exact name"
-8358,Freddy LOIX,Belgium,66,1970-11-10,Q455469,"Wikidata drivers, name"
-8361,Jan ČERNÝ,Czech Republic,66,1990-06-06,Q16233047,"Wikidata drivers, name"
-2060,Khalid AL QASSIMI,United Arab Emirates,57,1972-02-18,Q933805,"Wikidata drivers, name"
-5062,Emilio ROSSELOT,Chile IOC,56,1987-08-24,Q141456748,"Wikidata drivers, name"
-17243,Fumio NUTAHARA,Japan,56,1963-12-20,Q4345863,"Wikidata drivers, name"
-1826,Armando PEREIRA,France,55,1952-05-05,Q115470826,Wikidata search: Portuguese-French-Kittian businessman and rally driver
-3140,Fabian KREIM,Germany,55,1992-10-02,Q56612102,"Wikidata drivers, exact name"
-5851,Pierre RAGUES,France,55,1984-01-10,Q2093835,"Wikidata drivers, exact name"
-789,Umberto SCANDOLA,Italy,54,1984-12-05,Q4003486,"Wikidata drivers, exact name"
-3167,Tom KRISTENSSON,Sweden,54,1991-04-30,Q31202133,"Wikidata drivers, exact name"
-12093,Heikki KOVALAINEN,Finland,53,1981-10-19,Q82891,"Wikidata drivers, exact name"
-568,Kevin ABBRING,Netherlands,51,1989-01-20,Q1914220,"Wikidata drivers, name"
-3127,Marijan GRIEBEL,Germany,50,1989-05-18,Q95216712,"Wikidata drivers, exact name"
-3152,Albert VON THURN UND TAXIS,Germany IOC,49,1983-06-24,Q2190228,Wikidata search: Prince of Thurn and Taxis
-618,Yoann BONATO,France,48,1983-05-13,Q44738844,"Wikidata drivers, name"
-702,Stéphane SARRAZIN,France,47,1975-11-02,Q173317,"Wikidata drivers, name"
-2046,Gustavo SABA,Paraguay IOC,47,1979-07-24,Q16041072,"Wikidata drivers, exact name"
-17686,Abdulaziz AL-KUWARI,Qatar,46,1979-11-13,Q4665795,"Wikidata drivers, name"
-797,Janne TUOHINO,Finland,45,1975-05-22,Q927476,"Wikidata drivers, name"
-3234,Burak CUKUROVA,Turkey,43,1978-07-20,Q6048310,"Wikidata drivers, exact name"
-5566,Filip MAREŠ,Czech Republic,43,1991-08-22,Q66712675,"Wikidata drivers, name"
-4079,Tom CAVE,United Kingdom,39,1991-11-16,Q7815245,"Wikidata drivers, name"
-850,Tamara MOLINARO,Italy,37,1997-10-10,Q111017863,"Wikidata drivers, name"
-5140,Bruno MAGALHAES,Portugal,37,1980-07-10,Q850278,"Wikidata drivers, exact name"
-5817,Lorenzo BONTEMPELLI,Italy,37,1965-10-31,Q131480884,"Wikidata drivers, exact name"
-7599,Alexey LUKYANUK,AIN,37,1980-12-12,Q18524203,"Wikidata drivers, name"
-7876,Lambros ATHANASSOULAS,Greece IOC,37,1976-11-10,Q1801488,"Wikidata drivers, name"
-14233,Gerardo ROSSELOT,Chile IOC,37,2002-01-10,Q141456961,manual: https://gerarally.cl/ https://www.sofascore.com/motorsport/driver/rosselot-gerardo/493304 (Wikidata has 20 January without a source)
-24095,Takumi MATSUSHITA,Japan,36,1999-12-23,Q139907260,"Wikidata drivers, exact name"
-24097,Shotaro GOTO,Japan,36,2002-03-31,Q139907391,"Wikidata drivers, exact name"
-4515,Petter SOLBERG,Norway,35,1974-11-18,Q215813,"Wikidata drivers, name"
-3244,Emil BERGKVIST,Sweden,33,1994-06-17,Q27915700,"Wikidata drivers, name"
-7695,Vincent VERSCHUEREN,Belgium,33,1979-01-01,Q131226738,"Wikidata drivers, name"
-536,Bryan BOUFFIER,France,32,1978-12-01,Q850379,"Wikidata drivers, name"
-1795,Raphael ASTIER,France,32,1991-01-22,Q141268759,"Wikidata drivers, name"
-4617,Harry BATES,Australia,32,1995-03-08,Q125396650,Wikidata search: Australian rally driver
-14591,John WARTIQUE,Belgium,32,1990-06-25,Q551107,"Wikidata drivers, exact name"
-776,Yazeed AL RAJHI,Saudi Arabia,30,1981-05-05,Q3137270,Wikidata search: Businessman & Racing Driver
-3149,Jose Antonio SUAREZ,Spain,30,1990-10-22,Q5938138,Wikidata search: Spanish rally driver
-4763,Patrik FLODIN,Sweden,30,1984-08-16,Q527273,"Wikidata drivers, name"
-5189,Andrea CRUGNOLA,Italy,28,1989-04-25,Q88782796,"Wikidata drivers, name"
-7697,Bernd CASIER,Belgium,26,1979-09-06,Q16039967,"Wikidata drivers, name"
-569,Pieter TSJOEN,Belgium,25,1974-02-01,Q3388032,"Wikidata drivers, name"
-5802,Alessandro PERICO,Italy,24,1976-01-06,Q2832806,"Wikidata drivers, name"
-5804,Marco SILVA,Italy,24,1963-05-22,Q20118419,"Wikidata drivers, name"
-10115,Laurent BATTUT,France,24,1963-01-29,Q15973534,"Wikidata drivers, name"
-832,Jarkko NIKARA,Finland,23,1986-04-28,Q2374858,"Wikidata drivers, name"
-6927,Nikolaus MAYR-MELNHOF,Austria,22,1978-11-09,Q87104,"Wikidata drivers, exact name"
-560,Andrea NUCITA,Italy,21,1989-10-02,Q88783093,"Wikidata drivers, name"
-10885,Peter THOMSON,Canada,21,1965-04-25,Q3376923,"Wikidata drivers, name"
-7294,André VILLAS BOAS,Portugal,19,1977-10-17,Q212914,"Wikidata drivers, name"
-3232,Yagiz AVCI,Turkey,18,1984-02-02,Q16010855,"Wikidata drivers, name"
-4075,David BOGIE,United Kingdom,18,1987-07-31,Q13410991,"Wikidata drivers, name"
-3107,Roland POOM,Estonia,18,1996-03-18,Q65262490,"Wikidata drivers, name"
-7171,Niko PULIC,Croatia,18,1963-07-12,Q16040927,"Wikidata drivers, name"
-24105,Urmo AAVA,Estonia,18,1979-02-02,Q718363,"Wikidata drivers, name"
-5309,Kris PRINCEN,Belgium,17,1974-04-30,Q3199731,"Wikidata drivers, name"
-5605,Karl KRUUDA,Estonia,17,1992-12-31,Q3738958,"Wikidata drivers, name"
-5607,Rainer AUS,Estonia,17,1987-04-14,Q30346653,"Wikidata drivers, name"
-7705,Kurt DUJARDYN,Belgium,17,1958-03-22,Q115863972,"Wikidata drivers, exact name"
-7569,Niels REYNVOET,Belgium,17,1991-11-30,Q19628814,"Wikidata drivers, exact name"
-798,Reeta HÄMÄLÄINEN,Finland,17,1988-05-14,Q113509978,"Wikidata drivers, exact name"
-5187,Luca ROSSETTI,Italy,16,1976-03-24,Q948120,"Wikidata drivers, name"
-11298,Shane VAN GISBERGEN,New Zealand,16,1989-05-09,Q6221992,"Wikidata drivers, exact name"
-9077,Simon WAGNER,Austria,16,1993-04-18,Q98448910,"Wikidata drivers, name"
-14446,Stepán VOJTECH,Czech Republic,16,1977-04-23,Q16216823,Wikidata search: Czech rally driver
-16304,Věroslav CVRČEK,Czech Republic,16,1988-06-03,Q107590675,"Wikidata drivers, exact name"
-4528,Efrén LLARENA,Spain,16,1995-01-01,Q110278666,"Wikidata drivers, name"
-17639,Luis MONZÓN,Spain,16,1966-04-09,Q9025262,"Wikidata drivers, exact name"
-5186,Giandomenico BASSO,Italy,15,1973-09-15,Q176904,"Wikidata drivers, name"
-5708,Mauro TRENTIN,Italy,15,1978-07-03,Q16041206,"Wikidata drivers, name"
-7286,Bernardo SOUSA,Portugal,15,1987-05-16,Q2756496,"Wikidata drivers, name"
-7427,Onkar RAI,Kenya,15,1988-05-29,Q112758066,"Wikidata drivers, exact name"
-8364,François DELECOUR,France,15,1962-08-29,Q456610,"Wikidata drivers, name"
-17684,Nasser AL-ATTIYA,Qatar,15,1970-12-21,Q316739,"Wikidata drivers, exact name"
-5173,Juho HÄNNINEN,Finland,14,1981-07-25,Q714472,"Wikidata drivers, name"
-18007,Philip GEIPEL,Germany IOC,14,1986-12-09,Q2033430,"Wikidata drivers, exact name"
-21386,Amaury MOLLE,Belgium,14,1994-12-17,Q119560173,"Wikidata drivers, name"
-793,Fredrik ÅHLIN,Sweden,13,1991-08-02,Q59940817,"Wikidata drivers, exact name"
-5184,Simone CAMPEDELLI,Italy,13,1986-07-26,Q3961197,"Wikidata drivers, name"
-5810,Kevin GILARDONI,Italy,13,1992-03-16,Q11738812,"Wikidata drivers, exact name"
-636,Damiano DE TOMMASO,Italy,13,1996-02-05,Q139666824,"Wikidata drivers, name"
-17490,Jos VERSTAPPEN,Netherlands IOC,13,1972-03-04,Q173145,"Wikidata drivers, name"
-19647,Diego DOMÍNGUEZ SR.,Paraguay IOC,13,1972-12-20,Q19957536,manual: https://en.wikipedia.org/wiki/Diego_Dom%C3%ADnguez_(rally_driver) (the father)
-23096,Tristan CHARPENTIER,France,13,2000-08-12,Q87472604,"Wikidata drivers, exact name"
-2095,Max VATANEN,Finland,12,1990-09-26,Q28497404,"Wikidata drivers, name"
-4755,Marcus GRÖNHOLM,Finland,12,1968-02-05,Q211421,"Wikidata drivers, name"
-5953,Philippe ROUX,Switzerland,12,1952-12-07,Q180412,"Wikidata drivers, name"
-8780,Per Gunnar ANDERSSON,Sweden,12,1980-03-10,Q717010,"Wikidata drivers, name"
-19656,Miguel María GARCÍA,Paraguay IOC,12,2005-01-01,Q131153704,"Wikidata drivers, exact name"
-25272,Aron DOMŻAŁA,Poland,12,1989-08-01,Q29077848,"Wikidata drivers, name"
-5832,Maro ENGEL,Germany,11,1985-08-27,Q67795,"Wikidata drivers, exact name"
-7181,Pierre ROCHÉ,France,11,1975-03-19,Q141639954,"Wikidata drivers, name"
-4544,Roberto BLACH,Spain,11,1966-06-28,Q123956654,"Wikidata drivers, name"
-5806,Stephane RICHELMI,Monaco,10,1990-03-17,Q616303,"Wikidata drivers, exact name"
-11247,Hamed AL WAHAIBI,Oman,10,1968-01-20,Q23888210,Wikidata search: Omani rally driver
-21392,Julien PIGUET,France,10,1983-01-22,Q65157310,"Wikidata drivers, name"
-21707,Ali TÜRKKAN,Turkey,10,1999-04-13,Q116587777,"Wikidata drivers, name"
-5808,Niclas GRÖNHOLM,Finland,9,1996-05-29,Q20249480,"Wikidata drivers, name"
-5819,Franco MORBIDELLI,Italy,9,1994-12-04,Q16011791,"Wikidata drivers, exact name"
-8253,Frank BIRD,United Kingdom,9,1999-08-20,Q127256899,"Wikidata drivers, exact name"
-21410,Matteo FONTANA,Italy,9,2003-06-25,Q137887968,"Wikidata drivers, name"
-588,Quentin GIORDANO,France,8,1986-06-10,Q20119249,"Wikidata drivers, exact name"
-8249,Stefano ALBERTINI,Italy,8,1986-09-28,Q86497104,"Wikidata drivers, name"
-12345,Jonathan HIRSCHI,Switzerland,7,1986-02-02,Q15240113,"Wikidata drivers, exact name"
-8136,Dominik STRÍTESKÝ,Czech Republic,6,1999-12-28,Q107593528,"Wikidata drivers, name"
-4508,Ken BLOCK,United States of America,5,1967-11-21,Q438382,"Wikidata drivers, name"
-4518,Sylvain MICHEL,France,5,1991-10-27,Q56314051,"Wikidata drivers, name"
-5277,Tomi TUKIAINEN,Finland,5,1972-01-01,Q16990967,"Wikidata drivers, name"
-8067,Jani PAASONEN,Finland,5,1975-04-11,Q2250173,"Wikidata drivers, name"
-590,Mathieu ARZENO,France,3,1987-08-18,Q2381367,"Wikidata drivers, exact name"
-8261,Piero LONGHI,Italy,3,1965-12-12,Q3903280,"Wikidata drivers, name"
-8787,Stig ANDERVANG,Sweden,3,1959-01-08,Q16010434,"Wikidata drivers, name"
-17741,Peter VAN MERKSTEIJN,Netherlands IOC,3,1982-09-01,Q906002,"Wikidata drivers, name"
-5621,Georg GROSS,Estonia,1,1983-01-22,Q12362910,"Wikidata drivers, exact name"
-1887,Mathieu FRANCESCHI,France,1,1999-05-21,Q118646304,"Wikidata drivers, name"
-3456,Kristian POULSEN,Denmark,0,1975-11-18,Q973484,"Wikidata drivers, exact name"
-5317,Philip CRACCO,Belgium,0,1963-05-05,Q81267780,"Wikidata drivers, name"
-5946,Gilbert SAU,France,0,1958-01-21,Q16041090,"Wikidata drivers, name"
-7693,Adrian FERNEMONT,Belgium,0,1980-10-28,Q54841860,"Wikidata drivers, name"
-7845,Kyle TILLEY,United States of America,0,1988-02-16,Q106920576,"Wikidata drivers, exact name"
-12095,Toshi ARAI,Japan,0,1966-12-25,Q509116,"Wikidata drivers, name"
-12860,Yeray LEMES,Spain,0,1987-08-20,Q16911555,"Wikidata drivers, name"
+driver_id,name,country,stage_times,birth_date,evidence,wikidata,method
+762,Thierry NEUVILLE,Belgium,1759,1988-06-16,wikidata,Q975283,"Wikidata drivers, name"
+534,Elfyn EVANS,United Kingdom,1721,1988-12-28,wikidata,Q5359948,"Wikidata drivers, name"
+785,Takamoto KATSUTA,Japan,1474,1993-03-17,wikidata,Q16265228,"Wikidata drivers, name"
+524,Ott TÄNAK,Estonia,1473,1987-10-15,wikidata,Q1068686,"Wikidata drivers, name"
+670,Sébastien OGIER,France,1459,1983-12-17,wikidata,Q368793,"Wikidata drivers, name"
+700,Kalle ROVANPERÄ,Finland,1318,2000-10-01,wikidata,Q20914862,"Wikidata drivers, name"
+628,Gus GREENSMITH,United Kingdom,1272,1996-12-26,wikidata,Q21621401,"Wikidata drivers, name"
+4676,Adrien FOURMAUX,France,1221,1995-05-03,wikidata,Q62752728,"Wikidata drivers, name"
+17305,Nikolay GRYAZIN,Bulgaria IOC,1126,1997-10-07,wikidata,Q63922326,"Wikidata drivers, name"
+5357,Oliver SOLBERG,Sweden,1060,2001-09-23,wikidata,Q30325770,"Wikidata drivers, name"
+566,Teemu SUNINEN,Finland,968,1994-02-01,wikidata,Q18633759,"Wikidata drivers, name"
+548,Esapekka LAPPI,Finland,914,1991-01-17,wikidata,Q3018435,"Wikidata drivers, name"
+538,Andreas MIKKELSEN,Norway,846,1989-06-22,wikidata,Q499628,"Wikidata drivers, name"
+5280,Sami PAJARI,Finland,839,2001-12-01,wikidata,Q110542364,"Wikidata drivers, name"
+2475,Kajetan KAJETANOWICZ,Poland,830,1979-03-05,wikidata,Q11733364,"Wikidata drivers, name"
+5791,Joshua MCERLEAN,Ireland,808,1999-07-16,confirmed,,manual: https://www.wrc.com/en/drivers/josh-mcerlean https://en.wikipedia.org/wiki/Josh_McErlean
+4727,Yohan ROSSEL,France,776,1995-02-13,wikidata,Q20149395,"Wikidata drivers, name"
+5279,Grégoire MUNSTER,Luxembourg,761,1998-12-24,wikidata,Q103916380,"Wikidata drivers, name"
+4776,Fau ZALDIVAR,Paraguay IOC,681,2001-02-08,confirmed,Q115286955,manual: https://www.wikidata.org/wiki/Q115286955 (Fabrizio Zaldivar)
+3049,Emil LINDHOLM,Finland,652,1996-07-19,wikidata,Q42901468,"Wikidata drivers, name"
+2469,Pierre-Louis LOUBET,France,638,1997-02-18,wikidata,Q50142981,"Wikidata drivers, exact name"
+542,Daniel SORDO,Spain,631,1983-05-02,wikidata,Q268089,"Wikidata drivers, name"
+1253,Marco BULACIA,Bolivia (Plurinational State of),617,2000-09-27,wikidata,Q63357186,"Wikidata drivers, name"
+552,Craig BREEN,Ireland,544,1990-02-02,wikidata,Q25737,"Wikidata drivers, name"
+5155,Georg LINNAMÄE,Estonia,534,1998-07-08,wikidata,Q112082041,"Wikidata drivers, name"
+526,Jari-Matti LATVALA,Finland,465,1985-04-03,wikidata,Q351839,"Wikidata drivers, name"
+770,Mads ØSTBERG,Norway,452,1987-10-11,wikidata,Q457075,"Wikidata drivers, name"
+4929,Jan SOLANS,Spain,444,1997-12-25,wikidata,Q65038079,"Wikidata drivers, name"
+1250,Jari HUTTUNEN,Finland,431,1994-02-28,wikidata,Q28787969,"Wikidata drivers, name"
+5619,Robert VIRVES,Estonia,415,2000-07-08,wikidata,Q116033518,"Wikidata drivers, name"
+2462,Martin PROKOP,Czech Republic,412,1982-10-04,wikidata,Q304171,"Wikidata drivers, name"
+1824,Mauro MIELE,Italy,406,1956-01-26,confirmed,,manual: https://www.the-sports.org/mauro-miele-rally-spf535790.html https://www.varesenews.it/2019/01/le-cose-facili-non-fanno-miele-sfida-monte-carlo-63-anni/785828/
+600,Eamonn BOLAND,Ireland,384,1961-02-25,confirmed,,manual: https://www.the-sports.org/eamonn-boland-rally-spf79273.html https://www.ewrc-results.com/profile/177-eamonn-boland/
+5504,Miguel DÍAZ ABOITIZ,Spain,377,1966-07-04,confirmed,,manual: https://www.ewrc-results.com/profile/14487-miguel-diaz-aboitiz/ https://www.the-sports.org/miguel-diaz-aboitiz-rally-spf611910.html
+5295,Lauri JOONA,Finland,372,1996-12-07,wikidata,Q115254978,"Wikidata drivers, name"
+12460,Yuki YAMAMOTO,Japan,361,1997-02-23,confirmed,,manual: https://toyotagazooracing.com/challengeprogram_rally/team/2026/
+582,Ole Christian VEIBY,Norway,348,1996-06-17,wikidata,Q20146434,"Wikidata drivers, name"
+4615,Armin KREMER,Germany,337,1968-12-04,wikidata,Q1723474,"Wikidata drivers, name"
+5703,Ugur SOYLU,Turkey,322,1972-06-28,confirmed,,manual: https://www.ewrc-results.com/profile/3918-ugur-soylu/ https://www.sofascore.com/driver/soylu-ugur/362966
+558,Nicolas CIAMIN,France,320,1998-02-18,wikidata,Q117265512,"Wikidata drivers, name"
+550,Kris MEEKE,United Kingdom,314,1979-07-02,wikidata,Q509287,"Wikidata drivers, name"
+8382,Roberto DAPRÀ,Italy,312,2001-04-25,wikidata,Q134470510,"Wikidata drivers, exact name"
+9102,Roope KORHONEN,Finland,307,1998-09-18,wikidata,Q119081199,"Wikidata drivers, name"
+7307,Alejandro CACHÓN,Spain,297,1999-01-28,wikidata,Q134289957,"Wikidata drivers, name"
+3125,Jourdan SERDERIDIS,Greece IOC,296,1964-01-29,wikidata,Q20119949,"Wikidata drivers, name"
+6098,Mikko HEIKKILÄ,Finland,296,1992-01-17,wikidata,Q118304373,"Wikidata drivers, name"
+17316,Henk VOSSEN,Netherlands IOC,293,1945-07-16,confirmed,,manual: https://www.ewrc-results.com/profile/439-henk-vossen/ https://www.sofascore.com/motorsport/driver/vossen-henk/214750
+4068,Eric CAMILLI,France,283,1987-09-06,wikidata,Q20119965,"Wikidata drivers, name"
+3230,Christopher INGRAM,United Kingdom,270,1994-07-07,confirmed,,manual: https://en.wikipedia.org/wiki/Chris_Ingram_(rally_driver) https://fia.com/node/29871
+8460,Romet JÜRGENSON,Estonia,270,1999-12-22,wikidata,Q130262056,"Wikidata drivers, name"
+2084,Pontus TIDEMAND,Sweden,261,1990-12-10,wikidata,Q4299006,"Wikidata drivers, name"
+764,Hayden PADDON,New Zealand,256,1987-04-20,wikidata,Q1591872,"Wikidata drivers, name"
+3169,Mārtinš SESKS,Latvia IOC,251,1999-09-18,wikidata,Q118867691,"Wikidata drivers, name"
+9683,Miko MARCZYK,Poland,242,1995-10-24,wikidata,Q60613443,"Wikidata drivers, name"
+5873,Johannes KEFERBÖCK,Austria,238,1972-12-31,confirmed,,manual: https://www.ewrc-results.com/classwins/3975-johannes-keferbock/ https://www.the-sports.org/johannes-keferbock-rally-spf207282.html
+2052,Alberto HELLER,Chile IOC,221,1993-12-28,wikidata,Q127025606,"Wikidata drivers, name"
+3062,Emilio FERNÁNDEZ,Chile,220,1989-07-11,confirmed,,manual: https://www.ewrc-results.com/profile/135866-emilio-fernandez/ https://www.the-sports.org/emilio-fernandez-rally-spf529868.html
+8783,Bruno BULACIA,Bolivia (Plurinational State of),220,2002-08-13,confirmed,,manual: https://www.wrc.com/a/drivers/w23205_BrunoBulacia
+4884,Benito GUERRA,Mexico,206,1985-03-25,wikidata,Q2896833,"Wikidata drivers, exact name"
+4509,Jan KOPECKY,Czech Republic,202,1982-01-28,wikidata,Q552636,"Wikidata drivers, name"
+2092,Stéphane LEFEBVRE,France,202,1992-03-16,wikidata,Q16916417,"Wikidata drivers, exact name"
+17318,Diego DOMÍNGUEZ,Paraguay IOC,202,2000-04-17,confirmed,,manual: https://en.wikipedia.org/wiki/Diego_Dom%C3%ADnguez_Jr. (the son)
+5466,Fabrizio ARENGI,Italy,202,1964-05-16,confirmed,,manual: https://www.ewrc-results.com/profile/121603-fabrizio-arengi-bentivoglio/ https://www.the-sports.org/fabrizio-arengi-bentivoglio-rally-spf544559.html
+7437,Daniel CHWIST,Poland,201,1983-07-13,confirmed,,manual: https://www.ewrc-results.com/coprofile/436530-daniel-chwist/ https://www.kwa-kwa.pl/strona/polska-zawodnicy/itemlist/category/95-chwist-daniel.html
+1246,Sébastien LOEB,France,200,1974-02-26,wikidata,Q7855,"Wikidata drivers, name"
+4777,Sean JOHNSTON,United States of America,193,1990-11-17,wikidata,Q16600192,Wikidata search: American rally driver
+21354,Jon ARMSTRONG,Ireland,192,1994-12-11,wikidata,Q134436261,"Wikidata drivers, name"
+5609,Egon KAUR,Estonia,188,1987-08-20,wikidata,Q5348208,"Wikidata drivers, name"
+5618,Rakan ALRASHED,Saudi Arabia IOC,183,1989-12-30,confirmed,,manual: https://www.wrc.com/a/drivers/w23458_RakanAl-Rashed https://www.the-sports.org/rakan-al-rashed-rally-spf676462.html
+17310,Pablo SARRAZIN,France,181,2005-10-26,confirmed,,manual: https://en.wikipedia.org/wiki/Draft:Pablo_Sarrazin https://www.fiaerc.com/en/drivers/pablo-sarrazin (which prints 26.19.2005)
+3228,Simone TEMPESTINI,Romania,174,1994-08-12,wikidata,Q20146160,"Wikidata drivers, name"
+17308,Léo ROSSEL,France,174,1997-01-01,wikidata,Q130679221,"Wikidata drivers, name"
+1262,Ricardo TRIVIÑO,Mexico,172,1973-02-15,wikidata,Q7322836,Wikidata search: Mexican rally driver
+3047,Eerik PIETARINEN,Finland,171,1993-12-05,wikidata,Q65178218,"Wikidata drivers, name"
+1259,Pedro HELLER,Chile IOC,170,1988-10-14,wikidata,Q60613316,"Wikidata drivers, name"
+17644,Giovanni TRENTIN,Italy,170,2007-01-21,single,,manual: https://ewrc-results.com/profile/319402-giovanni-trentin
+781,Lukasz PIENIAZEK,Poland,169,1990-09-19,wikidata,Q61944378,"Wikidata drivers, name"
+4520,Pepe LÓPEZ,Spain,162,1995-08-17,wikidata,Q62559451,"Wikidata drivers, name"
+17307,Olivier BURRI,Switzerland IOC,160,1963-09-04,wikidata,Q3350870,"Wikidata drivers, exact name"
+1807,Fabio ANDOLFI,Italy,160,1993-05-27,wikidata,Q113666540,"Wikidata drivers, name"
+4523,Jean-Michel RAOUX,France,160,1971-04-07,wikidata,Q20107616,"Wikidata drivers, name"
+5137,Armindo ARAÚJO,Portugal IOC,152,1977-09-01,wikidata,Q523275,"Wikidata drivers, name"
+8279,Filippo MARCHINO,United States of America,150,1980-09-14,confirmed,,manual: https://www.fiaerc.com/en/drivers/filippo-marchino
+12462,Hikaru KOGURE,Japan,150,2001-04-19,confirmed,,manual: https://toyotagazooracing.com/challengeprogram_rally/team/2025/
+2483,Kees BURGER,Netherlands,149,1960-02-13,confirmed,,manual: https://www.ewrc-results.com/profile/9373-kees-burger/ https://www.the-sports.org/kees-burger-rally-spf193034.html
+4088,Paulo NOBRE,Brazil,149,1968-02-24,wikidata,Q3372817,"Wikidata drivers, name"
+4077,Rhys YATES,United Kingdom,144,1992-05-06,wikidata,Q100419235,"Wikidata drivers, name"
+3131,Nil SOLANS,Spain,143,1992-04-14,wikidata,Q54670600,"Wikidata drivers, name"
+8132,Erik CAIS,Czech Republic,143,1999-08-05,wikidata,Q98420959,"Wikidata drivers, name"
+7170,William CREIGHTON,Ireland,142,1997-11-20,wikidata,Q122389797,"Wikidata drivers, name"
+3260,Diogo SALVI,Portugal IOC,138,1969-07-21,wikidata,Q117356244,"Wikidata drivers, name"
+574,Enrico BRAZZOLI,Italy,138,1965-06-27,wikidata,Q67200513,"Wikidata drivers, exact name"
+14234,Jorge MARTÍNEZ,Peru,133,1965-07-15,approximate,,manual: https://www.ewrc-results.com/profile/12008-jorge-martinez-merizalde/ (known only: July 1965)
+5334,Bernhard TEN BRINKE,Netherlands IOC,133,1977-09-06,wikidata,Q20727810,"Wikidata drivers, name"
+787,Hiroki ARAI,Japan,123,1993-08-02,wikidata,Q43425738,"Wikidata drivers, exact name"
+2489,Gaurav GILL,India,122,1981-12-02,wikidata,Q934350,"Wikidata drivers, name"
+3188,Osamu FUKUNAGA,Japan,122,1970-12-06,single,,manual: https://ewrc-results.com/profile/510-osamu-fukunaga
+5567,Michał SOŁOWOW,Poland,121,1962-07-11,wikidata,Q960582,"Wikidata drivers, name"
+774,Lorenzo BERTELLI,Italy,117,1988-05-10,wikidata,Q17279874,"Wikidata drivers, name"
+5631,Gregor JEETS,Estonia,117,2000-12-16,confirmed,,manual: https://rallyhungary.com/en/about-erc/erc-drivers/ https://www.snaplap.net/driver/gregor-jeets/
+772,Henning SOLBERG,Norway,116,1973-01-08,wikidata,Q254951,"Wikidata drivers, name"
+570,Guillaume DE MEVIUS,Belgium,114,1994-08-04,wikidata,Q116264602,"Wikidata drivers, name"
+3242,Georgios VASILAKIS,Greece IOC,113,1969-03-16,single,,manual: the-sports.org (Georgios Vasilakis)
+5041,Jorge MARTÍNEZ,Chile IOC,108,1987-01-10,confirmed,Q18719815,manual: https://www.wikidata.org/wiki/Q18719815 https://www.the-sports.org/jorge-martinez-fontena-rally-spf593776.html (Jorge Martínez Fontena)
+626,Carlo COVI,Italy,108,1961-11-29,wikidata,Q5041490,"Wikidata drivers, name"
+4708,Rachele SOMASCHINI,Italy,106,1994-02-18,wikidata,Q86360236,"Wikidata drivers, exact name"
+21664,Mille JOHANSSON,Sweden,103,2005-04-29,single,,manual: https://ewrc-results.com/profile/278004-mille-johansson
+4771,Eyvind BRYNILDSEN,Norway,102,1988-01-14,wikidata,Q747682,"Wikidata drivers, name"
+5537,Zoltán LÁSZLÓ,Hungary,101,1963-05-20,confirmed,,manual: https://www.wrc.com/en/championship/teams-and-drivers/wrc3/driver/zoltan-laszlo/ https://www.ewrc-results.com/profile/83397-zoltan-laszlo/
+3070,Teemu ASUNMAA,Finland,98,1987-05-14,wikidata,Q104889366,"Wikidata drivers, name"
+13283,Jarosław KOŁTUN,Poland,91,1978-02-27,confirmed,,manual: https://www.ewrc-results.com/profile/14911-jaroslaw-koltun/ https://rallyhungary.com/en/about-erc/erc-drivers/
+16277,Tuukka KAUPPINEN,Finland,91,2006-09-04,confirmed,Q132745254,manual: https://www.fiaerc.com/en/drivers/tuukka-kauppinen
+5182,Pablo BIOLGHINI,Italy,90,1977-09-27,confirmed,,manual: https://www.acisport.it/it/cigt/protagonisti/2023/7975/pablo-biolghini https://www.ewrc-results.com/profile/409-pablo-biolghini/
+5194,Luciano COBBE,Italy,89,1953-12-23,confirmed,,manual: https://www.wrc.com/en/drivers/luciano-cobbe
+5135,Ricardo TEODÓSIO,Portugal IOC,87,1975-12-24,confirmed,,manual: https://www.the-sports.org/ricardo-teodosio-rally-spf85220.html https://www.ewrc-results.com/profile/362-Ricardo-Teodosio/
+21668,Taylor GILL,Australia,87,2003-10-30,wikidata,Q141277400,"Wikidata drivers, name"
+2493,Francesco MARRONE,Italy,86,1963-03-07,single,,manual: https://www.eurosport.com/wrc/francesco-marrone_prs334915/person.shtml
+3156,Sebastien BEDORET,Belgium,86,1995-09-26,confirmed,,manual: https://www.ewrc-results.com/profile/95666-sebastien-bedoret https://www.eurosport.co.uk/wrc/sebastien-bedoret_prs449645/person.shtml
+10702,Fabio SCHWARZ,Germany IOC,86,2005-02-21,confirmed,,manual: https://www.motorprofis.at/motorsport/rallye-ass-fabio-schwarz https://ewrc-results.com/profile/220078-fabio-schwarz
+21378,Mattéo CHATILLON,France,84,2001-09-23,confirmed,,manual: https://www.euromotor.app/equipos/i/94934058/wrc2-piloto-matteo-chatillon-da-el-salto-al-wrc2-con-un-skoda-fabia-rs-rally2-en-2026 https://www.ewrc-results.com/profile/223309-matteo-chatillon/
+5049,Eduardo CASTRO,Peru,82,1985-11-13,confirmed,,manual: https://www.wrc.com/en/drivers/eduardo-castro https://www.ewrc-results.com/profile/12022-eduardo-castro/
+2144,Francisco TEIXEIRA,Portugal IOC,81,1964-11-26,single,,manual: https://ewrc-results.com/profile/2414-francisco-teixeira
+8359,Frédéric ROSATI,France,79,1964-02-10,confirmed,,manual: https://www.wrc.com/en/championship/teams-and-drivers/wrc2/driver/frederic-rosati/ https://ewrc-results.com/profile/74681-frederic-rosati
+2481,Giuseppe DETTORI,Italy,78,1976-07-27,confirmed,,manual: https://www.acisport.it/en/CIRT/protagonists/2018/4565/giuseppe-dettori https://ewrc-results.com/profile/420-giuseppe-dettori
+6392,Luke ANEAR,Australia,78,1977-04-27,single,,manual: https://ewrc-results.com/profile/187123-luke-anear
+21803,Andrea LAFARJA,Paraguay IOC,78,1972-10-17,confirmed,,manual: https://lanacion.com.py/otros_deportes_edicion_impresa/2022/08/18/andrea-ante-otro-desafio/ https://ewrc-results.com/profile/212007-andrea-lafarja
+854,Joakim ROMAN,Sweden,77,1964-08-24,single,,manual: https://ewrc-results.com/profile/223-joakim-roman
+873,Johan KRISTOFFERSSON,Sweden,77,1988-12-06,wikidata,Q1692026,"Wikidata drivers, exact name"
+21168,Adrien MOSCA,France,77,2002-03-31,single,,manual: https://ewrc-results.com/profile/300511-adrien-mosca
+12455,Miguel ZALDIVAR,Paraguay IOC,75,1998-01-22,single,,manual: https://ewrc-results.com/profile/107472-miguel-zaldivar-jr
+12815,Sarah RUMEAU,France,75,1995-05-15,wikidata,Q134470520,"Wikidata drivers, name"
+7302,Jonathan RIEU,France,73,1981-07-25,single,,manual: https://ewrc-results.com/profile/171209-jonathan-rieu
+2497,Giuseppe POZZO,Italy,72,1959-05-01,single,,manual: https://ewrc-results.com/profile/5368-giuseppe-pozzo
+7305,Pauric DUFFY,Ireland,72,1977-03-17,single,,manual: https://ewrc-results.com/profile/67521-pauric-duffy
+7429,Carl TUNDO,Kenya,72,1973-12-11,wikidata,Q2939004,"Wikidata drivers, name"
+7433,Karan PATEL,Kenya,72,1991-05-07,confirmed,,manual: https://www.the-sports.org/karan-patel-rally-spf451071.html https://www.ewrc-results.com/profile/73496-karan-patel/
+13852,Tommi JYLHÄ,Finland,71,1991-08-05,single,,manual: https://ewrc-results.com/profile/319520-tommi-jylha
+14224,Juan Carlos PERALTA,Mexico,71,1975-09-24,single,,manual: https://ewrc-results.com/profile/284812-juan-carlos-peralta
+4695,Matteo GAMBA,Italy,70,1979-10-19,wikidata,Q15714397,"Wikidata drivers, name"
+5947,Daniel ALONSO,Spain,70,1965-02-25,confirmed,,manual: https://es.wikipedia.org/wiki/Daniel_Alonso https://motorsportstats.com/driver/daniel-alonso-villaron/summary/series/fia-european-rally-championship
+8161,Diego RUILOBA,Spain,70,2000-10-14,confirmed,,manual: https://www.fiaerc.com/en/drivers/diego-ruiloba https://www.ewrc-results.com/profile/209102-diego-ruiloba
+21382,Arthur PELAMOURGUES,France,70,2000-04-22,confirmed,,manual: https://www.fiaerc.com/en/drivers/arthur-pelamourgues https://ewrc-results.com/profile/248976-arthur-pelamourgues
+5138,José Pedro FONTES,Portugal IOC,69,1975-12-29,confirmed,,manual: http://motornonstop.blogspot.com/2009/06/jose-pedro-fontes-antonio-costa.html https://www.ewrc-results.com/profile/1248-jose-pedro-fontes/
+7435,Aakif VIRANI,Kenya,69,1973-09-08,confirmed,,manual: https://motorsportuganda.com/the-shell-vpower-pearl-of-africa-uganda-rally-2026-driver-profile-2/ https://ewrc-results.com/profile/16535-aakif-virani
+5024,Alejandro GALANTI,Paraguay IOC,69,1979-04-12,confirmed,,manual: https://www.ewrc-results.com/profile/1411-alejandro-galanti/ https://www.driverdb.com/drivers/alejandro-galanti
+5833,Maxime POTTY,Belgium,68,1999-11-25,wikidata,Q29892075,"Wikidata drivers, exact name"
+8358,Freddy LOIX,Belgium,66,1970-11-10,wikidata,Q455469,"Wikidata drivers, name"
+8361,Jan ČERNÝ,Czech Republic,66,1990-06-06,wikidata,Q16233047,"Wikidata drivers, name"
+4940,Stefan GÖTTIG,Germany IOC,65,1965-03-07,single,,manual: https://ewrc-results.com/profile/2319-stefan-gottig
+5882,Yanis DESANGLES,France,65,1972-03-28,confirmed,,manual: https://www.les-sports.info/yanis-desangles-rallye-spf704961.html https://ewrc-results.com/profile/19163-yanis-desangles
+12097,Satoshi IMAI,Japan,65,1973-07-26,confirmed,,manual: https://www.ewrc-results.com/profile/2545-satoshi-imai/ https://www.motorsportstats.com/driver/satoshi-imai/stats/series/fia-world-rally-championship/starts
+14195,Cristian DOLOFAN,Romania,65,1988-06-07,confirmed,,manual: https://www.sofascore.com/motorsport/driver/dolofan-cristian/490585 https://ewrc-results.com/profile/142913-cristian-dolofan
+620,Philippe BAFFOUN,France,63,1966-11-25,confirmed,,manual: https://www.the-sports.org/philippe-baffoun-rally-spf375076.html https://ewrc-results.com/profile/44078-philippe-baffoun
+5563,Raul JEETS,Estonia,63,1974-10-20,confirmed,,manual: https://www.the-sports.org/raul-jeets-rally-spf267564.html https://www.ewrc-results.com/profile/9038-raul-jeets/
+602,Enda MCCORMACK,Ireland,61,1971-04-03,single,,manual: https://ewrc-results.com/profile/10384-enda-mccormack
+14198,Eugen CĂRĂGUI,Romania,60,1978-09-13,confirmed,,manual: https://www.sofascore.com/motorsport/driver/caragui-eugen/490581 https://www.ewrc-results.com/profile/169992-eugen-caragui/
+799,Lars STUGEMO,Sweden,58,1961-04-24,confirmed,,manual: https://www.the-sports.org/lars-stugemo-rally-spf405902.html https://www.ewrc-results.com/profile/32694-lars-stugemo/
+2060,Khalid AL QASSIMI,United Arab Emirates,57,1972-02-18,wikidata,Q933805,"Wikidata drivers, name"
+4698,Alessandro GINO,Italy,57,1982-05-28,single,,manual: https://ewrc-results.com/profile/11418-alessandro-gino
+1791,John COYNE,Ireland,57,1950-06-07,single,,manual: https://ewrc-results.com/profile/29375-john-coyne
+10879,Anssi RYTKÖNEN,Finland,57,1979-11-15,single,,manual: https://ewrc-results.com/profile/11502-anssi-rytkonen
+5062,Emilio ROSSELOT,Chile IOC,56,1987-08-24,wikidata,Q141456748,"Wikidata drivers, name"
+17243,Fumio NUTAHARA,Japan,56,1963-12-20,wikidata,Q4345863,"Wikidata drivers, name"
+1826,Armando PEREIRA,France,55,1952-05-05,wikidata,Q115470826,Wikidata search: Portuguese-French-Kittian businessman and rally driver
+3140,Fabian KREIM,Germany,55,1992-10-02,wikidata,Q56612102,"Wikidata drivers, exact name"
+5204,Francesco TALI,Italy,55,1962-04-16,confirmed,,manual: http://www.acisport.it/it/CIRT/protagonisti/2018/3487/francesco-tali https://www.ewrc-results.com/profile/171804-francesco-tali/
+7291,Paulo NETO,Portugal IOC,55,1967-10-24,confirmed,,manual: https://www.wrc.com/en/drivers/paulo-neto https://www.ewrc-results.com/profile/3887-paulo-neto/
+5851,Pierre RAGUES,France,55,1984-01-10,wikidata,Q2093835,"Wikidata drivers, exact name"
+21380,Eliott DELECOUR,France,55,2007-09-06,confirmed,,manual: https://www.fiaerc.com/en/drivers/eliott-delecour https://swiatwyscigow.pl/kierowcy/eliott-delecour
+789,Umberto SCANDOLA,Italy,54,1984-12-05,wikidata,Q4003486,"Wikidata drivers, exact name"
+3167,Tom KRISTENSSON,Sweden,54,1991-04-30,wikidata,Q31202133,"Wikidata drivers, exact name"
+10882,Fabio FRISIERO,Italy,54,1962-09-24,single,,manual: https://ewrc-results.com/profile/226-fabio-frisiero
+4689,Bertrand PIERRAT,France,53,1955-12-06,confirmed,,manual: https://www.centpourcent-vosges.fr/sport-vosges/autres-sports/rallye-bertrand-pierrat-toujours-pied-plancher/ https://www.ewrc-results.com/profile/3079-bertrand-pierrat/
+12093,Heikki KOVALAINEN,Finland,53,1981-10-19,wikidata,Q82891,"Wikidata drivers, exact name"
+8529,Isak REIERSEN,Sweden,53,2003-11-25,confirmed,,manual: https://www.fia-rallycross.com/world-rx/championship/teams-drivers/rx2e/isak-reiersen/
+5141,Pedro ALMEIDA,Portugal IOC,52,1997-12-13,confirmed,,manual: https://www.wrc.com/en/drivers/pedro-almeida https://www.ewrc-results.com/profile/125949-pedro-almeida/6
+5315,Pieter Jan Michiel CRACCO,Belgium,52,1995-06-10,confirmed,,manual: https://www.autosport.be/profiel/rijder/pieter-jan-michiel-cracco.html https://www.snaplap.net/driver/pieter-jan-michiel-cracco/
+568,Kevin ABBRING,Netherlands,51,1989-01-20,wikidata,Q1914220,"Wikidata drivers, name"
+5611,Priit KOIK,Estonia,51,1983-01-05,single,,manual: https://www.ewrc-results.com/profile/16915-priit-koik/
+3127,Marijan GRIEBEL,Germany,50,1989-05-18,wikidata,Q95216712,"Wikidata drivers, exact name"
+8134,Neil SIMPSON,United Kingdom,50,1972-02-22,confirmed,,manual: https://www.wrc.com/en/championship/teams-and-drivers/wrc2/driver/neil-simpson/ https://ewrc-results.com/profile/18792-neil-simpson
+3152,Albert VON THURN UND TAXIS,Germany IOC,49,1983-06-24,wikidata,Q2190228,Wikidata search: Prince of Thurn and Taxis
+618,Yoann BONATO,France,48,1983-05-13,wikidata,Q44738844,"Wikidata drivers, name"
+7300,Norbert HERCZIG,Hungary,48,1975-09-21,confirmed,,manual: https://www.the-sports.org/norbert-herczig-rally-spf534197.html https://ewrc-results.com/profile/8634-norbert-herczig/6
+702,Stéphane SARRAZIN,France,47,1975-11-02,wikidata,Q173317,"Wikidata drivers, name"
+791,Radik SHAYMIEV,RAF,47,1964-11-14,confirmed,,manual: https://www.ewrc-results.com/profile/2113-radik-shaymiev/ https://www.wikidata.org/wiki/Q30177550
+2046,Gustavo SABA,Paraguay IOC,47,1979-07-24,wikidata,Q16041072,"Wikidata drivers, exact name"
+2124,Pedro MEIRELES,Portugal IOC,47,1974-02-08,confirmed,,manual: https://www.ewrc-results.com/profile/1255-pedro-meireles/1 https://motorsportstats.com/driver/pedro-meireles/stats/series/fia-world-rally-championship/wins
+1268,Ricardo CORDERO,Mexico,47,1982-04-15,single,,manual: https://ewrc-results.com/profile/21682-ricardo-cordero
+8474,Filip KOHN,Czech Republic,47,2003-03-20,confirmed,,manual: https://www.filipkohn.cz/en/o-filipovi https://www.ewrc-results.com/profile/276164-filip-kohn/
+17686,Abdulaziz AL-KUWARI,Qatar,46,1979-11-13,wikidata,Q4665795,"Wikidata drivers, name"
+797,Janne TUOHINO,Finland,45,1975-05-22,wikidata,Q927476,"Wikidata drivers, name"
+5510,Christophe GANGUET,France,45,1973-12-23,single,,manual: https://ewrc-results.com/profile/17382-christophe-ganguet/1
+8062,Riku TAHKO,Finland,45,1984-11-01,confirmed,,manual: https://www.ewrc-results.com/profile/218-riku-tahko/ https://motorsportstats.com/driver/riku-tahko/summary/series/fia-world-rally-championship
+828,Enrico OLDRATI,Italy,45,1995-06-01,single,,manual: https://rally.fandom.com/ (fan wiki; eWRC-results has the year 1995)
+12099,Norihiko KATSUTA,Japan,45,1968-11-17,confirmed,,manual: https://ewrc-results.com/profile/501-norihiko-katsuta https://www.sofascore.com/motorsport/driver/katsuta-norihiko/456905
+5789,Cedric DE CECCO,Belgium,44,1985-01-19,confirmed,,manual: https://www.ewrc-results.com/profile/6243-cedric-de-cecco/ https://www.les-sports.info/cedric-de-cecco-rallye-spf128879.html
+7882,Panagiotis ROUSTEMIS,Greece IOC,44,1998-05-22,confirmed,,manual: https://www.ewrc-results.com/profile/172555-panagiotis-roustemis/ https://www.the-sports.org/roustemis-panagiotis-rally-spf707235.html
+7604,Joosep Ralf NÕGENE,Estonia,44,2003-04-29,confirmed,,manual: https://www.ewrc-results.com/profile/257266-joosep-ralf-nogene/ https://powerstage.ee/player/joosep-ralf-nogene/
+3234,Burak CUKUROVA,Turkey,43,1978-07-20,wikidata,Q6048310,"Wikidata drivers, exact name"
+5566,Filip MAREŠ,Czech Republic,43,1991-08-22,wikidata,Q66712675,"Wikidata drivers, name"
+5711,Simone ROMAGNA,Italy,43,1974-12-17,single,,manual: https://ewrc-results.com/profile/3230-simone-romagna
+5212,Gabriele CAMPAGNOLI,Italy,43,1973-08-20,confirmed,,manual: https://ewrc-results.com/profile/32724-gabriele-campagnoli https://www.gli-sport.info/gabriele-campagnoli-rally-spf684824.html
+7699,Filip PYCK,Belgium,43,1970-04-08,confirmed,,manual: https://www.ewrc-results.com/profile/4287-filip-pyck/26 https://www.the-sports.org/filip-pyck-rally-spf128872.html
+7888,Ioannis PLAGOS,Greece IOC,43,1979-07-07,single,,manual: https://www.ewrc-results.com/profile/782-ioannis-plagos/ https://ewrc-results.com/coprofile/26991-ioannis-plagos
+5051,Martín SCUNCIO,Argentina,41,1991-08-07,confirmed,,manual: https://www.ewrc-results.com/profile/148383-martin-scuncio/ https://www.speedsport-magazine.com/race-driver-database/biography/martin-scuncio-moro_-_7724.html
+3077,Mattias MONELIUS,Sweden,40,1982-05-31,confirmed,,manual: https://www.ewrc-results.com/profile/14537-mattias-monelius/ https://www.the-sports.org/mattias-monelius-rally-spf553480.html
+14871,Williams ZANOTTO,Italy,40,1980-01-24,single,,manual: https://www.snaplap.net/driver/williams-zanotto/ https://www.whysport.it/atleti/zanotto-williams/
+19648,Augusto BESTARD,Paraguay IOC,40,1988-08-09,confirmed,,manual: https://www.ewrc-results.com/profile/19386-augusto-bestard/ https://www.wrc.com/en/wrc-2/drivers/drivers/driver/augusto-bestard-/page/895-273-895--.html?h=2014%2Fdrivers%2F4454
+4079,Tom CAVE,United Kingdom,39,1991-11-16,wikidata,Q7815245,"Wikidata drivers, name"
+5312,Marco RONCORONI,Italy,39,1969-08-25,confirmed,,manual: https://www.ewrc-results.com/profile/9820-marco-roncoroni/ https://www.suissemotorsport.ch/59-rally-coppa-valtellina-ecco-i-protagonisti/
+5837,Massimiliano LOCATELLI,Italy,39,1973-08-19,single,,manual: https://www.ewrc-results.com/profile/5734-massimiliano-locatelli/
+5938,Davy VANNESTE,Belgium,39,1979-02-24,confirmed,,manual: https://ewrc-results.com/profile/4880-davy-vanneste https://www.les-sports.info/davy-vanneste-rallye-spf183827.html
+7880,Georgios KECHAGIAS,Greece,39,1985-10-03,single,,manual: https://www.ewrc-results.com/profile/85479-giorgos-kehagias/
+19665,Blas ZAPAG,Paraguay IOC,39,1991-12-27,single,,manual: https://rallycross.fandom.com/wiki/Blas_Zapag (fan wiki)
+2465,Cyrille FERAUD,France,38,1979-12-05,confirmed,,manual: https://www.ewrc-results.com/profile/9997-cyrille-feraud/ https://www.the-sports.org/cyrille-feraud-rally-spf684823.html
+850,Tamara MOLINARO,Italy,37,1997-10-10,wikidata,Q111017863,"Wikidata drivers, name"
+2096,Murat BOSTANCI,Turkey,37,1988-12-03,confirmed,,manual: https://www.ewrc-results.com/profile/4258-murat-bostanci/ https://tr.wikipedia.org/wiki/Murat_Bostanc%C4%B1
+5140,Bruno MAGALHAES,Portugal,37,1980-07-10,wikidata,Q850278,"Wikidata drivers, exact name"
+5817,Lorenzo BONTEMPELLI,Italy,37,1965-10-31,wikidata,Q131480884,"Wikidata drivers, exact name"
+7303,Daniel SALIN,France,37,1959-07-01,approximate,,manual: https://ewrc-results.com/profile/10007-daniel-salin (known only: 1959)
+7599,Alexey LUKYANUK,AIN,37,1980-12-12,wikidata,Q18524203,"Wikidata drivers, name"
+7876,Lambros ATHANASSOULAS,Greece IOC,37,1976-11-10,wikidata,Q1801488,"Wikidata drivers, name"
+7904,Epameinondas KARANIKOLAS,Greece IOC,37,1986-07-06,single,,manual: https://www.ewrc-results.com/coprofile/186134-epaminondas-karanikolas/
+14233,Gerardo ROSSELOT,Chile IOC,37,2002-01-10,confirmed,Q141456961,manual: https://gerarally.cl/ https://www.sofascore.com/motorsport/driver/rosselot-gerardo/493304 (Wikidata has 20 January without a source)
+4073,Matthew EDWARDS,United Kingdom,36,1984-09-26,confirmed,,manual: https://www.fiaerc.com/en/drivers/matt-edwards https://ewrc-results.com/profile/17749-matt-edwards
+5471,Mika KARPPANEN,Finland,36,1969-11-02,single,,manual: https://ewrc-results.com/profile/78104-karppanen-mika
+7183,Aljoša NOVAK,Slovenia,36,1992-01-18,confirmed,,manual: https://www.the-sports.org/aljosa-novak-rally-spf267573.html https://ewrc-results.com/profile/12929-aljosa-novak https://motorsportstats.com/driver/aljosa-novak/summary/series/world-rally-championship
+7185,Darko PELJHAN,Slovenia,36,1969-12-21,confirmed,,manual: https://www.ewrc-results.com/profile/2130-darko-peljhan/ https://www.the-sports.org/darko-peljhan-rally-spf315286.html
+24095,Takumi MATSUSHITA,Japan,36,1999-12-23,wikidata,Q139907260,"Wikidata drivers, exact name"
+24097,Shotaro GOTO,Japan,36,2002-03-31,wikidata,Q139907391,"Wikidata drivers, exact name"
+3081,Ville PYNNÖNEN,Finland,35,1996-12-22,confirmed,,manual: https://www.wrc.com/en/drivers/ville-pynnonen https://ewrc-results.com/profile/123082-ville-pynnonen
+4515,Petter SOLBERG,Norway,35,1974-11-18,wikidata,Q215813,"Wikidata drivers, name"
+16282,Andrea PIVA,Italy,35,1972-05-26,confirmed,,manual: https://www.ewrc-results.com/profile/99848-Andrea-Piva/433 https://motorsportstats.com/driver/andrea-piva/summary/series/fia-world-rally-championship
+5792,Giacomo OGLIARI,Italy,34,1964-03-20,confirmed,,manual: https://jackogliari.it/curriculum https://www.ewrc-results.com/profile/957-giacomo-ogliari/
+7176,János PUSKÁDI,Hungary,34,1978-01-18,disputed,,manual: https://ewrc-results.com/profile/6511-janos-puskadi https://motorsportstats.com/driver/janos-puskadi/results (motorsportstats has 19 January)
+13865,Alexander STROBL,Austria,34,1963-05-21,single,,manual: https://www.ewrc-results.com/profile/103468-alex-strobl/
+14810,Charles MUNSTER,Luxembourg,34,2001-04-02,confirmed,,manual: https://www.wrc.com/en/drivers/charles-munster https://kroon-oil-brc.be/en/participants/charles-munster/ https://ewrc-results.com/profile/205583-charles-munster
+23770,Conner MARTELL,United States of America,34,1997-04-12,single,,manual: https://ewrc-results.com/profile/139684-conner-martell
+3051,Jouni VIRTANEN,Finland,33,1971-06-21,single,,manual: https://ewrc-results.com/profile/6455-jouni-virtanen
+4701,Claudio MARENCO,Italy,33,1966-07-18,single,,manual: https://www.ewrc-results.com/profile/3509-claudio-marenco/1
+3244,Emil BERGKVIST,Sweden,33,1994-06-17,wikidata,Q27915700,"Wikidata drivers, name"
+5660,Vladas JURKEVICIUS,Lithuania,33,1992-06-27,confirmed,,manual: https://lt.wikipedia.org/wiki/Vladas_Jurkevi%C4%8Dius https://www.ewrc-results.com/profile/142656-jurkevicius-vladas/
+7695,Vincent VERSCHUEREN,Belgium,33,1979-01-01,wikidata,Q131226738,"Wikidata drivers, name"
+536,Bryan BOUFFIER,France,32,1978-12-01,wikidata,Q850379,"Wikidata drivers, name"
+1795,Raphael ASTIER,France,32,1991-01-22,wikidata,Q141268759,"Wikidata drivers, name"
+6821,Kevin RAITH,Austria,32,1994-04-29,single,,manual: https://www.ewrc-results.com/profile/74892-kevin-raith/
+7352,Simone BERTOLOTTI,Italy,32,1985-05-04,disputed,,manual: https://acisport.it/it/ciar/protagonisti/2018/3420/simone-bertolotti https://ewrc-results.com/profile/659-simone-bertolotti (one eWRC-results snippet had 5 May)
+5864,Frédéric ROUSSEL,France,32,1980-02-14,confirmed,,manual: https://www.ewrc-results.com/profile/99207-frederic-roussel/28 https://www.les-sports.info/frederic-roussel-rallye-spf669116.html
+4617,Harry BATES,Australia,32,1995-03-08,wikidata,Q125396650,Wikidata search: Australian rally driver
+14591,John WARTIQUE,Belgium,32,1990-06-25,wikidata,Q551107,"Wikidata drivers, exact name"
+610,Thibaut POIZOT,France,32,1996-01-18,single,,manual: https://www.ewrc-results.com/profile/70835-thibaut-poizot/
+3238,Bora MANYERA,Turkey,31,1979-05-15,confirmed,,manual: https://www.ewrc-results.com/profile/100268-bora-manyera/ https://www.snaplap.net/driver/bora-manyera/
+8376,Luc PISTACHI,France,31,1966-03-19,single,,manual: https://www.ewrc-results.com/profile/12645-luc-pistachi/
+17643,Carlos MORENO,Spain,31,1977-07-08,single,,manual: https://ewrc-results.com/profile/166906-carlos-moreno-cordoba
+24086,Patrick ENOK,Estonia,31,2005-12-12,single,,manual: https://ewrc-results.com/profile/265966-patrick-enok
+554,Manuel VILLA,Italy,30,1969-01-24,confirmed,,manual: https://www.acisport.it/it/ciar/protagonisti/2013/1015/manuel-villa https://www.ewrc-results.com/profile/1995-manuel-villa/136
+776,Yazeed AL RAJHI,Saudi Arabia,30,1981-05-05,wikidata,Q3137270,Wikidata search: Businessman & Racing Driver
+3149,Jose Antonio SUAREZ,Spain,30,1990-10-22,wikidata,Q5938138,Wikidata search: Spanish rally driver
+4763,Patrik FLODIN,Sweden,30,1984-08-16,wikidata,Q527273,"Wikidata drivers, name"
+10647,Sergey UGER,Israel,30,1967-01-21,disputed,,manual: https://ewrc-results.com/profile/3949-sergey-uger (another reading of the same page was 1 January)
+17315,Daniel GUEX,Switzerland IOC,30,1961-09-21,single,,manual: https://ewrc-results.com/profile/219654-daniel-guex
+19053,Pierleonardo BANCHER,Italy,30,1963-07-02,single,,manual: https://www.pintarally.com/project/bancher-pierleonardo/
+795,Mattias ADIELSSON,Sweden,29,1991-05-11,single,,manual: https://ewrc-results.com/profile/14543-mattias-adielsson
+2148,João RAMOS,Portugal,29,1965-07-01,approximate,,manual: https://www.ewrc-results.com/profile/1278-joao-fernando-ramos/ https://www.eurosport.no/wrc/joao-fernando-ramos_prs306863/person.shtml (known only: 1965)
+7718,Nicola STAMPAERT,Belgium,29,1982-01-26,single,,manual: https://www.ewrc-results.com/profile/209418-nicola-stampaert/
+10319,Eduard PONS,Spain,29,1968-01-20,confirmed,,manual: https://www.segre.com/es/deportes/231128/al-dakar-con-ambicion_263390.html https://www.ewrc-results.com/profile/1264-eduard-pons/
+5144,Dominik DINKEL,Germany,28,1992-10-29,confirmed,,manual: https://www.dinkel-rallyesport.de/dominik-dinkel/ https://ewrc-results.com/profile/16220-dominik-dinkel
+5189,Andrea CRUGNOLA,Italy,28,1989-04-25,wikidata,Q88782796,"Wikidata drivers, name"
+7900,Dionysios SPANOS,Greece,28,1961-01-31,single,,manual: https://www.ewrc-results.com/profile/788-dionyssis-spanos/
+12773,Thomas PAHLITZSCH,Germany IOC,28,1956-12-21,single,,manual: https://www.ewrc-results.com/profile/303353-thomas-pahlitzsch/
+6105,Tuomas SKANTZ,Finland,27,1978-02-18,single,,manual: https://www.ewrc-results.com/profile/14682-tuomas-skantz/
+8277,Gianpietro BENDOTTI,Italy,27,1973-07-01,approximate,,manual: https://www.ewrc-results.com/profile/4775/ (known only: 1973)
+803,Gianluca LINARI,Italy,26,1959-11-07,single,,manual: https://www.ewrc-results.com/profile.php?p=1540
+2485,Giovanni BITTI,Italy,26,1969-02-18,confirmed,,manual: https://www.the-sports.org/giovanni-bitti-rally-spf444433.html https://www.ewrc-results.com/profile.php?p=11292
+7697,Bernd CASIER,Belgium,26,1979-09-06,wikidata,Q16039967,"Wikidata drivers, name"
+13369,Yasin NASSER,"Tanzania, United Republic of IOC",26,1981-12-20,confirmed,,manual: https://ewrc-results.com/profile/99967-yasin-nasser https://motorsportuganda.com/the-shell-vpower-pearl-of-africa-uganda-rally-2026-driver-profile-4/
+14602,Pierre LAFAY,France,26,1969-04-01,confirmed,,manual: https://www.the-sports.org/pierre-lafay-motor-sport-spf574591.html https://ewrc-results.com/profile/17471-pierre-lafay https://motorsportstats.com/driver/pierre-lafay/stats/series/fia-world-rally-championship/bestGridPosition
+5200,Alessio PROFETA,Italy,25,1996-01-25,confirmed,,manual: http://www.acisport.it/it/ciar/protagonisti/2022/7488/Alessio-Profeta https://www.ewrc-results.com/profile/85519-alessio-profeta/
+569,Pieter TSJOEN,Belgium,25,1974-02-01,wikidata,Q3388032,"Wikidata drivers, name"
+5525,Tony RIBAUDO,France,25,1990-04-20,single,,manual: https://ewrc-results.com/profile/54965-tony-ribaudo
+24084,Jaspar VAHER,Estonia,25,2007-03-06,confirmed,,manual: https://toyotagazooracing.com/challengeprogram_rally/team/2026/ https://ewrc-results.com/profile/248796-jaspar-vaher
+172,Steve GLENNEY,Australia,24,1987-09-28,confirmed,,manual: https://www.ewrc-results.com/profile/974-steve-glenney/ https://www.adac-rallye-deutschland.de/uk/fahrerportrait-2018/steve-glenney-4170/
+5802,Alessandro PERICO,Italy,24,1976-01-06,wikidata,Q2832806,"Wikidata drivers, name"
+5804,Marco SILVA,Italy,24,1963-05-22,wikidata,Q20118419,"Wikidata drivers, name"
+5935,Cédric CHERAIN,Belgium,24,1983-11-09,confirmed,,manual: https://www.ewrc-results.com/profile/10682-cedric-cherain/268 https://www.les-sports.info/cedric-cherain-rallye-spf199400.html
+10115,Laurent BATTUT,France,24,1963-01-29,wikidata,Q15973534,"Wikidata drivers, name"
+832,Jarkko NIKARA,Finland,23,1986-04-28,wikidata,Q2374858,"Wikidata drivers, name"
+3258,Burcu ÇETINKAYA BONNET,Turkey,23,1981-03-19,confirmed,,manual: https://www.wikidata.org/wiki/Q2801665 https://www.ewrc-results.com/profile.php?p=474 https://www.les-sports.info/burcu-cetinkaya-rallye-spf56696.html
+5570,Alberto BATTISTOLLI,Italy,23,1997-07-26,confirmed,,manual: https://it.wikipedia.org/wiki/Alberto_Battistolli https://ewrc-results.com/profile/120338-alberto-battistolli
+4687,Marco PACCAGNELLA,Italy,22,1968-03-29,single,,manual: https://www.ewrc-results.com/profile/11285-marco-paccagnella/
+5202,Massimo SQUARCIALUPI,Italy,22,1974-10-07,single,,manual: https://www.ewrc-results.com/profile/172471-massimo-squarcialupi/
+5829,Andrea SPATARO,Italy,22,1986-10-22,confirmed,,manual: https://www.varesesport.com/2014/rally-internazionale-dei-laghi-i-dieci-favoriti-sotto-la-lente/ https://www.ewrc-results.com/profile/11184-andrea-spataro/
+6927,Nikolaus MAYR-MELNHOF,Austria,22,1978-11-09,wikidata,Q87104,"Wikidata drivers, exact name"
+2050,Tiago WEILER,Paraguay IOC,21,1981-08-18,single,,manual: https://www.ewrc-results.com/profile/68136-tiago-weiler/
+3072,Marko MANTY,Finland,21,1974-03-07,single,,manual: https://ewrc-results.com/profile/1347-marko-manty
+4083,Alex LAFFEY,United Kingdom,21,1990-01-16,single,,manual: https://www.ewrc-results.com/profile/15023-Alex-Laffey/
+560,Andrea NUCITA,Italy,21,1989-10-02,wikidata,Q88783093,"Wikidata drivers, name"
+10885,Peter THOMSON,Canada,21,1965-04-25,wikidata,Q3376923,"Wikidata drivers, name"
+5627,Kaspar KASARI,Estonia,21,1997-06-08,single,,manual: https://www.ewrc-results.com/profile/24290-kaspar-kasari/
+23104,Ferran JUBANY,Spain,21,1971-01-19,confirmed,,manual: https://www.wikidata.org/wiki/Q19301301 https://www.ewrc-results.com/profile/367113-ferran-jubany-herms/
+23134,Óscar RAL,Spain,21,1972-02-25,single,,manual: https://www.ewrc-results.com/profile/370368-oscar-ral/ (matched by name and country)
+5713,Gianmarco DONETTO,Italy,20,1991-04-01,single,,manual: https://www.ewrc-results.com/profile/38459-gianmarco-donetto/
+824,Tom WILLIAMS,United Kingdom,20,1998-12-04,single,,manual: https://www.the-sports.org/tom-williams-rally-spf361381.html https://rally.fandom.com/wiki/Tom_Williams (fan wiki)
+7288,Miguel CORREIA,Portugal,20,1991-08-13,confirmed,,manual: https://www.ewrc-results.com/profile/155886-miguel-correia/ https://www.agaragem.pt/2022/04/18/miguel-correia-de-promessa-a-confirmacao-no-nacional-de-ralis/ https://www.wrc.com/en/drivers/miguel-correia
+6929,Aleš ZRINSKI,Slovenia,20,1972-11-09,single,,manual: https://www.ewrc-results.com/profile/17343-ales-zrinski/
+7878,Alexandros TSOULOFTAS,Greece,20,1992-02-06,confirmed,,manual: https://www.4troxoi.gr/agones/ellinikoi-agones/alexandros-tsoyloftas/ https://www.the-sports.org/alexandros-tsouloftas-rally-spf465611.html https://ewrc-results.com/profile/109316-alexandros-tsouloftas
+8880,Paulo CALDEIRA,Portugal,20,1979-02-16,single,,manual: https://www.ewrc-results.com/profile/121306-paulo-caldeira/
+8882,Ricardo FILIPE,Portugal IOC,20,1979-03-16,single,,manual: https://www.ewrc-results.com/profile/76804-ricardo-filipe/
+10883,Thierry COLNEY,France,20,1970-12-17,confirmed,,manual: https://www.ewrc-results.com/profile/12676-thierry-colney/ https://www.les-sports.info/thierry-colney-rallye-spf140953.html
+16174,Matiss MEŽAKS,Latvia,20,1980-01-28,single,,manual: https://www.ewrc-results.com/profile/11276-matiss-mezaks/
+16177,Arturs PRIEDNIEKS,Latvia,20,1972-02-05,single,,manual: https://www.ewrc-results.com/profile/18456-Arturs-Priednieks/
+12474,Matthieu MARGAILLAN,France,20,1986-10-14,single,,manual: https://www.ewrc-results.com/profile/10013-matthieu-margaillan/
+22176,Viliam PRODAN,Croatia IOC,20,1986-06-06,confirmed,,manual: https://www.ewrc-results.com/profile/15832-viliam-prodan/ https://www.the-sports.org/viliam-prodan-rally-spf222745.html
+844,Fredrik ALSDAL,Sweden,19,1972-12-31,confirmed,,manual: https://ewrc-results.com/profile/58388-fredrik-alsdal https://www.speedweek.com/d/fredrik-alsdal/results
+7294,André VILLAS BOAS,Portugal,19,1977-10-17,wikidata,Q212914,"Wikidata drivers, name"
+8065,Martin VLČEK,Czech Republic,19,1973-11-13,confirmed,,manual: https://www.the-sports.org/martin-vlcek-rally-spf355356.html https://ewrc-results.com/profile/4063-martin-vlcek
+12708,Vlastmil MAJERČÁK,Slovakia,19,1984-04-09,single,,manual: https://ewrc-results.com/profile/11118-vlastimil-majercak
+12709,Rok TURK,Slovenia IOC,19,1982-03-14,single,,manual: https://ewrc-results.com/profile/5647-rok-turk https://ercdatabase.fandom.com/wiki/Rok_Turk
+19653,Franco PAPPALARDO,Paraguay IOC,19,1997-04-24,confirmed,,manual: https://ewrc-results.com/profile/255314-franco-pappalardo https://production.motorsportstats.com/driver/franco-pappalardo/summary/series/fia-world-rally-championship
+3232,Yagiz AVCI,Turkey,18,1984-02-02,wikidata,Q16010855,"Wikidata drivers, name"
+4075,David BOGIE,United Kingdom,18,1987-07-31,wikidata,Q13410991,"Wikidata drivers, name"
+4786,Martin ZELLHOFER,Austria,18,1964-07-18,single,,manual: https://www.ewrc-results.com/profile/2387-Martin-Zellhofer/
+3107,Roland POOM,Estonia,18,1996-03-18,wikidata,Q65262490,"Wikidata drivers, name"
+7171,Niko PULIC,Croatia,18,1963-07-12,wikidata,Q16040927,"Wikidata drivers, name"
+7178,Eddie LEMAITRE,France,18,1967-10-06,disputed,,"manual: https://www.ewrc-results.com/profile/17777-eddie-lemaitre/ https://www.les-sports.info/eddie-lemaitre-rallye-spf432197.html (motorsportstats has 10 June, probably day and month swapped)"
+5897,Stan SCHWAB,France,18,1986-10-08,confirmed,,manual: https://www.ewrc-results.com/coprofile/183145/ http://www.motorsportmemorial.org/focus.php?db=ct&n=14934
+10109,Paul ROWLEY,Ireland,18,1967-04-04,single,,manual: https://www.ewrc-results.com/profile/35046-paul-rowley/
+17361,Didier THORAL,France,18,1965-07-01,approximate,,manual: https://ewrc-results.com/profile/69361-didier-thoral (known only: 1965)
+10461,Jeremiah WAHOME,Kenya,18,1998-12-14,confirmed,,manual: https://en.wikipedia.org/wiki/Jeremy_Wahome https://ewrc-results.com/profile/276594-jeremiah-wahome
+12905,Gonçalo HENRIQUES,Portugal IOC,18,1998-09-17,single,,manual: https://www.ewrc-results.com/profile/176834-goncalo-henriques/
+21052,Takuma KAMADA,Japan,18,1974-06-21,confirmed,,manual: https://kamadatakuma.com/profile https://ja.wikipedia.org/wiki/%E9%8E%8C%E7%94%B0%E5%8D%93%E9%BA%BB https://ewrc-results.com/profile/34-takuma-kamada/1
+24090,Karl Martin VOLVER,Estonia,18,1999-02-27,single,,manual: https://ewrc-results.com/profile/45844-karl-martin-volver
+24105,Urmo AAVA,Estonia,18,1979-02-02,wikidata,Q718363,"Wikidata drivers, name"
+24323,Olli LAHTI,Finland,18,1990-04-11,single,,manual: https://ewrc-results.com/profile/31567-olli-lahti
+572,Eddie SCIESSERE,Italy,17,1985-09-05,disputed,,manual: https://acisport.it/it/CIAR/protagonisti/2012/854/eddie-sciessere https://it.motorsport.com/driver/eddie-sciessere/176713/ https://www.rallyssimo.it/2017/09/11/quattro-chiacchere-con-eddie-sciessere/ (one reading of eWRC-results was 9 May)
+838,Kjell SANDBERG,Sweden,17,1959-07-02,confirmed,,manual: https://www.snaplap.net/driver/kjell-sandberg/ https://www.ewrc-results.com/profile/9442-kjell-sandberg/ https://www.driverdb.com/drivers/kjell-sandberg
+846,Christian August SELMER,Norway,17,1976-05-01,single,,manual: https://www.ewrc-results.com/profile/664-christian-august-selmer/
+4769,Yigit TIMUR,Turkey,17,1988-03-08,single,,manual: https://www.ewrc-results.com/profile/18565-yigit-alpaslan-timur/301
+5309,Kris PRINCEN,Belgium,17,1974-04-30,wikidata,Q3199731,"Wikidata drivers, name"
+12832,Francisco LÓPEZ,Spain,17,1978-09-15,single,,manual: https://www.ewrc-results.com/profile/43490-francisco-antonio-lopez-pacheco/
+4740,Ermanno DIONISIO,Italy,17,1959-09-13,confirmed,,manual: https://www.the-sports.org/ermanno-dionisio-rally-spf633788.html https://www.acisport.it/it/tcritaly/protagonisti/2018/4537/ermanno-dionisio https://www.ewrc-results.com/profile/1546-ermanno-dionisio/874
+5605,Karl KRUUDA,Estonia,17,1992-12-31,wikidata,Q3738958,"Wikidata drivers, name"
+5607,Rainer AUS,Estonia,17,1987-04-14,wikidata,Q30346653,"Wikidata drivers, name"
+5655,Alexander RZHEVKIN, ,17,1984-05-15,approximate,,manual: https://ewrc-results.com/profile/19259-alexander-rzhevkin/1 (known only: May 1984)
+5876,Hermann NEUBAUER,Austria,17,1988-06-23,confirmed,,manual: https://www.motorline.cc/rallye/2016/Rallye-%C3%96M-&-ARC/Rallye-%C3%96M-News-Hermann-Neubauer-startet-2016-im-WRC-202090.html https://ewrc-results.com/profile/8865-hermann-neubauer
+7691,Ghislain DE MEVIUS,Belgium,17,1988-10-14,confirmed,,manual: https://kroon-oil-brc.be/en/participants/ghislain-de-mevius/ https://www.ewrc-results.com/profile/10325-ghislain-de-mevius/ https://motorsportstats.com/driver/ghislain-de-mevius/summary/series/fia-world-rally-championship
+7705,Kurt DUJARDYN,Belgium,17,1958-03-22,wikidata,Q115863972,"Wikidata drivers, exact name"
+7569,Niels REYNVOET,Belgium,17,1991-11-30,wikidata,Q19628814,"Wikidata drivers, exact name"
+5896,François DELGERY,France,17,1980-10-08,single,,manual: https://www.ewrc-results.com/profile/38387-francois-delgery/
+798,Reeta HÄMÄLÄINEN,Finland,17,1988-05-14,wikidata,Q113509978,"Wikidata drivers, exact name"
+8138,Seb PEREZ,United Kingdom,17,1999-09-30,confirmed,,manual: https://www.ewrc-results.com/profile/60638-sebastian-perez/ https://motorsportstats.com/driver/seb-perez/summary/series/world-rally-championship https://www.driverdb.com/drivers/sebastian-perez-6538245
+4825,Glenn STRÖM,Sweden,17,1962-04-10,single,,manual: https://www.ewrc-results.com/profile/21188-glenn-egon-strom/
+8893,Lucas SIMÕES,Portugal IOC,17,1998-07-21,single,,manual: https://www.ewrc-results.com/profile/139995-lucas-simoes/
+7710,Gino BUX,Belgium,17,1990-08-11,confirmed,,manual: https://kroon-oil-brc.be/en/participants/gino-bux/ https://www.ewrc-results.com/profile/63314-gino-bux/
+10942,Steve BÉCAERT,Belgium,17,1985-03-10,single,,manual: https://www.ewrc-results.com/profile/69721-steve-becaert/
+10944,Steve FERNANDES,Luxembourg,17,1980-11-17,single,,manual: https://www.ewrc-results.com/profile/12709-steve-fernandes/ https://rally.fandom.com/wiki/Steve_Fernandes
+10945,Roger HODENIUS,Netherlands,17,1972-03-19,disputed,,manual: https://kroon-oil-brc.be/en/participants/roger-hodenius/ https://ewrc-results.com/profile/297596-roger-hodenius (motorsportstats and DriverDB have 29 March)
+12898,Nuno PINTO,Portugal,17,1977-10-10,confirmed,,manual: https://www.wrc.com/en/drivers/nuno-pinto https://www.ewrc-results.com/profile/8035-nuno-pinto/ https://www.driverdb.com/drivers/nuno-pinto
+12213,Peter RULLO,Australia,17,1968-09-15,single,,manual: https://www.ewrc-results.com/profile/219043-peter-rullo/
+10641,Benjamin KORHOLA,Finland,17,2003-04-28,confirmed,,manual: https://www.fiaerc.com/en/drivers/benjamin-korhola
+21691,Cristian BAUMGART,Brazil,17,1974-10-30,confirmed,,manual: https://www.ewrc-results.com/profile/364958-cristian-baumgart/ https://www.euromotor.app/equipos/i/94350946/wrc2-piloto-cristian-baumgart-el-brasileno-que-triunfa-en-el-dakar-sertoes-y-rallies-europeos
+22183,Eris MAROTTI,Croatia IOC,17,1964-04-03,single,,manual: https://www.ewrc-results.com/profile/230725-eris-marotti/
+801,Jarmo BERG,Finland,16,1980-04-20,single,,manual: https://www.ewrc-results.com/profile/65456-jarmo-berg/
+2126,Miguel BARBOSA,Portugal,16,1978-06-09,single,,manual: https://www.a2.com.pt/UserFiles/Magazine%20TT%20n3.pdf
+3154,Gerald RIGLER,Austria,16,1970-03-18,confirmed,,manual: http://trt-motorsport.blogspot.com/p/fahrer.html https://www.ewrc-results.com/profile/35664-gerald-rigler/
+4521,Albert ORRIOLS,Spain,16,1970-10-07,single,,manual: https://www.ewrc-results.com/profile/272-albert-orriols/
+5187,Luca ROSSETTI,Italy,16,1976-03-24,wikidata,Q948120,"Wikidata drivers, name"
+2364,Michiel BECX,Netherlands,16,1976-02-21,single,,manual: https://ewrc-results.com/profile/68116-michiel-becx
+8141,Juan Antonio CASTILLO,Spain,16,1982-03-10,single,,manual: https://ewrc-results.com/profile/208068-juan-antonio-castillo-fernandez
+8371,Frédérik CASCIANI,France,16,1970-01-27,single,,manual: https://www.ewrc-results.com/profile/12377-frederik-casciani/
+11298,Shane VAN GISBERGEN,New Zealand,16,1989-05-09,wikidata,Q6221992,"Wikidata drivers, exact name"
+6500,Todd BAWDEN,New Zealand,16,1968-09-29,single,,manual: https://www.ewrc-results.com/profile/1383-todd-bawden/
+9077,Simon WAGNER,Austria,16,1993-04-18,wikidata,Q98448910,"Wikidata drivers, name"
+11079,Adam BREZÍK,Czech Republic,16,1996-03-08,confirmed,,manual: https://www.fiaerc.com/en/drivers/adam-brez%C3%ADk https://ewrc-results.com/profile/113416-adam-brezik
+14446,Stepán VOJTECH,Czech Republic,16,1977-04-23,wikidata,Q16216823,Wikidata search: Czech rally driver
+11361,Martin ROSSGATTERER,Austria,16,1987-10-28,confirmed,,manual: http://trt-motorsport.blogspot.com/p/fahrer.html
+11092,Michal HORÁK,Czech Republic,16,1982-11-19,single,,manual: https://www.ewrc-results.com/profile/4504-michal-horak/
+14450,Christian ALLKOFER,Germany,16,1989-10-20,single,,manual: https://www.ewrc-results.com/profile/39553-christian-allkofer/
+14594,Federico LAURENCICH,Italy,16,1970-02-08,single,,manual: https://www.ewrc-results.com/profile/17312-federico-laurencich/
+12372,Jérémy PRAT,France,16,1988-06-27,confirmed,,manual: https://ewrc-results.com/profile/68096-jeremy-prat https://www.les-sports.info/jeremy-prat-rallye-spf768026.html
+7312,Ernesto CUNHA,Portugal IOC,16,1981-08-19,confirmed,,manual: https://www.wrc.com/en/drivers/ernesto-cunha
+3048,Juhana RAITANEN,Finland,16,1994-02-18,single,,manual: https://www.ewrc-results.com/profile/92215-juhana-raitanen/ https://www.ewrc-results.com/coprofile/121550-juhana-raitanen/
+16304,Věroslav CVRČEK,Czech Republic,16,1988-06-03,wikidata,Q107590675,"Wikidata drivers, exact name"
+4926,Petr NESETRIL,Czech Republic,16,1971-03-06,confirmed,,manual: https://ewrc-results.com/profile/18005-petr-nesetril https://commons.wikimedia.org/wiki/Category:Petr_Ne%C5%A1et%C5%99il
+4528,Efrén LLARENA,Spain,16,1995-01-01,wikidata,Q110278666,"Wikidata drivers, name"
+17639,Luis MONZÓN,Spain,16,1966-04-09,wikidata,Q9025262,"Wikidata drivers, exact name"
+17645,Juan Carlos QUINTANA,Spain,16,1973-03-19,single,,manual: https://www.ewrc-results.com/profile/39368-juan-carlos-quintana/
+14114,Lubomír KONŠEL,Czech Republic,16,1964-02-14,single,,manual: https://ewrc-results.com/profile/54513-lubomir-konsel
+2166,Juuso NORDGREN,Finland,15,1996-11-19,single,,manual: https://ewrc-results.com/profile/66874-juuso-nordgren
+3075,Kristian KIVINIEMI,Finland,15,1992-08-13,single,,manual: https://www.ewrc-results.com/profile/16809-kristian-kiviniemi/
+3161,Roman SCHWEDT,Germany,15,1999-02-05,confirmed,,manual: https://roman-schwedt.de/fahrer/ https://www.ewrc-results.com/profile/135646-roman-schwedt/
+5186,Giandomenico BASSO,Italy,15,1973-09-15,wikidata,Q176904,"Wikidata drivers, name"
+5708,Mauro TRENTIN,Italy,15,1978-07-03,wikidata,Q16041206,"Wikidata drivers, name"
+5613,Gustav KRUUDA,Estonia,15,1998-04-11,single,,manual: https://www.ewrc-results.com/profile/24291-gustav-kruuda/
+7286,Bernardo SOUSA,Portugal,15,1987-05-16,wikidata,Q2756496,"Wikidata drivers, name"
+7427,Onkar RAI,Kenya,15,1988-05-29,wikidata,Q112758066,"Wikidata drivers, exact name"
+8139,Freddie MILNE,United Kingdom,15,1989-05-22,single,,manual: https://www.ewrc-results.com/profile/68220-freddie-milne/
+8364,François DELECOUR,France,15,1962-08-29,wikidata,Q456610,"Wikidata drivers, name"
+12341,Simone NIBOLI,Italy,15,1985-07-23,single,,manual: https://www.ewrc-results.com/profile/15651-simone-niboli/
+12343,Christian MERLI,Italy,15,1972-08-12,confirmed,,manual: https://www.wrc.com/en/drivers/christian-merli https://www.wikidata.org/wiki/Q23829598
+12347,Jean Charles ALBERTINI,France,15,1987-04-26,single,,manual: https://www.ewrc-results.com/profile/78856-jean-charles-albertini/
+12349,Bruno RIBERI,France,15,1992-06-11,single,,manual: https://ewrc-results.com/profile/17829-bruno-riberi https://www.les-sports.info/bruno-riberi-rallye-spf207035.html
+14236,André MARTÍNEZ,Peru,15,1997-09-23,confirmed,,manual: https://www.wrc.com/en/drivers/andre-martinez
+14599,Jordan BERFA,France,15,1995-03-31,confirmed,,manual: https://ewrc-results.com/profile/40457-jordan-berfa https://www.driverdb.com/drivers/jordan-berfa https://motorsmag.fr/jordan-berfa-champion-insatiable/
+4622,Lewis BATES,Australia,15,1997-03-08,single,,manual: https://ewrc-results.com/profile/139365-lewis-bates
+8565,Christian TIRAMANI,Italy,15,2000-12-06,confirmed,,manual: https://www.ewrc-results.com/profile/278585-christian-tiramani/ https://www.rallyssimo.it/2024/09/20/trofeo-pirelli-accademia-crz-zona-6-titoli-e-premi-a-tiramani-ricciardi-e-mangiarotti/
+17313,Jonathan MICHELLOD,Switzerland IOC,15,1994-07-01,approximate,,manual: https://www.ewrc-results.com/profile/82944-jonathan-michellod/ (known only: 1994)
+640,Renaud DOLCE,France,15,1977-07-01,approximate,,manual: https://www.ewrc-results.com/profile/1894-renaud-dolce/ (known only: 1977)
+17684,Nasser AL-ATTIYA,Qatar,15,1970-12-21,wikidata,Q316739,"Wikidata drivers, exact name"
+21166,Hamzah BAKHASHAB,Saudi Arabia IOC,15,2003-11-21,single,,manual: https://www.ewrc-results.com/profile/372851-hamza-bakhashab/
+21169,Ihab AL-SHURAFA,Jordan,15,1973-02-10,single,,manual: https://www.ewrc-results.com/profile/95926-ihab-al-shorafa/
+21693,Robert KOLČÁK,Slovakia,15,1989-04-01,confirmed,,manual: https://www.fiaerc.com/en/drivers/robert-kolcak https://ewrc-results.com/profile/328098-robert-kolcak
+22814,Enrique CRUZ,Spain,15,1986-04-22,confirmed,,manual: https://www.ewrc-results.com/profile/10402-enrique-cruz/ https://www.canarias7.es/deportes/motor/disfruten-constelacion-estrellas-resumidas-protagonistas-20260422131206-nt.html
+22816,Armide MARTÍN,Spain,15,1982-07-31,confirmed,,manual: https://www.ewrc-results.com/classwins/10494-armide-martin/?grp=595 https://www.canarias7.es/deportes/motor/disfruten-constelacion-estrellas-resumidas-protagonistas-20260422131206-nt.html
+25284,Sebastiano SERPELLONI,Italy,15,1975-04-27,single,,manual: https://www.ewrc-results.com/profile/32836-sebastiano-serpelloni/
+25299,Stefano AVANDERO,Italy,15,1985-12-02,single,,manual: https://www.ewrc-results.com/profile/221507-stefano-avandero/
+634,Deividas JOCIUS,Lithuania,14,1981-02-02,confirmed,,manual: https://ewrc-results.com/profile/4942-deividas-jocius https://vision2020.wrc.com/fr/championnat/equipes-pilotes/season-2021/wrc/drivers/deividias-jocius/
+2142,Alfredo BARROS,Portugal,14,1964-01-26,single,,manual: https://www.ewrc-results.com/profile/38776-alfredo-barros/
+4779,Jacob JANSSON,Sweden,14,1992-02-11,confirmed,,manual: https://www.the-sports.org/jacob-jansson-rally-spf579834.html https://ewrc-results.com/profile/17688-jacob-jansson
+5173,Juho HÄNNINEN,Finland,14,1981-07-25,wikidata,Q714472,"Wikidata drivers, name"
+624,Nicolas LATIL,France,14,1969-08-20,single,,manual: https://www.ewrc-results.com/profile/1898-nicolas-latil/ https://www.eurosport.fr/wrc/nicolas-latil_prs416830/person.shtml
+5723,Ulysses BERTHOLDO,Brazil,14,1969-07-30,confirmed,,manual: https://www.ewrc-results.com/profile/2263-ulysses-bertholdo/ https://www.wikidata.org/wiki/Q15695332
+7875,Leonid URLICHICH,Canada,14,1985-02-02,confirmed,,manual: https://en.wikipedia.org/wiki/Crazy_Leo https://ewrc-results.com/profile/13321-leonid-urlichich
+7892,Simos GALATARIOTIS,Cyprus,14,1975-10-09,confirmed,,manual: https://www.the-sports.org/simos-galatariotis-rally-spf497014.html https://ewrc-results.com/profile/1715-simos-galatariotis
+7173,Yannick PANAGIOTIS,France,14,1977-02-05,confirmed,,manual: https://www.ewrc-results.com/profile/35424-panagiotis-yannick/ https://www.les-sports.info/yannick-panagiotis-rallye-spf439178.html https://worldofeuronascar.com/drivers/yannick-panagiotis/
+8374,Pierre PERGOLA,France,14,1994-07-10,single,,manual: https://www.ewrc-results.com/profile/190722-pierre-pergola/
+5807,Romain HAUT-LABOURDETTE,France,14,1989-03-22,single,,manual: https://www.ewrc-results.com/coprofile/228268-romain-haut-labourdette/
+4986,Pierre TANCI,France,14,1963-01-28,single,,manual: https://ewrc-results.com/profile/5260-pierre-tanci
+15939,Costantino MURA,Italy,14,1961-06-29,single,,manual: https://www.ewrc-results.com/profile/418-costantino-mura/
+18007,Philip GEIPEL,Germany IOC,14,1986-12-09,wikidata,Q2033430,"Wikidata drivers, exact name"
+21386,Amaury MOLLE,Belgium,14,1994-12-17,wikidata,Q119560173,"Wikidata drivers, name"
+21394,Stefano MELLA,Switzerland IOC,14,1974-12-06,single,,manual: https://www.ewrc-results.com/profile/20193-stefano-mella/ (year also at rallyrace.it)
+21428,Andreas FRANKE,Germany IOC,14,1976-07-20,single,,manual: https://ewrc-results.com/profile/312800-andreas-franke
+22823,Zósimo HERNÁNDEZ,Spain,14,1976-07-22,single,,manual: https://www.ewrc-results.com/profile/33583-zosimo-hernandez/89
+793,Fredrik ÅHLIN,Sweden,13,1991-08-02,wikidata,Q59940817,"Wikidata drivers, exact name"
+2132,Antonio DIAS,Portugal,13,1972-12-30,single,,manual: https://www.ewrc-results.com/profile/23820-antonio-dias/
+4696,Davide CAFFONI,Italy,13,1977-08-15,confirmed,,manual: https://ewrc-results.com/profile/12972-davide-caffoni https://www.the-sports.org/davide-caffoni-rally-spf139824.html
+5184,Simone CAMPEDELLI,Italy,13,1986-07-26,wikidata,Q3961197,"Wikidata drivers, name"
+5289,Marc AMOURETTE,France,13,1972-11-25,single,,manual: https://www.ewrc-results.com/profile/183-marc-amourette/
+5810,Kevin GILARDONI,Italy,13,1992-03-16,wikidata,Q11738812,"Wikidata drivers, exact name"
+636,Damiano DE TOMMASO,Italy,13,1996-02-05,wikidata,Q139666824,"Wikidata drivers, name"
+8250,Alberto DALL'ERA,Italy,13,1984-10-12,confirmed,,manual: https://www.acisport.it/it/CIAR/protagonisti/2023/7734/alberto-dall'era
+8258,Patrizia PEROSINO,Italy,13,1961-07-17,single,,manual: https://ewrc-results.com/profile/68448-patrizia-perosino
+17490,Jos VERSTAPPEN,Netherlands IOC,13,1972-03-04,wikidata,Q173145,"Wikidata drivers, name"
+14445,Jan SKÁLA,Czech Republic,13,1991-04-07,confirmed,,manual: https://www.osobnosti.cz/jan-skala.php https://ewrc-results.com/profile/61984-jan-skala
+7452,Jasmeet CHANA,Kenya,13,1978-01-09,confirmed,,manual: https://www.the-sports.org/jasmeet-chana-rally-spf689092.html https://ewrc-results.com/profile/32002-jasmeet-chana
+19647,Diego DOMÍNGUEZ SR.,Paraguay IOC,13,1972-12-20,confirmed,Q19957536,manual: https://en.wikipedia.org/wiki/Diego_Dom%C3%ADnguez_(rally_driver) (the father)
+23096,Tristan CHARPENTIER,France,13,2000-08-12,wikidata,Q87472604,"Wikidata drivers, exact name"
+2095,Max VATANEN,Finland,12,1990-09-26,wikidata,Q28497404,"Wikidata drivers, name"
+4693,Nicolas HERNANDEZ,France,12,1988-02-21,single,,manual: https://www.ewrc-results.com/profile/18045-nicolas-hernandez/
+4755,Marcus GRÖNHOLM,Finland,12,1968-02-05,wikidata,Q211421,"Wikidata drivers, name"
+4932,Jean-Charles BEAUBELIQUE,France,12,1972-03-09,confirmed,,manual: https://www.ewrc-results.com/profile/9179-jean-charles-beaubelique/ https://www.snaplap.net/driver/jean-charles-beaubelique/
+5045,Francisco LOPEZ,Chile,12,1975-09-15,confirmed,,manual: https://www.mhsports.cl/chile-en-30-historias-del-deporte/francisco-chaleco-lopez-rally-dakar/ https://culturacurico1.wixsite.com/culturacuricana/personajes-destacados https://es.wikipedia.org/wiki/Francisco_L%C3%B3pez_(piloto)
+4742,Pascal EOUZAN,France,12,1955-04-11,single,,manual: https://www.ewrc-results.com/profile/61204-pascal-eouzan/1
+5949,Jérôme CHAVANNE,France,12,1977-09-03,confirmed,,manual: https://www.the-sports.org/jerome-chavanne-rally-spf673409.html https://ewrc-results.com/profile/10250-jerome-chavanne
+5951,Carlo BOROLI,Italy,12,1971-09-13,single,,manual: https://ewrc-results.com/profile/20202-carlo-boroli
+5953,Philippe ROUX,Switzerland,12,1952-12-07,wikidata,Q180412,"Wikidata drivers, name"
+8372,Elwis CHENTRE,Italy,12,1975-02-10,confirmed,,manual: https://www.acisport.it/it/ciar/protagonisti/2013/994/elwis-chentre https://www.the-sports.org/elwis-chentre-motor-sport-spf199404.html
+8780,Per Gunnar ANDERSSON,Sweden,12,1980-03-10,wikidata,Q717010,"Wikidata drivers, name"
+19649,Juan MASI,Paraguay IOC,12,1996-06-24,single,,manual: https://www.ewrc-results.com/profile/82058-juan-martin-masi/
+19656,Miguel María GARCÍA,Paraguay IOC,12,2005-01-01,wikidata,Q131153704,"Wikidata drivers, exact name"
+21426,Paolo VALLIVERO,Italy,12,1984-05-01,single,,manual: https://ewrc-results.com/profile/8239-paolo-vallivero
+25272,Aron DOMŻAŁA,Poland,12,1989-08-01,wikidata,Q29077848,"Wikidata drivers, name"
+1828,Alain VAUTHIER,France,11,1951-07-29,single,,manual: https://ewrc-results.com/profile/940-alain-vauthier
+5832,Maro ENGEL,Germany,11,1985-08-27,wikidata,Q67795,"Wikidata drivers, exact name"
+5844,Stefano SERINI,Italy,11,1975-09-09,single,,manual: https://www.les-sports.info/stefano-serini-rallye-spf669606.html
+7181,Pierre ROCHÉ,France,11,1975-03-19,wikidata,Q141639954,"Wikidata drivers, name"
+7720,Jimmy D'HONDT,Belgium,11,1969-12-22,single,,manual: https://www.ewrc-results.com/profile/61540-jimmy-dhondt/
+8275,Maurizio SANTALUCIA,Italy,11,1980-08-29,single,,manual: https://www.ewrc-results.com/profile/108376-maurizio-santalucia/
+8866,Jose Luis GARCIA,Spain,11,1963-09-03,confirmed,,manual: https://www.ewrc-results.com/profile/110215-jose-luis-garcia-molina/ https://www.x-raid.de/driver/jose-luis-garcia/
+4544,Roberto BLACH,Spain,11,1966-06-28,wikidata,Q123956654,"Wikidata drivers, name"
+19645,Agustín ALONSO,Paraguay IOC,11,1995-07-01,approximate,,manual: https://www.tacpy.com.py/articulos/1320/agustin-alonso-escribe-su-nombre-en-la-historia-como-flamante-vencedor-del-48o-petrobras-transchaco-rally (known only: 1995)
+3079,Kari HAMALAINEN,Finland,10,1970-10-20,single,,manual: https://www.ewrc-results.com/profile/9362-hamalainen-kari/
+5806,Stephane RICHELMI,Monaco,10,1990-03-17,wikidata,Q616303,"Wikidata drivers, exact name"
+5815,Paul-André MARIANI,France,10,1991-09-18,single,,manual: https://ewrc-results.com/profile/134531-paul-andre-mariani
+5823,Marco GIANESINI,Italy,10,1966-06-13,single,,manual: https://www.the-sports.org/marco-gianesini-rally-spf669600.html
+5827,Paolo MORICCI,Italy,10,1977-09-17,single,,manual: https://ewrc-results.com/profile/5601-paolo-moricci
+5843,Filippo LORENZON,Italy,10,1994-10-06,confirmed,,manual: https://www.sportecomunicazione-archivio.it/filippo-lorenzon/ https://www.ewrc-results.com/profile/66437-filippo-lorenzon/
+6101,Ville RUOKANEN,Finland,10,1973-05-31,single,,manual: https://ewrc-results.com/profile/389-ville-ruokanen
+6103,Pekka KESKI-KORSU,Finland,10,1984-01-25,single,,manual: https://www.ewrc-results.com/profile/11397-pekka-keski-korsu/
+6109,Ari-Pekka KOIVISTO,Finland,10,1979-11-07,single,,manual: https://ewrc-results.com/profile/91414-ari-pekka-koivisto
+6117,Ville HANHISUANTO,Finland,10,1988-06-25,single,,manual: https://www.ewrc-results.com/profile/91403-ville-hanhisuanto/
+11247,Hamed AL WAHAIBI,Oman,10,1968-01-20,wikidata,Q23888210,Wikidata search: Omani rally driver
+7450,Giancarlo DAVITE,Italy,10,1962-11-28,single,,manual: https://ewrc-results.com/profile/5532-giancarlo-davite
+12374,Nicolas RESSEGAIRE,France,10,1967-10-05,confirmed,,manual: https://www.ewrc-results.com/profile/1603-nicolas-ressegaire/ https://motorsportstats.com/driver/nicolas-ressegaire/summary/series/world-rally-championship
+21392,Julien PIGUET,France,10,1983-01-22,wikidata,Q65157310,"Wikidata drivers, name"
+23135,Hugues LAPOUILLE,France,10,1973-04-15,single,,manual: https://www.ewrc-results.com/profile/4895-hugues-lapouille/
+21707,Ali TÜRKKAN,Turkey,10,1999-04-13,wikidata,Q116587777,"Wikidata drivers, name"
+5808,Niclas GRÖNHOLM,Finland,9,1996-05-29,wikidata,Q20249480,"Wikidata drivers, name"
+5819,Franco MORBIDELLI,Italy,9,1994-12-04,wikidata,Q16011791,"Wikidata drivers, exact name"
+5955,Mike COPPENS,Switzerland,9,1979-04-23,confirmed,,manual: https://www.motorsport.com/driver/mike-coppens/455560/ https://ewrc-results.com/profile/15849-mike-coppens https://www.eurosport.fr/erc/mike-coppens_prs374191/person.shtml
+6100,Mattias EKSTRÖM,Sweden,9,1978-07-14,confirmed,,manual: https://en.wikipedia.org/wiki/Mattias_Ekstr%C3%B6m https://www.redbull.com/int-en/athlete/mattias-ekstroem https://www.autosport.com/driver/mattias-ekstrom/829180/
+7898,Panagiotis ILIOPOULOS,Greece,9,1972-02-29,single,,manual: https://www.ewrc-results.com/profile/184754-panagiotis-iliopoulos/
+8253,Frank BIRD,United Kingdom,9,1999-08-20,wikidata,Q127256899,"Wikidata drivers, exact name"
+10457,Leroy GOMES,Zambia,9,1982-03-25,confirmed,,manual: https://ewrc-results.com/profile/81929-leroy-gomes https://www.motorsportstats.com/driver/leroy-gomes/summary/series/world-rally-championship
+16680,Georgios-Alexandros AMOUTZAS,Greece IOC,9,1997-04-26,confirmed,,manual: https://www.motorone.gr/epikairotita/ellada/117428/gnoriste-ta-pliromata-tis-on-sale-rally-team-giorgos-amoutzas-giorgos-iliopoulos/ https://www.ewrc-results.com/profile/327478-giorgos-amoutzas/
+19438,Igor BULANTSEV,Grenada IOC,9,1969-07-09,confirmed,,manual: https://www.sofascore.com/driver/bulantsev-igor/343280 https://www.ewrc-results.com/profile/10824-bulantsev-igor/
+21410,Matteo FONTANA,Italy,9,2003-06-25,wikidata,Q137887968,"Wikidata drivers, name"
+588,Quentin GIORDANO,France,8,1986-06-10,wikidata,Q20119249,"Wikidata drivers, exact name"
+1834,Thomas ARGENTI,France,8,1984-04-24,single,,manual: https://www.ewrc-results.com/profile/48011-thomas-argenti/
+5809,Giacomo SCATTOLON,Italy,8,1989-04-10,confirmed,,manual: https://acisport.it/it/ciar/protagonisti/2018/3488/giacomo-scattolon https://ewrc-results.com/profile/20450-giacomo-scattolon
+8249,Stefano ALBERTINI,Italy,8,1986-09-28,wikidata,Q86497104,"Wikidata drivers, name"
+8256,Jacopo CIVELLI,Italy,8,1981-06-26,single,,manual: https://www.ewrc-results.com/profile/6644-jacopo-civelli/
+8271,Nicola FIORE,Italy,8,1977-01-15,single,,manual: https://ewrc-results.com/profile/19058-nicola-fiore
+14448,Emeric RARY,Belgium,8,1988-05-26,confirmed,,manual: https://www.ewrc-results.com/profile/63540-emeric-rary/ https://motorsportstats.com/driver/emeric-rary/summary/series/fia-world-rally-championship
+21721,Emile BREITTMAYER,Belgium,8,1996-04-02,confirmed,,manual: https://kroon-oil-brc.be/en/participants/cedric-de-cecco-2/ https://ewrc-results.com/profile/221602-emile-breittmayer/304
+23110,Rúben RODRIGUES,Portugal IOC,8,1985-06-22,single,,manual: https://www.ewrc-results.com/profile/16840-ruben-rodrigues/
+2146,Ricardo MARQUES,Portugal,7,1976-06-19,single,,manual: https://www.ewrc-results.com/profile/3883-ricardo-marques/
+5179,Giancarlo PUSCEDDU,Italy,7,1974-07-01,approximate,,manual: https://www.rallyssimo.it/2019/06/04/wrc-debutto-mondiale-in-sardegna-per-giancarlo-pusceddu/ (known only: 1974)
+5190,Stephane George CONSANI,France,7,1991-03-20,single,,manual: https://51gt3.com/fr/racer/st%C3%A9phane-consani https://www.ewrc-results.com/profile/12122-stephane-consani/
+5192,Nicolò MARCHIORO,Italy,7,1991-01-11,confirmed,,manual: http://www.acisport.it/it/cirt/protagonisti/2020/6226/nicol%C3%B2-marchioro https://www.acisport.it/en/CIRT/protagonists/2018/3442/nicol%C3%B2-marchioro
+12345,Jonathan HIRSCHI,Switzerland,7,1986-02-02,wikidata,Q15240113,"Wikidata drivers, exact name"
+2138,Manuel CASTRO,Portugal,6,1981-09-15,approximate,,manual: https://www.ewrc-results.com/profile/12889-manuel-castro/6 https://ewrc-results.com/profile/12889-manuel-castro (known only: September 1981)
+1820,Bugra BANAZ,Turkey,6,1992-07-20,single,,manual: https://www.esgazete.com/rallide-hizli-olmak-disinda-akilli-olmak-da-gerekiyor
+8136,Dominik STRÍTESKÝ,Czech Republic,6,1999-12-28,wikidata,Q107593528,"Wikidata drivers, name"
+10113,Stephen PETCH,United Kingdom,6,1983-11-26,single,,manual: https://www.ewrc-results.com/profile/16545-Stephen-Petch/
+7525,Hamza ANWAR,Kenya,6,1998-09-27,confirmed,,manual: https://www.wrc.com/en/drivers/hamza-anwar https://motorsportuganda.com/the-shell-vpower-pearl-of-africa-uganda-rally-2026-driver-profile-7/
+4508,Ken BLOCK,United States of America,5,1967-11-21,wikidata,Q438382,"Wikidata drivers, name"
+4518,Sylvain MICHEL,France,5,1991-10-27,wikidata,Q56314051,"Wikidata drivers, name"
+4761,Martin BERGLUND,Sweden,5,1977-04-09,single,,manual: https://www.ewrc-results.com/profile/14538-martin-berglund/
+5277,Tomi TUKIAINEN,Finland,5,1972-01-01,wikidata,Q16990967,"Wikidata drivers, name"
+8067,Jani PAASONEN,Finland,5,1975-04-11,wikidata,Q2250173,"Wikidata drivers, name"
+5064,Tadeo ROSSELOT,Chile IOC,5,1995-05-15,approximate,,manual: https://www.latercera.com/el-deportivo/noticia/quinto-la-dinastia-rosselot/37041/ (known only: May 1995)
+2487,Andrea DALMAZZINI,Italy,4,1993-05-28,disputed,,manual: https://www.acisport.it/it/ciar/protagonisti/2018/4566/andrea-dalmazzini https://www.snaplap.net/driver/andrea-dalmazzini/ https://www.lionspavullo.org/audalm.htm (eWRC-results has 8 September; lionspavullo.org 20 September)
+5812,Antonio RUSCE,Italy,4,1972-10-26,disputed,,manual: https://www.acisport.it/it/ciar/protagonisti/2023/7737/antonio-rusce https://www.ewrc-results.com/profile/14016-antonio-rusce/ (motorsport.com has 6 October)
+590,Mathieu ARZENO,France,3,1987-08-18,wikidata,Q2381367,"Wikidata drivers, exact name"
+4942,Laurent FAUGUET,France,3,1970-06-09,single,,manual: https://www.ewrc-results.com/profile/12642-laurent-fauguet/
+5196,Giacomo COSTENARO,Italy,3,1989-01-11,confirmed,,manual: https://www.acisport.it/it/cirt/protagonisti/2019/5014/giacomo-costenaro https://www.ewrc-results.com/profile/10227-giacomo-costenaro/
+821,Luca BOTTARELLI,Italy,3,1997-04-07,confirmed,,manual: https://aciteamitalia.it/piloti/stagione-2019/ https://www.ewrc-results.com/profile/67491-luca-bottarelli/
+8261,Piero LONGHI,Italy,3,1965-12-12,wikidata,Q3903280,"Wikidata drivers, name"
+8787,Stig ANDERVANG,Sweden,3,1959-01-08,wikidata,Q16010434,"Wikidata drivers, name"
+11242,Emmanouil STEFANIS,Greece,3,1982-05-30,single,,manual: https://www.ewrc-results.com/profile/771-manos-stefanis/
+1881,Dai-Wei YEIN,Taipei,3,1963-07-01,approximate,,manual: https://ewrc-results.com/profile/51647-dai-wei-yein (known only: 1963)
+17741,Peter VAN MERKSTEIJN,Netherlands IOC,3,1982-09-01,wikidata,Q906002,"Wikidata drivers, name"
+3201,Sebastian SCHWINN,Germany,2,1977-10-08,single,,manual: https://www.ewrc-results.com/profile/2098-sebastian-schwinn/
+2136,Joaquim ALVES,Portugal,1,1969-06-11,single,,manual: https://www.ewrc-results.com/profile/68558-joaquim-alves/6
+5621,Georg GROSS,Estonia,1,1983-01-22,wikidata,Q12362910,"Wikidata drivers, exact name"
+17309,Alberto ROVETA,Italy,1,1981-09-06,single,,manual: https://www.ewrc-results.com/profile/6646-alberto-roveta/
+1887,Mathieu FRANCESCHI,France,1,1999-05-21,wikidata,Q118646304,"Wikidata drivers, name"
+3456,Kristian POULSEN,Denmark,0,1975-11-18,wikidata,Q973484,"Wikidata drivers, exact name"
+5317,Philip CRACCO,Belgium,0,1963-05-05,wikidata,Q81267780,"Wikidata drivers, name"
+5946,Gilbert SAU,France,0,1958-01-21,wikidata,Q16041090,"Wikidata drivers, name"
+7693,Adrian FERNEMONT,Belgium,0,1980-10-28,wikidata,Q54841860,"Wikidata drivers, name"
+7845,Kyle TILLEY,United States of America,0,1988-02-16,wikidata,Q106920576,"Wikidata drivers, exact name"
+12095,Toshi ARAI,Japan,0,1966-12-25,wikidata,Q509116,"Wikidata drivers, name"
+12860,Yeray LEMES,Spain,0,1987-08-20,wikidata,Q16911555,"Wikidata drivers, name"

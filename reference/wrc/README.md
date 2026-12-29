@@ -64,27 +64,60 @@ timing API's `driver_id`. `stage_times` counts their completed, driven (`source 
 3. **Search:** Wikidata's name search for the rest, with the same tests.
 
 A name that matches several people is left out (see below). `birth_dates_manual.csv` (`driver_id`,
-`birth_date`, `wikidata`, `source`) takes precedence when it exists.
+`birth_date`, `wikidata`, `evidence`, `source`) takes precedence when it exists.
+
+**Evidence:** the `evidence` column says how well a date is supported.
+
+| evidence | drivers | share of all stage times | meaning |
+|---|---|---|---|
+| `wikidata` | 202 | 68% | matched automatically, Wikidata only |
+| `confirmed` | 163 | 19% | looked up: an official page, or two sites that agree |
+| `single` | 154 | 7% | looked up: one source, and none found against it |
+| `disputed` | 8 | 0.3% | sources differ within one year; the better-supported date is used, and `method` gives the others |
+| `approximate` | 13 | 0.6% | only the year or month is known: 1 July, or the 15th of the month |
 
 **Coverage:**
 
-| drivers with | matched | share of their stage times |
+| drivers with | have a date | share of their stage times |
 |---|---|---|
-| ≥ 1 stage time | 221 of 667 | 77% |
-| ≥ 100 | 98 of 115 | 94% |
+| ≥ 1 stage time | 540 of 667 | 95% |
+| ≥ 100 | 109 of 115 | 98% |
 | ≥ 300 | 43 of 43 | 100% |
 | ≥ 1,000 | 10 of 10 | 100% |
 
-**Known gaps (2026-12-28):**
-- **Every driver with ≥ 300 stage times has a date.** `birth_dates_manual.csv` holds the hand-checked ones: from an
-  official page (WRC, a team, the driver's own site), or from two that agree. Sports and rally databases may copy each
-  other, so two of those are weaker evidence than they look.
-- **≥ 100 stage times, not found or only one source:** Vossen, Granados, Emilio Fernández, Alejandro Mauro, Trentin,
-  Villanueva, Marchino, Gregor Jeets, Hoelbling, Fukunaga, "Pedro", Jorge Martínez (Peru); Chwist (13 July 1983) and
-  Vasilakis (16 March 1969) have one source each.
+**Known gaps (2026-12-28):** every driver without a date was looked up at least once.
+- **Limits of the evidence:** eWRC-results and many official pages can't be opened automatically, so their dates
+  were read from search results. Sports and rally databases may copy each other, so two that agree are weaker
+  evidence than they look.
+- **Sources disagree on the year, left out:** Chiarani (25 February 1971 or 1972), Philip Allen (10 January 1984 or
+  26 February 1992), Güral (1978 or 1970), Ben Hunt (16 May 1987 or 1988), Semenuk (2 February 1991 or 1992, or 2
+  March 1991), Patera (1967; ages in the press suggest 1969).
+- **Left out for other reasons:** Jörgen Jonasson (the date found may be another driver's) and Mattias Jirvelius
+  (the same person as Mattias Monelius, #209). "Pedro", "Piano" and Knapick race under pseudonyms.
+- **No usable date found (116):** Miguel Granados, Alejandro Mauro, Alexander Villanueva, Luca Hoelbling, Jari
+  Tuuri, Patrick Dejean, Maurizio Morato, Vasileios Velanis, Marko Viitanen, Efthymios Chalkias, Nasser Khalifa
+  Al-Atya, Miguel Ángel Zaldivar, Zoltan Szabo, Diogo Marújo, Jari Huuhka, Antonio Forné, Eamonn Kelly, César
+  Pedotti, Samman Singh Vohra, Alejandro Cancio, Cristobal Vidaurre, Robert Blomberg, Petros Panteli, James Leckey,
+  Patrick O'Brien, Amaanraj Singh Rai, Mauricio González, Nikolaos Pavlidis, Chrysostomos Karellis, Eduardo Kovacs,
+  Daniel Sigurðarson, Christophe Barneaud, Luis Arceluz, Davide Riccio, Arto Soininen, Tiago Silva,
+  Miguel Ortega, Sebastián Barchini, Francisco Delgado, Mitja Klemenčič, Eugen Gotze, Johan Holmberg, Miguel Ángel
+  García, Sebastián González, Pasi Lyytikäinen, Giancarlo Terzi, Carlos Salas, Luis Ortega, Johnny Andersson, Eli
+  Evans, Anton Eriksson, Kimmo Kurkela, Maurizio Mauri, Kevin Hommes, Juan Jose Abia, Etienne Verbeke, Maxime Soete,
+  Brendan Cumiskey, Juuso Metsälä, Petr Kačírek, Jirí Jirovec, Andy Martin, Flavio Brega, Giovanni Galleni, Raana
+  Horan, Nicola Tali, Conor Wilson, Roberto Rodríguez, Fabrizio Galanti, Martin Grigg, Tiziano Gecchele, Danilo
+  Scanzi, Giuseppe Messori, Didier Arias, Dimitrios Drivakos, Olivier Capanaccia, Michel Branca, Vicente Israel,
+  Samuel Israel, Pierre Davroux, Antonio Corda, Dave Wallingford, Stefano Gibellini, Kathia Renucci, Barry Mckenna,
+  Harry Bouillon, Jussi Keskiniva, Adrian Chwietczuk, Panagiotis Chatzitsopanis, Kingsley Jones, Wojciech Musiał,
+  Deniz Fahri, Takemi Matsuno, Germán Lyon, Davide Maggi, Romano Pasquali, Giuseppe Barbati, Louis Antonini, Michele
+  Degani, Georgios Athanasopoulos, Marios Xanthakos, Juha Liimatainen, Hugo Lopes, Felipe Rossi, Robert Simonetti,
+  Benjamín Israel, Tomás Etcheverry, Davide Biancu, Matías Domínguez, Claude Carret, Franck Sias, Alexandre Verbeke,
+  Georgios Filippidis, Petr Hlavatý, Tejveer Rai, Christian Windischberger. A possible year turned up for four, not
+  used: Musiał and Forné (perhaps other people), and Barneaud and Eamonn Kelly (the year itself is in
+  doubt).
 - **Namesakes:** a Wikidata person matched to more than one driver is wrong for at least one of them, so all are dropped
   unless a hand-checked row settles it. Both Jorge Martínezes had matched a motorcycle racer, and Diego Domínguez his
-  father. Both Francisco Lópezes are left out.
+  father. The two Francisco Lópezes are
+  different people, born 15 September 1975 (Chile) and 1978 (Spain).
 - **Conflicting dates:** Gerardo Rosselot is 10 January 2002, from his own site; Wikidata has the 20th, without a source.
   Štěpán Vojtěch and Ricardo Triviño have two dates each on Wikidata; the table has April 1977 and 1973, as Wikipedia.
 - **1 January dates:** Rossel, Verschueren, Llarena, Miguel María García and Tukiainen (5–87 stage times) have

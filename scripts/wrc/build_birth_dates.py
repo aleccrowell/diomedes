@@ -13,7 +13,10 @@ Sources, in order (Wikidata is CC0; each row records its item and how it was mat
      rally / racing driver or co-driver, or sport rallying / motorsport) or by the item's English description.
      Several such candidates for one driver is left out (`ambiguous`).
 A Wikidata person matched to more than one driver is left out for all of them.
-  3. Hand-checked rows in reference/wrc/birth_dates_manual.csv (driver_id, birth_date, source), which win.
+  3. Hand-checked rows in reference/wrc/birth_dates_manual.csv (driver_id, birth_date, wikidata, evidence, source), which win.
+     `evidence` is "confirmed" (an official page, or two sites that agree) "single" (one source, none against it),
+     "disputed" (sources differ within one year; the better-supported date) or "approximate" (only the year or
+     month is known: 1 July, or the 15th).
 Responses are cached under data/cache/wikidata/; requests are spaced REQUEST_GAP seconds apart and back off
 on HTTP 429.
 
@@ -226,15 +229,17 @@ def main():
     man = os.path.join(OUT, "birth_dates_manual.csv")
     if os.path.exists(man):
         for r in csv.DictReader(open(man)):
-            rows[r["driver_id"]] = dict(birth_date=r["birth_date"], wikidata=r.get("wikidata", ""), method=f"manual: {r['source']}")
+            rows[r["driver_id"]] = dict(birth_date=r["birth_date"], wikidata=r["wikidata"], method=f"manual: {r['source']}",
+                                        evidence=r["evidence"])
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "birth_dates.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["driver_id", "name", "country", "stage_times", "birth_date", "wikidata", "method"])
+        w.writerow(["driver_id", "name", "country", "stage_times", "birth_date", "evidence", "wikidata", "method"])
         for d in sorted(info, key=lambda d: -n[d]):
             if d in rows:
                 fn, ln, full, country = info[d]
-                w.writerow([d, full, country, n[d], rows[d]["birth_date"], rows[d]["wikidata"], rows[d]["method"]])
+                w.writerow([d, full, country, n[d], rows[d]["birth_date"], rows[d].get("evidence", "wikidata"),
+                            rows[d]["wikidata"], rows[d]["method"]])
     for k in (1, 100, 300, 1000):
         ds = [d for d in info if n[d] >= k]
         m = [d for d in ds if d in rows]
