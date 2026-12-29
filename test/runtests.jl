@@ -2141,6 +2141,8 @@ end
         )
     end
 
+    include("review_fixes.jl")
+
     @testset "joint race + lap model (#128)" begin
         rng = Xoshiro(128)
         res = fetch_results(ErgastCSV(joinpath(FIXTURES, "ergast")), 2019)
@@ -2307,6 +2309,34 @@ end
         pl = Diomedes.joint_init_values(rdraw, ldraw, jd)
         @test !haskey(pl, :τ_r) && !haskey(pl, :δ_r) && pl.a == p.a && pl.δ_l == p.δ_l
         @test_throws ArgumentError joint_effects(rm, lm, jd; dev = :race)
+        # dev = :scaled (#210): the lap part continues the race part's pace scale. A driver in both parts without a
+        # deviation has the same advantage in the lap part, in %, as in the race part's last season times exp(l_κ)
+        js = joint_effects(rm, lm, jd; dev = :scaled)
+        θs = Diomedes.draw_params(Turing.sample(Xoshiro(5), js, Turing.Prior(), 1; progress = false))
+        rs = NamedTuple(Symbol(string(k)[6:end]) => v for (k, v) in pairs(θs) if startswith(string(k), "race."))
+        κL = Diomedes.season_pace_scale(rs)[end] * exp(θs.l_κ)
+        q = Diomedes.joint_drivers(θs, jd)
+        @test q.κL ≈ κL && length(q.a) == length(jd.ids) && q.a[jd.race_idx] == θs.a
+        @test q.a_lap ≈ κL .* (jd.Sl * q.a) .+ jd.Pl * q.δ                     # as `joint_model`'s, with the scale
+        on = merge(θs, (; a_l = κL .* (jd.Sl * q.a)))
+        @test all(<(1.0e-12), abs.(Diomedes.joint_drivers(on, jd).δ))
+        val(θ) = Turing.DynamicPPL.returned(js, Diomedes.joint_resume_values(θ))
+        r = val(on)
+        both = [(findfirst(==(i), jd.lap_idx), i) for i in jd.both]
+        (la, ra), (lb, rb) = both[1], both[2]
+        κ20 = Diomedes.season_pace_scale(rs)[end]
+        @test r.a_l[la] - r.a_l[lb] ≈ κ20 * (r.a[ra] - r.a[rb]) * exp(θs.l_κ)
+        # the prior: a_l ~ N(κ_L·a, τ_l) for drivers in both, N(0, κ_L·σ_a) for the others
+        lpr(θ) = Turing.DynamicPPL.logprior(js, Diomedes.joint_resume_values(θ))
+        k = findfirst(>(length(jd.race_idx)), jd.lap_idx)
+        moved = copy(θs.a_l); moved[k] += 0.1; moved[la] -= 0.2
+        @test lpr(merge(θs, (; a_l = moved))) - lpr(θs) ≈
+            logpdf(Normal(0, κL * θs.σ_a), moved[k]) - logpdf(Normal(0, κL * θs.σ_a), θs.a_l[k]) +
+            logpdf(Normal(κL * q.a[ra], θs.τ_l), moved[la]) - logpdf(Normal(κL * q.a[ra], θs.τ_l), θs.a_l[la])
+        rds = LDF(js, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = Diomedes.gap_sampler().adtype)
+        fds = LDF(js, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = AutoForwardDiff())
+        x = 0.1 .* randn(rng, LDP.dimension(rds))
+        @test LDP.logdensity_and_gradient(rds, x)[2] ≈ LDP.logdensity_and_gradient(fds, x)[2]
         # restarting a dev = :lap fit from a dev = :both draw: each driver in both keeps both effects
         let dr = (; θj..., Symbol("race.σ") => 0.3, Symbol("lap.σ") => 0.5)
             v = Diomedes.joint_restart_values(dr, jd)
