@@ -70,8 +70,8 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 
 | drivers with | matched | share of their stage times |
 |---|---|---|
-| ≥ 1 stage time | 221 of 667 | 77% |
-| ≥ 100 | 98 of 115 | 94% |
+| ≥ 1 stage time | 230 of 667 | 79% |
+| ≥ 100 | 103 of 115 | 96% |
 | ≥ 300 | 43 of 43 | 100% |
 | ≥ 1,000 | 10 of 10 | 100% |
 
@@ -79,9 +79,11 @@ A name that matches several people is left out (see below). `birth_dates_manual.
 - **Every driver with ≥ 300 stage times has a date.** `birth_dates_manual.csv` holds the hand-checked ones: from an
   official page (WRC, a team, the driver's own site), or from two that agree. Sports and rally databases may copy each
   other, so two of those are weaker evidence than they look.
-- **≥ 100 stage times, not found or only one source:** Vossen, Granados, Emilio Fernández, Alejandro Mauro, Trentin,
-  Villanueva, Marchino, Gregor Jeets, Hoelbling, Fukunaga, "Pedro", Jorge Martínez (Peru); Chwist (13 July 1983) and
-  Vasilakis (16 March 1969) have one source each.
+- **Only one source, so not used** (eWRC-results unless noted): Fukunaga (6 December 1970), Trentin (21 January 2007),
+  Mille Johansson (29 April 2005), Zoltán László (20 May 1963), Chiarani (25 February 1972), Vasilakis (16 March 1969,
+  the-sports.org).
+- **≥ 100 stage times, no date found:** Granados, Alejandro Mauro, Villanueva, Hoelbling, and Jorge Martínez of Peru
+  (July 1965, day unknown). "Pedro" races under a pseudonym and is left out on purpose.
 - **Namesakes:** a Wikidata person matched to more than one driver is wrong for at least one of them, so all are dropped
   unless a hand-checked row settles it. Both Jorge Martínezes had matched a motorcycle racer, and Diego Domínguez his
   father. Both Francisco Lópezes are left out.
