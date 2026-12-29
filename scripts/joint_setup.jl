@@ -73,22 +73,55 @@ function joint_lap_model(;
     return (; res, d, lm, lm_std, cnd, ctx)
 end
 
-"""
-    joint_heldout_model(k, K; tcirc) -> (; jm, R, L, jd, hidden, full)
+"The works a driver raced for, per row of the race part (timed, then lapped) and per driver-race of the lap part."
+function entry_teams(R, L)
+    works(s) = String(first(rsplit(s, " "; limit = 2)))
+    g, cw = R.g, R.rm.args.cov.cars
+    dr, rwk = L.lm.args.dr, L.lm.args.rw.rwk
+    race = [(g.competitors[c], e, works(cw.chassis.names[s])) for (c, e, s) in zip(vcat(g.t_comp, g.c_comp), Diomedes._row_events(g), cw.row_ch)]
+    lap = [(L.d.competitors[c], L.d.races[r], works(rwk.names[s])) for (c, r, s) in zip(dr.comp, dr.race, dr.state)]
+    return race, lap
+end
 
-The joint model without the data of fold `k` of `K` (`race_folds` over every race of both parts, #120), and the full one.
-Their parameters line up.
 """
-function joint_heldout_model(k::Int, K::Int; tcirc::Bool = true)
-    R, L = joint_race_model(), joint_lap_model(; tcirc)
-    events = sort(unique(vcat(unique(R.g.rows.event_id), L.d.races)))
-    hidden = events[Diomedes.race_folds(events, K) .== k]
+    heldout_entries(split, k, K, R, L) -> (; hidden, scored)
+
+The (driver, race) entries fold `k` of `K` hides, and those it is scored on (#120):
+- `pairs`: whole driver-team pairs of drivers who raced for two or more teams (`pair_folds`): is a driver's pace in a car
+  they were never seen in what their other cars and that car's other drivers say?
+- `races`: whole races, balanced within seasons (`race_folds`).
+- `forecast`: every lap race from a cut on (cuts at 40, 55, 70 and 85 % of the races for K = 4), scored on the next five.
+"""
+function heldout_entries(split::AbstractString, k::Int, K::Int, R, L)
+    race, lap = entry_teams(R, L)
+    all_ = unique(vcat(race, lap))
+    if split == "pairs"
+        f = Diomedes.pair_folds([(d, t) for (d, _, t) in all_], K)
+        hidden = [(d, e) for (d, e, t) in all_ if get(f, (d, t), 0) == k]
+        return (; hidden, scored = hidden)
+    elseif split == "races"
+        events = sort(unique(e for (_, e, _) in all_))
+        out = Set(events[Diomedes.race_folds(events, K) .== k])
+        hidden = [(d, e) for (d, e, _) in all_ if e in out]
+        return (; hidden, scored = hidden)
+    elseif split == "forecast"
+        n = length(L.d.races)
+        c = round(Int, n * (0.4 + 0.45 * (k - 1) / max(K - 1, 1)))
+        later, next = Set(L.d.races[(c + 1):end]), Set(L.d.races[(c + 1):min(c + 5, n)])
+        return (; hidden = [(d, e) for (d, e, _) in lap if e in later], scored = [(d, e) for (d, e, _) in lap if e in next])
+    end
+    error("unknown split $split (pairs, races, forecast)")
+end
+
+"The joint model without fold `k`'s entries (`jm`), the full one (`full`), and the entries. Their parameters line up."
+function joint_heldout_model(split, k::Int, K::Int; tcirc::Bool = true, R = joint_race_model(), L = joint_lap_model(; tcirc))
+    H = heldout_entries(split, k, K, R, L)
     jd = JointDrivers(R.g, L.d)
     full = joint_effects(R.rm, L.lm, jd; dev = :scaled)
     a = full.args
-    jm = Diomedes.joint_scaled_model(
-        Diomedes.hide_results(a.rm, hidden), Diomedes.hide_races(a.lm, intersect(hidden, L.d.races)), jd, a.lapage,
-        a.incident
-    )
-    return (; jm, R, L, jd, hidden, full)
+    jm = Diomedes.joint_scaled_model(Diomedes.hide_entries(a.rm, H.hidden), Diomedes.hide_entries(a.lm, H.hidden), jd, a.lapage, a.incident)
+    return (; jm, full, R, L, jd, H...)
 end
+
+"The name of a fold's chain."
+heldout_tag(split, k, K, tcirc) = "heldout_$(split)_K$(K)$(tcirc ? "_tcirc" : "")_fold$k"

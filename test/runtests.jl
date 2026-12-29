@@ -1978,6 +1978,20 @@ end
         @test loglik(ha) + loglik(hb) ≈ loglik(lm)
         @test isfinite(loglik(ha)) && length(ha.args.d.y) == count(!=(1), d.race) && ha.args.d.races == d.races
         @test_throws ArgumentError Diomedes.hide_races(lm, ["1900-01"])
+        # one driver out of one race: the likelihood is that of the data without their laps, measured against the rest
+        e = [(d.competitors[2], d.races[1])]
+        he = Diomedes.hide_entries(lm, e)
+        d2 = he.args.d
+        gone = (d.comp .== 2) .& (d.race .== 1)
+        @test any(gone) && d2.y == d.y[.!gone] && d2.race_n[1] == d.race_n[1] - count(gone) && d2.race_n[2:end] == d.race_n[2:end]
+        @test d2.s_race_n[1] == d.s_race_n[1] - count((d.s_comp .== 2) .& (d.s_race .== 1))
+        # hiding every driver of a race is hiding the race
+        all1 = [(c, d.races[1]) for c in d.competitors]
+        @test loglik(Diomedes.hide_entries(lm, all1)) ≈ loglik(ha) && isfinite(loglik(he))
+        # folds of driver-team pairs: movers only, a driver's teams apart
+        ps = vcat(fill(("x", "A"), 9), fill(("x", "B"), 6), fill(("y", "A"), 30), fill(("z", "A"), 8), fill(("z", "C"), 2))
+        pf = Diomedes.pair_folds(ps, 2)
+        @test Set(keys(pf)) == Set([("x", "A"), ("x", "B")]) && pf[("x", "A")] != pf[("x", "B")]
     end
 
     @testset "traffic costs by circuit (#125)" begin
