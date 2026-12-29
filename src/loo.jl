@@ -28,6 +28,11 @@ function _row_means(θ, g::GapData, sc, cov = LossCovariates(g); train = nothing
         at = at .+ h[1:nt]
         ac = ac .+ h[(nt + 1):end]
     end
+    if has_shared(g)                     # shared cars (#210)
+        hsh = shared_offsets(a, SharedCars(g))
+        at = at .+ hsh[1:length(g.t_comp)]
+        ac = ac .+ hsh[(length(g.t_comp) + 1):end]
+    end
     ct = κ[g.t_race] .* at .+ kb[g.t_race] .* b[g.t_mach]
     cc = κ[g.c_race] .* ac .+ kb[g.c_race] .* b[g.c_mach]
     if haskey(θ, :τ_dev)                  # in-season car development (#14), not scaled by κ

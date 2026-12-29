@@ -1,0 +1,8 @@
+event_id,competitor_id,field,seconds,jolpica_seconds,sources
+1965-04,,winner,8078.4,9698.4,F1DB and Wikipedia
+1968-02,,winner,8120.1,8102.1,F1DB and Wikipedia
+1970-11,,winner,8478.4,4878.4,F1DB and Wikipedia
+1977-12,peterson,gap,62.09,72.09,F1DB and Wikipedia
+1980-02,prost,gap,145.41,105.41,F1DB and Wikipedia
+1980-10,angelis,gap,74.97,62.81,F1DB and Wikipedia
+1995-06,michael_schumacher,gap,44.676,37.06,F1DB and Wikipedia

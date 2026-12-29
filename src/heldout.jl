@@ -69,12 +69,14 @@ function hide_results(rm, races)
     n = length(seen)
     # per-row fields of the row tables, timed rows first as in GapData
     cut(v) = v isa AbstractVector && length(v) == n ? v[seen] : v isa AbstractMatrix && size(v, 1) == n ? v[seen, :] : v
-    cut(x::Union{CareerRows, DevRows, CircuitRows, CarWalks}) =
+    cut(x::Union{CareerRows, DevRows, CircuitRows, CarWalks, SharedCars}) =
         typeof(x)((cut(getfield(x, f)) for f in fieldnames(typeof(x)))...)
     career = a.career_rows === nothing ? nothing : merge(a.career_rows, (; rows = cut(a.career_rows.rows)))
     c = a.cov
     cov = c.cars === nothing ? c : @set(c.cars = cut(c.cars))
     other = NamedTuple(k => cut(v) for (k, v) in pairs(a) if v isa Union{DevRows, CircuitRows})
+    sh = get(a.ext, :shared, nothing)
+    sh === nothing || (other = (; other..., ext = merge(a.ext, (; shared = cut(sh)))))
     return paceloss_effects(values(merge(a, (; g = subset_gaps(a.g, seen), cov, career_rows = career), other))...)
 end
 

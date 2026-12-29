@@ -5,7 +5,10 @@
 # flag racing laps. Excluded:
 #   - lap 1 (standing start),
 #   - race-wide slow laps (the field's median lap > SLOW_RACE × the race median:
-#     safety car, VSC, red flag) and the lap after each (the restart),
+#     safety car, VSC, red flag) and the lap after each (the restart); with `neutral`,
+#     also every lap a car ran partly under one, by the clock (#210): the median misses
+#     laps neutralised for part of their length, and a lapped car meets the safety car
+#     on another lap number than the leader,
 #   - a car's laps over STOPPAGE × its own median lap (a red-flag stoppage is in
 #     one lap per car, at different lap numbers; also very long stops), unless
 #     `stoppage = false`,
@@ -262,12 +265,16 @@ Every race must be in the table.
 are left out (`excluded[:suspension]`): red-flag suspensions and garage repairs. With `pit_switch`
 (`pit_tyre_switches`, #170), the in- and out-laps of stops between slicks and wet tyres form their own groups
 per race and switch (`<race>/inlap/to wet`).
+
+`neutral` (`neutral_laps`, #210): the `(event_id, competitor_id, lap)` run partly under a safety car, VSC or red flag,
+left out with the car's next lap as the race-wide slow laps are. `pitlane` (`pit_lane_starts()`): the
+`(event_id, competitor_id)` that started from the pit lane, whatever grid slot the results give; no start row.
 """
 function prepare_laps(
         laps::AbstractDataFrame, results::AbstractDataFrame; pits::Symbol = :recorded,
         pit_stops = nothing, machine_key = r -> string(r.machine_id, "_", r.season),
         circuits = nothing, stoppage::Bool = true, keep_laps = nothing, age_min_drivers::Int = 0,
-        alllaps::Bool = false, suspension::Real = Inf, pit_switch = nothing
+        alllaps::Bool = false, suspension::Real = Inf, pit_switch = nothing, neutral = nothing, pitlane = nothing
     )
     pits in (:recorded, :inferred) || throw(ArgumentError("pits must be :recorded or :inferred"))
     pits === :recorded && pit_stops === nothing && throw(ArgumentError("pits = :recorded needs pit_stops"))
@@ -311,7 +318,6 @@ function prepare_laps(
         slow = Set(l for (l, v) in bylap if median(v) > SLOW_RACE * base)
         # race laps exempt from the slow-lap cut (`keep_laps`, e.g. green-flag wet laps, #116)
         keep_laps === nothing || filter!(l -> (first(ev.event_id), l) ∉ keep_laps, slow)
-        skip = union(slow, Set(l + 1 for l in slow))           # restart laps too
         for car in groupby(ev, :competitor_id)
             k = (first(car.event_id), first(car.competitor_id))
             if !haskey(mkey, k)
@@ -320,12 +326,15 @@ function prepare_laps(
             car = sort(car, :lap)
             car.lap == 1:nrow(car) || continue                  # gaps in a car's laps: unusable
             times = car.time_ms
+            # the car's neutralised laps: the race-wide slow ones and, by the clock, its own; restart laps too
+            nlaps = neutral === nothing ? slow : union(slow, Set(l for l in car.lap if (k..., l) in neutral))
+            skip = union(nlaps, Set(l + 1 for l in nlaps))
             pos = hasproperty(car, :position) ? car.position : fill(missing, nrow(car))
             stops = pits === :recorded ? sort(collect(get(recorded, k, Set{Int}()))) : infer_pit_stops(times, skip)
             pitlaps = Set(vcat(stops, stops .+ 1))
             med = median(times)
             g0 = gridof[k]
-            if !ismissing(g0) && g0 >= 1 && !isempty(times)
+            if !ismissing(g0) && g0 >= 1 && !isempty(times) && (pitlane === nothing || k ∉ pitlane)
                 push!(start, (k[1], k[2], mkey[k], times[1], g0))
             end
             for l in eachindex(times)
@@ -336,7 +345,7 @@ function prepare_laps(
                     if alllaps && reason !== :lap1          # lap 1 stays the start model's
                         ip, op, neu = l in stops, l - 1 in stops, l in skip
                         t = ip ? (neu ? :inlap_neutral : :inlap) : op ? (neu ? :outlap_neutral : :outlap) :
-                            l in slow ? :neutral : l in skip ? :restart : :stoppage
+                            l in nlaps ? :neutral : l in skip ? :restart : :stoppage
                         ti = findfirst(==(t), LAP_TYPES)
                         grp = t in (:neutral, :restart) ? "$(k[1])/$(t)/lap $(l)" : "$(k[1])/$(t)"
                         # a stop switching slicks and wet tyres: its in- and out-laps grouped apart (#170)

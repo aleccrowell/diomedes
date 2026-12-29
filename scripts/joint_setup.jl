@@ -40,7 +40,8 @@ function joint_lap_model(; alllaps::Bool = true, x170::Bool = true, tcirc::Bool 
     d = prepare_laps(
         laps, res; pits = :recorded, pit_stops = rec.stops, circuits = circuit_table(), stoppage = false,
         keep_laps = Diomedes.wet_green_laps(lc), alllaps, suspension = x170 ? Diomedes.SUSPENSION : Inf,
-        pit_switch = x170 ? Diomedes.pit_tyre_switches(lc, nums) : nothing
+        pit_switch = x170 ? Diomedes.pit_tyre_switches(lc, nums) : nothing,
+        neutral = Diomedes.neutral_laps(lc, nums), pitlane = Diomedes.pit_lane_starts()
     )
     circuit = Dict(r.event_id => r.circuit_id for r in eachrow(circuit_table()))
     ctx = LapContext(

@@ -1617,6 +1617,10 @@ effects are then comparable across eras.
             end
             hdrv = hdrv === nothing ? hw : hdrv .+ hw
         end
+        if get(ext, :shared, nothing) !== nothing       # shared cars: the mean of their drivers' abilities (#210)
+            hsh = shared_offsets(σ_comp .* z_comp, ext.shared)
+            hdrv = hdrv === nothing ? hsh : hdrv .+ hsh
+        end
         πd, ρd = nothing, nothing
         if get(ext, :jdrv, false)
             # (#190) drivers' typical pace a, routine-loss offset o (logit π) and incident offset b (logit ρ),
@@ -1726,6 +1730,7 @@ function paceloss_effects(
             dsurf = surf ? DriverSurfRows(g, cov.circuits) : nothing,
             road = road ? RoadRows(g, cov.circuits) : nothing,
             roadw = roadw ? RoadBinRows(g, cov.circuits) : nothing, jdrv,
+            shared = has_shared(g) ? SharedCars(g) : nothing,
         )
     )
 end

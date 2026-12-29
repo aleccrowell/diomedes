@@ -55,12 +55,15 @@ function cumulative_laps(laps::AbstractDataFrame)
     return out
 end
 
+# the lowest partial gap that can be real, in %
+const MIN_PARTIAL_GAP = -5.0
+
 """
     partial_gaps(results, cum; min_frac = 0.25) -> DataFrame
 
 Calibrated partial-distance gaps (see the file header) of the retirements in
-`results` (an Ergast-sourced results table) with lap data in `cum` (see
-`ergast_cumulative_laps`). A retirement counts if its cause is not a non-start
+`results` (an Ergast-sourced results table) with lap data in `cum` (`racing_clock`:
+cumulative times without red-flag stoppages, or `cumulative_laps` of races without any). A retirement counts if its cause is not a non-start
 or a disqualification (see `retirement_cause`) and it completed at least
 `min_frac` of the race distance (and 2 laps) by the lap the gap is taken at.
 With `trim = k` the gap is taken k laps before the last lap completed, leaving
@@ -97,6 +100,10 @@ function partial_gaps(results::AbstractDataFrame, cum; min_frac::Real = 0.25, tr
             (Ci === nothing || length(Ci) < laps) && continue
             y_n = 100 * log(Ci[n] / Cw[n])
             shift = median(100 * (log(C[L] / Cw[L]) - log(C[n] / Cw[n])) for C in refs)
+            # a car can be ahead of the eventual winner, but not by this much: a time is wrong (Australia 2016, #210)
+            y_n + shift > MIN_PARTIAL_GAP || error(
+                "$(g.event_id[i]) $(g.competitor_id[i]): a partial gap of $(round(y_n + shift; digits = 1)) % at lap $n"
+            )
             push!(out, (g.event_id[i], g.competitor_id[i], n, L, y_n, shift, y_n + shift, cause, length(refs)))
         end
     end
