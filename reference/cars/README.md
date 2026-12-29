@@ -10,11 +10,11 @@ car-season. Rows marked "uncertain" say why in `notes`; every hand-made row cite
 
 Jolpica has no engine, and its constructor keys mix chassis-engine pairs (`cooper-climax`,
 1950s–60s) with chassis names. `scripts/cars/match_f1db.jl` matches each Jolpica race entry
-1950–2025 to the [F1DB](https://github.com/f1db/f1db) open database (release v2026.17.0), which
+1950–2026 to the [F1DB](https://github.com/f1db/f1db) open database (release v2026.23.0), which
 records the chassis constructor and engine maker of every entry. Within each race, a Jolpica row
-matches the F1DB entries whose driver surname is in its name, with ties broken by first name,
-laps and constructor. 25,383 of 25,468 rows match. The other 85 are entries that never started (0
-laps, not in F1DB's race results) and one mangled name (1976 Dutch GP, "Boy Lunger"); the model
+matches the F1DB entries of the driver with the same birth date; failing that, those whose driver's
+first name and surname are in its name. Ties are broken by laps and constructor. 25,887 of 25,974 rows match. The
+other 87 are entries that never started (0 laps, not in F1DB's race results); the model
 gives an unmatched row its car-season's most common chassis and engine.
 
 Where Jolpica's key and F1DB's constructor differ, F1DB is the more precise chassis maker: e.g.

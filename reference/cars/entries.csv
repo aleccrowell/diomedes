@@ -2160,7 +2160,6 @@ season,round,driver_id,machine_id,laps,f1db_driver,f1db_constructor,f1db_engine
 1963,1,hall,lotus-brm,20,jim-hall,lotus,brm
 1963,1,siffert,lotus-brm,3,jo-siffert,lotus,brm
 1963,1,amon,lola,0,chris-amon,lola,climax
-1963,1,phil_hill,ats,0,graham-hill,brm,brm
 1963,2,clark,lotus-climax,32,jim-clark,lotus,climax
 1963,2,mclaren,cooper-climax,32,bruce-mclaren,cooper,climax
 1963,2,gurney,brabham,31,dan-gurney,brabham,climax
@@ -2244,7 +2243,6 @@ season,round,driver_id,machine_id,laps,f1db_driver,f1db_constructor,f1db_engine
 1963,5,trevor_taylor,lotus-climax,23,trevor-taylor,lotus,climax
 1963,5,settember,scirocco,20,tony-settember,scirocco,brm
 1963,5,mclaren,cooper-climax,6,bruce-mclaren,cooper,climax
-1963,5,phil_hill,ats,0,graham-hill,brm,brm
 1963,6,surtees,ferrari,15,john-surtees,ferrari,ferrari
 1963,6,clark,lotus-climax,15,jim-clark,lotus,climax
 1963,6,ginther,brm,15,richie-ginther,brm,brm
@@ -2267,7 +2265,6 @@ season,round,driver_id,machine_id,laps,f1db_driver,f1db_constructor,f1db_engine
 1963,6,mairesse,ferrari,1,willy-mairesse,ferrari,ferrari
 1963,6,ireland,lotus-brm,1,innes-ireland,lotus,brm
 1963,6,bandini,brm,0,lorenzo-bandini,brm,brm
-1963,6,phil_hill,ats,0,graham-hill,brm,brm
 1963,7,clark,lotus-climax,86,jim-clark,lotus,climax
 1963,7,ginther,brm,86,richie-ginther,brm,brm
 1963,7,mclaren,cooper-climax,85,bruce-mclaren,cooper,climax
@@ -5707,6 +5704,7 @@ season,round,driver_id,machine_id,laps,f1db_driver,f1db_constructor,f1db_engine
 1976,12,pescarolo,surtees,74,henri-pescarolo,surtees,ford
 1976,12,stommelen,hesketh,72,rolf-stommelen,hesketh,ford
 1976,12,ickx,ensign,66,jacky-ickx,ensign,ford
+1976,12,hayje,penske,63,boy-hayje,penske,ford
 1976,12,pace,brabham-alfa_romeo,53,carlos-pace,brabham,alfa-romeo
 1976,12,laffite,ligier,53,jacques-laffite,ligier,matra
 1976,12,peterson,march,52,ronnie-peterson,march,ford
@@ -5886,7 +5884,7 @@ season,round,driver_id,machine_id,laps,f1db_driver,f1db_constructor,f1db_engine
 1977,3,ribeiro,march,66,alex-ribeiro,march,ford
 1977,3,stuck,march,55,hans-joachim-stuck,march,ford
 1977,3,mario_andretti,team_lotus,43,mario-andretti,lotus,ford
-1977,3,hayje,march,33,brett-lunger,march,ford
+1977,3,hayje,march,33,boy-hayje,march,ford
 1977,3,laffite,ligier,22,jacques-laffite,ligier,matra
 1977,3,pryce,shadow,22,tom-pryce,shadow,ford
 1977,3,zorzi,shadow,21,renzo-zorzi,shadow,ford
@@ -5972,7 +5970,7 @@ season,round,driver_id,machine_id,laps,f1db_driver,f1db_constructor,f1db_engine
 1977,7,perkins,surtees,67,larry-perkins,surtees,ford
 1977,7,purley,lec,67,david-purley,lec,ford
 1977,7,merzario,march,65,arturo-merzario,march,ford
-1977,7,hayje,march,63,brett-lunger,mclaren,ford
+1977,7,hayje,march,63,boy-hayje,march,ford
 1977,7,scheckter,wolf,62,jody-scheckter,wolf,ford
 1977,7,mass,mclaren,39,jochen-mass,mclaren,ford
 1977,7,laffite,ligier,32,jacques-laffite,ligier,matra
