@@ -1663,6 +1663,7 @@ effects are then comparable across eras.
                 season_counts
             )
         end
+        return κs[end]          # the last season's pace scale: the joint model's lap part continues from it (#210)
     else
         @addlogprob! paceloss_loglik(γ, z_comp, σ_comp, z_mach, σ_mach, σ, πr, λr, nothing, g, season_counts)
     end

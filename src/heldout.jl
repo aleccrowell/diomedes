@@ -47,14 +47,23 @@ function hide_races(lm, races)
             )
         )
     end
+    dr = a.dr
+    if dr !== nothing       # every driver-race stays, a hidden race's without laps
+        q = dr.cells
+        cells = RaceWalk(q.prev, q.first, q.boundary, q.own, q.reg, q.race, q.counts, q.names, q.lap[k], q.start[ks])
+        dr = DriverRaces(dr.comp, dr.mach, dr.race, dr.state, dr.agec, dr.abin, dr.group, dr.sizes, cells)
+    end
     xl = a.xl === nothing ? nothing :
-        OtherLaps(d2, rw === nothing ? nothing : rw.rwk; centred = a.xl.centred, τ_sd = a.xl.τ_sd)
+        OtherLaps(
+            d2, dr !== nothing ? dr.cells : rw === nothing ? nothing : rw.rwk; centred = a.xl.centred, τ_sd = a.xl.τ_sd,
+            bydriver = dr !== nothing
+        )
     inc = a.inc
     if inc !== nothing      # the driver-races left; each race's length as in the full data
         i2 = IncidentRows(d2; starts = !isempty(inc.gs), other = !isempty(inc.go))
         inc = IncidentRows(i2.gc, i2.go, i2.gs, i2.comp, i2.race, i2.n, inc.laps)
     end
-    return lap_effects(values(merge(a, (; d = d2, cond, ctx, rw, xl, inc)))...)
+    return lap_effects(values(merge(a, (; d = d2, cond, ctx, rw, xl, inc, dr)))...)
 end
 
 """

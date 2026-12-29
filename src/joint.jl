@@ -114,7 +114,8 @@ function joint_ages(rm, lm, jd::JointDrivers)
     )
     # the lap model's agec is (season age - its own centre) / 10: moved to the shared centre where the age is known
     agec_l = [d.abin[j] > 0 ? d.agec[j] + (d.comp_age[d.comp[j]] - ref[jd.lap_idx[d.comp[j]]]) / 10 : 0.0 for j in eachindex(d.y)]
-    lm2 = lap_effects(values(merge(lm.args, (; d = @set(d.agec = agec_l))))...)
+    dl = @set(d.agec = agec_l)
+    lm2 = lap_effects(values(merge(lm.args, (; d = dl, dr = lm.args.dr === nothing ? nothing : with_ages(lm.args.dr, dl))))...)
     pos = Dict(y => k for (k, y) in enumerate(g.age_years))
     miss = filter(y -> !haskey(pos, y), d.age_years)
     isempty(miss) || throw(ArgumentError("lap ages outside the race data's age bins: $(join(miss, ", "))"))
@@ -179,10 +180,17 @@ Shared:
   τ_inc·(u - mean u) as the race model's; each part keeps its own baseline and sizes.
 
 Their own versions of these terms are replaced by the shared ones.
+
+`dev = :scaled` (#210) also gives the lap part a pace scale: see `joint_scaled_model`.
 """
 function joint_effects(rm, lm, jd::JointDrivers; dev::Symbol = :lap)
-    dev in (:lap, :both) || throw(ArgumentError("dev must be :lap (one deviation, in the lap part) or :both"))
+    dev in (:lap, :both, :scaled) || throw(ArgumentError("dev must be :scaled (a scale and a deviation for the lap part), :lap (a deviation only) or :both"))
     rm2, lm2, lapage = joint_ages(rm, lm, jd)
+    if dev === :scaled
+        rm.args.pace_scale || throw(ArgumentError("dev = :scaled continues the race part's pace scale: it needs pace_scale"))
+        jd.race_idx == 1:length(jd.race_idx) || throw(ArgumentError("the race part's drivers must come first in jd.ids"))
+        return joint_scaled_model(rm2, lm2, jd, lapage, joint_incident(rm2, lm2))
+    end
     return joint_model(rm2, lm2, jd, lapage, joint_incident(rm2, lm2), dev)
 end
 
@@ -220,6 +228,78 @@ end
     race ~ to_submodel(race_given(rm, a_race, fage, jd.Sr * sl, oir))
     lap ~ to_submodel(lap_given(lm, a_lap, jd.Sl * sl, fage[lapage], oil))
     return (; a, a_race, a_lap, fage, sl, oir, oil)
+end
+
+"The prior sd of the lap part's log pace scale about the race part's last season (`joint_scaled_model`)."
+const LAP_SCALE_SD = 0.5
+
+"""
+    joint_scaled_model(rm, lm, jd, lapage, incident)
+
+The joint model with the lap part on its own pace scale (#210). In the race part a driver's ability a is multiplied by the
+season's pace scale κ, whose mean over the seasons is 1: 3.1 in 1950, 0.47 in 2020. a is in average-season units, not in
+% of a 2021 race, so the lap part needs a scale too; without one the spread of the same drivers' effects more than
+doubled from 2020 to 2021.
+
+    race part:  κ_season·(a + age + slope)
+    lap part:   κ_L·(a + age + slope) + δ,   κ_L = κ_last·exp(l_κ),   l_κ ~ N(0, LAP_SCALE_SD)
+
+- **κ_last** is the race part's last season; lap % needn't spread as finishing gaps do, so κ_L is only centred there.
+- **δ ~ N(0, τ_l)** for drivers in both parts, as in `dev = :lap`, in lap %.
+- **Sampled:** `a` for the race part's drivers and `a_l`, each lap driver's whole effect κ_L·a + δ, which the laps pin. For
+  a driver only in the laps a = a_l/κ_L, so a_l ~ N(0, κ_L·σ_a). That way κ_L doesn't stretch every lap driver's effect.
+  `joint_drivers` gives a, δ and κ_L from a draw.
+- τ_slope and τ_inc have twice the prior scale of `joint_model`: their posteriors were 1.7 and 2.3 prior sds out.
+"""
+@model function joint_scaled_model(rm, lm, jd::JointDrivers, lapage::Vector{Int}, incident::Bool = false)
+    nr, nl = length(jd.race_idx), length(jd.lap_idx)
+    ps = rm.args.ps
+    σ_a ~ truncated(Normal(0, 2ps.s); lower = 0)
+    a ~ IsoNormalVec(0.0, σ_a, nr)
+    τ_l ~ truncated(Normal(0, 0.5); lower = 0)
+    a_l ~ FlatVec(nl)
+    l_κ ~ Normal(0, LAP_SCALE_SD)
+    τ_age ~ truncated(Normal(0, 0.2ps.s); lower = 0)
+    e_age ~ StdNormalVec(length(rm.args.g.age_years) - 1)
+    fage = age_curve(τ_age, e_age, rm.args.age_basis)
+    τ_slope ~ truncated(Normal(0, ps.s); lower = 0)
+    u_slope ~ StdNormalVec(length(jd.ids))
+    sl = career_slopes(τ_slope, u_slope)
+    if incident
+        τ_inc ~ truncated(Normal(0, 1); lower = 0)
+        u_inc ~ StdNormalVec(length(jd.ids))
+        oi = τ_inc .* (u_inc .- mean(u_inc))
+        oir, oil = jd.Sr * oi, jd.Sl * oi
+    else
+        oir, oil = nothing, nothing
+    end
+    race ~ to_submodel(race_given(rm, a, fage, jd.Sr * sl, oir))
+    κL = race * exp(l_κ)
+    both = Float64.(jd.lap_idx .<= nr)
+    sd = both .* τ_l .+ (1 .- both) .* (κL * σ_a)
+    @addlogprob! (; logprior = sum(normlogpdf.((a_l .- κL .* (jd.Sl[:, 1:nr] * a)) ./ sd)) - sum(log.(sd)))
+    lap ~ to_submodel(lap_given(lm, a_l, κL .* (jd.Sl * sl), κL .* fage[lapage], oil))
+    return (; a, a_l, κL, fage, sl, oir, oil)
+end
+
+"""
+    joint_drivers(θ, jd::JointDrivers) -> (; a, a_lap, δ, κL)
+
+From a draw of a joint model (`draw_params`): every driver's shared ability `a` (in `jd.ids`' order), the lap drivers'
+effects `a_lap`, the deviations `δ` of those in both parts (`jd.both`'s order) and the lap part's pace scale. Without a
+scale (`dev = :lap`) κL is 1.
+"""
+function joint_drivers(θ, jd::JointDrivers)
+    haskey(θ, :a_l) || return (; θ.a, a_lap = jd.Sl * θ.a .+ jd.Pl * θ.δ_l, δ = θ.δ_l, κL = 1.0)
+    race = NamedTuple(Symbol(string(k)[6:end]) => v for (k, v) in pairs(θ) if startswith(string(k), "race."))
+    κL = season_pace_scale(race)[end] * exp(θ.l_κ)
+    nr = length(jd.race_idx)
+    a = vcat(θ.a, zeros(length(jd.ids) - nr))
+    for (k, i) in enumerate(jd.lap_idx)
+        i > nr && (a[i] = θ.a_l[k] / κL)
+    end
+    lap = Dict(i => θ.a_l[k] for (k, i) in enumerate(jd.lap_idx))
+    return (; a, a_lap = θ.a_l, δ = [lap[i] - κL * a[i] for i in jd.both], κL)
 end
 
 # a chain's draw `i` as a NamedTuple of its parameters (vectors as vectors)

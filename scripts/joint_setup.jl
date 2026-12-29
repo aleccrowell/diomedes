@@ -7,9 +7,13 @@ const JOINT_RACE_MODEL = "pl_durc_rw_kappa_age_big_slope_dev_circ_track_walk1_wo
 const JOINT_LAP_SEASONS = 2021:2026
 
 "The joint fit's tag for these options (output/<tag>_chain<k>_block<j>.jls)."
-joint_tag(; dev::Symbol = :lap, alllaps::Bool = true, x170::Bool = true, tcirc::Bool = false, probe::Bool = false) =
-    "joint_" * JOINT_RACE_MODEL * "_inc" * (dev === :lap ? "_lapdev" : "") * (alllaps ? "" : "_cleanlaps") *
-    (x170 ? "_x170" : "") * (tcirc ? "_tcirc" : "") * (probe ? "_probe" : "")
+joint_tag(;
+    dev::Symbol = :scaled, alllaps::Bool = true, x170::Bool = true, tcirc::Bool = true, driverrace::Bool = true,
+    probe::Bool = false
+) =
+    "joint_" * JOINT_RACE_MODEL * "_inc" * (dev === :lap ? "_lapdev" : dev === :scaled ? "_scaled" : "") *
+    (alllaps ? "" : "_cleanlaps") * (x170 ? "_x170" : "") * (tcirc ? "_tcirc" : "") * (driverrace ? "_dr" : "") *
+    (probe ? "_probe" : "")
 
 "The race part: the published race model on 1950–2020 (`res` its results, `g` its data, `s` its spec)."
 function joint_race_model()
@@ -27,10 +31,11 @@ end
 """
 The lap part on 2021–2026: recorded (reconciled) pit stops, every lap (`alllaps`), the conditions terms; with
 `x170` the #170 other-lap changes (suspension laps out, wet-switch pit laps grouped apart, centred group shifts,
-τ_x ~ N⁺(0, 20)). With `tcirc` the cost of the two closest dirty-air bins varies by circuit (#125). `lm` is the lap part as the joint model uses it, `lm_std` the lap model as the standalone lap
+τ_x ~ N⁺(0, 20)). With `tcirc` the cost of the two closest dirty-air bins varies by circuit (#125); with `driverrace`
+the laps see one pace per driver and race, with the driver's and the car's race-day scatter (#210). `lm` is the lap part as the joint model uses it, `lm_std` the lap model as the standalone lap
 fit had it (for warm-start metrics); `res` the results (names), `cnd` the conditions.
 """
-function joint_lap_model(; alllaps::Bool = true, x170::Bool = true, tcirc::Bool = false)
+function joint_lap_model(; alllaps::Bool = true, x170::Bool = true, tcirc::Bool = true, driverrace::Bool = true)
     jol = JolpicaF1()
     ss = collect(JOINT_LAP_SEASONS)
     res, laps, pits = fetch_results(jol, ss), fetch_laps(jol, ss), fetch_pit_stops(jol, ss)
@@ -59,7 +64,7 @@ function joint_lap_model(; alllaps::Bool = true, x170::Bool = true, tcirc::Bool 
     # incident process (`incident`) replaces the lap model's big losses and incident proneness
     lm = lap_effects(
         d; kw..., age = true, alllaps, big = false, dinc = false, incident = true,
-        xcentred = x170, xτ_sd = x170 ? 20.0 : 5.0
+        xcentred = x170, xτ_sd = x170 ? 20.0 : 5.0, driverrace
     )
     # the lap model as the lap fit had it (clean laps only): its layout maps that fit's adapted metric
     lm_std = lap_effects(d; kw...)
@@ -72,16 +77,16 @@ end
 The joint model without the data of fold `k` of `K` (`race_folds` over every race of both parts, #120), and the full one.
 Their parameters line up.
 """
-function joint_heldout_model(k::Int, K::Int; tcirc::Bool = false)
+function joint_heldout_model(k::Int, K::Int; tcirc::Bool = true)
     R, L = joint_race_model(), joint_lap_model(; tcirc)
     events = sort(unique(vcat(unique(R.g.rows.event_id), L.d.races)))
     hidden = events[Diomedes.race_folds(events, K) .== k]
     jd = JointDrivers(R.g, L.d)
-    full = joint_effects(R.rm, L.lm, jd; dev = :lap)
+    full = joint_effects(R.rm, L.lm, jd; dev = :scaled)
     a = full.args
-    jm = Diomedes.joint_model(
+    jm = Diomedes.joint_scaled_model(
         Diomedes.hide_results(a.rm, hidden), Diomedes.hide_races(a.lm, intersect(hidden, L.d.races)), jd, a.lapage,
-        a.incident, a.dev
+        a.incident
     )
     return (; jm, R, L, jd, hidden, full)
 end
