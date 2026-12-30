@@ -24,9 +24,14 @@ function race_row_terms(θ, jm)
     rm, jd = jm.args.rm, jm.args.jd
     g, cov, t = rm.args.g, rm.args.cov, shared_terms(θ, jm)
     ψ = merge(θ.race, (; a_comp = θ.a))
-    μt, μc = Diomedes._row_means(ψ, g, Diomedes.season_counts(g), cov)
+    # development and circuit slopes from the model's own columns: `_row_means` would rebuild them from the rows left in a
+    # held-out fit, centred otherwise, and can't when a race has none
+    μt, μc = Diomedes._row_means(Base.structdiff(ψ, NamedTuple{(:τ_dev, :τ_cx)}), g, Diomedes.season_counts(g), cov)
     κ, rows, races = Diomedes.race_pace_scale(θ.race, cov), rm.args.career_rows.rows, vcat(g.t_race, g.c_race)
-    h = κ[races] .* Diomedes.driver_offsets(rows, t.fage, jd.Sr * t.sl)
+    sc, dev = Diomedes.season_counts(g), rm.args.dev_rows
+    h = κ[races] .* Diomedes.driver_offsets(rows, t.fage, jd.Sr * t.sl) .+
+        Diomedes.dev_trends(θ.race.τ_dev, θ.race.u_dev, g, sc)[dev.mach] .* dev.posc .+
+        Diomedes.circuit_offsets(Diomedes.circuit_slopes(θ.race.τ_cx, θ.race.u_cx, g, sc), rm.args.circ_rows)
     h = h .- [mean(h[races .== r]) for r in eachindex(g.races)][races]        # as every term, relative to the race's mean
     πr, λr = Diomedes.race_loss(θ.race, cov, rm.args.loss_duration, rm.args.era)
     return (;

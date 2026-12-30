@@ -60,7 +60,9 @@ println("rows seen: $(length(g1.y) + length(g1.lo)) of $(length(full.args.rm.arg
 if "dry" in ARGS
     DP = Turing.DynamicPPL
     vi = last(DP.init!!(jm, DP.VarInfo(jm), init, DP.UnlinkAll()))
-    @printf("start: log prior %.1f, log likelihood %.1f; from the row terms %.1f\n", DP.getlogprior(vi), DP.getloglikelihood(vi), sum(rows_loglik(nest(), jm)))
+    own = sum(rows_loglik(nest(), jm))
+    @printf("start: log prior %.1f, log likelihood %.4f; from the row terms %.4f\n", DP.getlogprior(vi), DP.getloglikelihood(vi), own)
+    isapprox(own, DP.getloglikelihood(vi); rtol = 1.0e-8) || error("the row terms, which score the fit, differ from the model")
     exit()
 end
 t = @elapsed ch = Diomedes.run_nuts_checkpointed(
