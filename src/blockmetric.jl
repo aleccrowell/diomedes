@@ -112,13 +112,16 @@ end
 NUTS (AdvancedHMC via `externalsampler`, uncompiled ReverseDiff) with the block
 metric `M0` and step size `ϵ`. With `adapt`, Stan's windowed adaptation of the step
 size and of the metric (diagonal plus the dense block, `BlockCovAdaptor`), as
-Turing's `NUTS` does for a diagonal one; without, both stay fixed (as `fixed_nuts`).
+Turing's `NUTS` does for a diagonal one; without, both stay fixed (as `fixed_nuts`);
+with `adapt = :step` the metric stays and the step size adapts.
 """
-function block_nuts(M0::BlockInvMetric, ϵ::Real; δ::Real = 0.8, adapt::Bool = true)
+function block_nuts(M0::BlockInvMetric, ϵ::Real; δ::Real = 0.8, adapt::Union{Bool, Symbol} = true)
+    adapt isa Bool || adapt === :step || throw(ArgumentError("adapt is true, false or :step"))
     metric = rank_update_metric(M0)
     integrator = AdvancedHMC.Leapfrog(Float64(ϵ))
     κ = AdvancedHMC.HMCKernel(AdvancedHMC.Trajectory{AdvancedHMC.MultinomialTS}(integrator, AdvancedHMC.GeneralisedNoUTurn()))
-    adaptor = adapt ? AdvancedHMC.StanHMCAdaptor(BlockCovAdaptor(M0), AdvancedHMC.StepSizeAdaptor(δ, integrator)) :
+    adaptor = adapt === :step ? AdvancedHMC.StepSizeAdaptor(δ, integrator) :
+        adapt ? AdvancedHMC.StanHMCAdaptor(BlockCovAdaptor(M0), AdvancedHMC.StepSizeAdaptor(δ, integrator)) :
         AdvancedHMC.NoAdaptation()
     return externalsampler(AdvancedHMC.HMCSampler(κ, metric, adaptor); adtype = gap_sampler().adtype)
 end

@@ -12,14 +12,16 @@
 # Chain k starts from `start` (default output/start_chain<k>.jls): the last draw, metric and step size of a chain of an
 # earlier fit, with a label per entry, carried to this model and data by label (joint_labels.jl, joint_carry.jl).
 # It is saved in blocks (`run_nuts_checkpointed`) as output/<tag>_chain<k>_block<j>.jls, and a rerun continues.
+# With `warm=<path>` it starts instead from a draw of this very model (joint_metric.jl writes one per chain: `values`, the
+# block metric `Minv` and `ϵ`): the metric is kept, warm-up tunes the step size only and forgets the start.
 # `step=<x>` samples the blocks not yet saved (after the first) at this step size. `dry` stops after the starting point.
 # Versions of this script before #210 also started from the separate race and lap fits, and grew a fit by new races.
 using Diomedes, Statistics, Printf, Random, Serialization, CSV, DataFrames
 import Turing
 import MCMCDiagnosticTools as MDT
-include("gap_data.jl"); include("joint_setup.jl"); include("joint_labels.jl"); include("joint_carry.jl")
+include("gap_data.jl"); include("joint_setup.jl"); include("joint_labels.jl"); include("joint_carry.jl"); include("joint_terms.jl")
 
-const OPTIONS = ["draws", "warmup", "block", "delta", "start", "step", "n", "tcirc", "driverrace", "x170", "alllaps", "tag"]
+const OPTIONS = ["draws", "warmup", "block", "delta", "start", "step", "n", "tcirc", "driverrace", "x170", "alllaps", "tag", "warm"]
 for a in filter(a -> occursin('=', a), ARGS)
     String(first(split(a, "="))) in OPTIONS || error("unknown option $a (known: $(join(OPTIONS, ", ")))")
 end
@@ -61,9 +63,24 @@ if action == "bench"
 elseif action == "chain"
     k = parse(Int, args[2])
     (; L, jd, jm) = joint()
-    start = deserialize(opt("start", "output/start_chain$k.jls"))
-    v, M0 = joint_carry(start, jm)
-    init, δ = Turing.InitFromParams(v), parse(Float64, opt("delta", "0.8"))
+    δ, warm = parse(Float64, opt("delta", "0.8")), opt("warm", "")
+    if isempty(warm)
+        start = deserialize(opt("start", "output/start_chain$k.jls"))
+        v, M0 = joint_carry(start, jm)
+        external = lap_warm_sampler(M0, start.ϵ / 2; δ)
+    else
+        start = deserialize(warm)
+        vr, n = Diomedes.varranges(jm)
+        length(start.Minv) == n && all(q -> length(start.values[q]) == length(vr[q]), keys(vr)) || error("$warm is of another model")
+        v, M0 = nest_draw((; (Symbol(q) => start.values[q] for q in keys(vr))...)), start.Minv
+        # a name the model doesn't know would be drawn from the prior without a word
+        DP = Turing.DynamicPPL
+        lp = DP.getlogjoint(last(DP.init!!(jm, DP.VarInfo(jm), Turing.InitFromParams(v), DP.UnlinkAll())))
+        println("start: log density $(round(lp; digits = 1)), $(round(start.logjoint; digits = 1)) in the run it is from"); flush(stdout)
+        abs(lp - start.logjoint) < 500 || error("the start is not the draw it was made from")
+        external = Diomedes.block_nuts(M0, start.ϵ; δ, adapt = :step)
+    end
+    init = Turing.InitFromParams(v)
     println("$tag chain $k: $(length(M0)) parameters; $jd; $(L.d)"); flush(stdout)
     if "dry" in ARGS
         DP = Turing.DynamicPPL
@@ -74,7 +91,7 @@ elseif action == "chain"
     t = @elapsed ch = Diomedes.run_nuts_checkpointed(
         jm, init, "output/$(tag)_chain$(k)"; n_samples = parse(Int, opt("draws", "1000")),
         n_adapts = parse(Int, opt("warmup", "300")), δ, block = parse(Int, opt("block", "25")), seed = 10 + k,
-        progress_log = stdout, log_every = 25, external = lap_warm_sampler(M0, start.ϵ / 2; δ),
+        progress_log = stdout, log_every = 25, external,
         fixed_step = isempty(opt("step", "")) ? nothing : parse(Float64, opt("step", ""))
     )
     println("chain $k: $(round(t / 60; digits = 1)) min, mean leapfrog steps per draw $(round(mean(ch[:n_steps]); digits = 1))")
