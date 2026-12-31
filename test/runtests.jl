@@ -1811,6 +1811,13 @@ end
         h = Diomedes.AdvancedHMC.Hamiltonian(m, x -> 0.0, x -> (0.0, zero(x)))
         r = randn(rng, n)
         @test Diomedes.AdvancedHMC.∂H∂r(h, r) ≈ want * r
+        @test Diomedes.AdvancedHMC.neg_energy(h, r, zeros(n)) ≈ -(r' * want * r) / 2
+        # B only gathers and scatters: the same numbers as the dense selection matrix, without
+        # its n × k memory traffic at every leapfrog step (#210)
+        @test m.B isa Diomedes.SelectRows && Matrix(m.B) == Float64[idx[j] == i for i in 1:n, j in 1:3]
+        @test m.B' * r == Matrix(m.B)' * r && m.B * r[1:3] == Matrix(m.B) * r[1:3]
+        @test_throws DimensionMismatch m.B' * r[1:3]
+        @test_throws DimensionMismatch m.B * r
         R = reduce(hcat, [Diomedes.AdvancedHMC.rand_momentum(rng, m, Diomedes.AdvancedHMC.GaussianKinetic(), zeros(n)) for _ in 1:20_000])
         @test maximum(abs.(cov(R; dims = 2) .- inv(want))) < 0.1 * maximum(abs.(inv(want)))
         # the adaptor estimates the block's covariance and every coordinate's variance
@@ -1874,6 +1881,17 @@ end
             warm = (; Minv = fill(0.5, 10), ϵ = 0.2)
         )
         @test Diomedes.read_block(joinpath(dir3, "t_block1.jls")).Minv isa BlockInvMetric
+        # adapt = :step: warm-up tunes the step size and leaves the metric alone
+        dir4 = mktempdir()
+        Diomedes.run_nuts_checkpointed(
+            bm, Turing.InitFromParams((; μ = 0.0, z = zeros(6), s = 1.0, v = zeros(2))),
+            joinpath(dir4, "t"); n_samples = 20, n_adapts = 60, block = 20,
+            external = Diomedes.block_nuts(b1.Minv, 0.001; adapt = :step)
+        )
+        b4 = Diomedes.read_block(joinpath(dir4, "t_block1.jls"))
+        @test b4.Minv.idx == b1.Minv.idx && b4.Minv.block ≈ b1.Minv.block && b4.Minv.diag ≈ b1.Minv.diag
+        @test b4.ϵ > 0.01
+        @test_throws ArgumentError Diomedes.block_nuts(b1.Minv, 0.1; adapt = :metric)
         @test Diomedes.lap_warm_sampler(b1.Minv, b1.ϵ) isa typeof(Diomedes.block_nuts(b1.Minv, b1.ϵ))
         @test_throws ArgumentError Diomedes.run_nuts_checkpointed(
             bm, Turing.InitFromParams((; μ = 0.0, z = zeros(6), s = 1.0, v = zeros(2))),

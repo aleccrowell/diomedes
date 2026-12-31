@@ -16,7 +16,7 @@
 # block metric `Minv` and `ϵ`): the metric is kept, warm-up tunes the step size only and forgets the start.
 # `step=<x>` samples the blocks not yet saved (after the first) at this step size. `dry` stops after the starting point.
 # Versions of this script before #210 also started from the separate race and lap fits, and grew a fit by new races.
-using Diomedes, Statistics, Printf, Random, Serialization, CSV, DataFrames
+using Diomedes, LinearAlgebra, Statistics, Printf, Random, Serialization, CSV, DataFrames
 import Turing
 import MCMCDiagnosticTools as MDT
 include("gap_data.jl"); include("joint_setup.jl"); include("joint_labels.jl"); include("joint_carry.jl"); include("joint_terms.jl")
@@ -61,6 +61,7 @@ if action == "bench"
     end
     @printf("joint model: %d parameters (%s); gradient %.0f ms (mean of %d)\n", length(x), string(jd), 1000t / n, n)
 elseif action == "chain"
+    LinearAlgebra.BLAS.set_num_threads(1)     # four chains on four cores
     k = parse(Int, args[2])
     (; L, jd, jm) = joint()
     δ, warm = parse(Float64, opt("delta", "0.8")), opt("warm", "")
