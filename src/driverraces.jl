@@ -161,12 +161,21 @@ ReverseDiff.@grad_from_chainrules _driver_race_logpdf(
 )
 
 """
-    walk_mean_logpdf(xs, sd, rwk::RaceWalk) -> Real
+    walk_centred_logpdf(xr, sd, rwk::RaceWalk) -> Real
 
-What conditioning a race walk on zero mean state per race adds to its log density (#210). The states' level is pinned at
-each race (`RACE_MEAN_PIN`), so the walk's own density of the race means has to come out: with it in, every race held one
-step too many and the step sd came out about 5 % low. Race r's mean, given the race before, is N(p, V) with p the mean of
-the states' predecessors and V = Σ sd² / n²; minus its log density at 0 is (log V + p²/V) / 2 (and a constant).
+The log density of a race walk's states given that each race's mean state is 0 (#210), at states `xr` that have it
+(`center_by`). Only then is it a density: at states with other means the part that takes the means' own density out grows
+as (mean / step sd)², and with a small step sd no pin on the means holds them (a chain of the first fit ran off so).
+"""
+walk_centred_logpdf(xr, sd, rwk::RaceWalk) = walk_states_logpdf(xr, sd, rwk.prev) + walk_mean_logpdf(xr, sd, rwk)
+
+"""
+    walk_mean_logpdf(xr, sd, rwk::RaceWalk) -> Real
+
+What conditioning a race walk on zero mean state per race adds to its log density at states `xr` with zero means: the
+walk's own density of the race means comes out (with it in, every race held one step too many and the step sd came out
+about 5 % low). Race r's mean, given the race before, is N(p, V) with p the mean of the states' predecessors and
+V = Σ sd² / n²; minus its log density at 0 is (log V + p²/V) / 2 (and a constant).
 """
 function walk_mean_logpdf(xs, sd, rwk::RaceWalk)
     first_of = [findfirst(==(r), rwk.race) for r in eachindex(rwk.counts)]

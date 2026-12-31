@@ -112,6 +112,29 @@ end
     # … and as a function of the step sd, where the factor matters (it was one step sd per race too many)
     at(s, v) = (q = [1.0, 1.0, s, s]; Diomedes.walk_states_logpdf([0.3, -0.3, v, -v], q, w2.prev) + Diomedes.walk_mean_logpdf([0.3, -0.3, v, -v], q, w2))
     @test at(0.2, 0.4) - at(0.1, 0.4) ≈ logpdf(Normal(0.3, 0.2 / √2), 0.4) - logpdf(Normal(0.3, 0.1 / √2), 0.4)
+    # against the walk's joint Gaussian conditioned on its race means, at any step sd: 4 cars, 3 races, one car missing
+    # race 2, one new at race 3 (so that the predecessors' mean isn't 0)
+    race, prev = [1, 1, 1, 2, 2, 3, 3, 3, 3], [0, 0, 0, 1, 2, 4, 5, 3, 0]
+    w3 = Diomedes.RaceWalk(prev, prev .== 0, zeros(9), zeros(9), zeros(9), race, [3, 2, 4], fill("", 9), Int[], Int[])
+    P = [prev[i] == j ? 1.0 : 0.0 for i in 1:9, j in 1:9]
+    M = [race[j] == r ? 1 / w3.counts[r] : 0.0 for r in 1:3, j in 1:9]
+    N = nullspace(M)
+    gap = map((1.0e-3, 0.05, 1.0)) do s
+        sd3 = ifelse.(prev .== 0, 1.0, s)
+        # race by race, the states less their mean direction (B): a normal given the race before
+        byrace(x) = sum(1:3) do r
+            i = findall(==(r), race)
+            B = nullspace(ones(1, length(i)))
+            K = Symmetric(B' * Diagonal(1 ./ sd3[i] .^ 2) * B)
+            e = B' * x[i] - K \ (B' * ((P * x)[i] ./ sd3[i] .^ 2))
+            (logdet(K) - e' * K * e) / 2
+        end
+        x1, x2 = N * (s .* randn(Xoshiro(1), 6)), N * (s .* randn(Xoshiro(2), 6))
+        d = [Diomedes.walk_centred_logpdf(x, sd3, w3) - byrace(x) for x in (x1, x2)]
+        @test d[1] ≈ d[2]
+        d[1]
+    end
+    @test gap[1] ≈ gap[2] ≈ gap[3]
 end
 
 @testset "laps neutralised by the clock, pit-lane starts (#210)" begin

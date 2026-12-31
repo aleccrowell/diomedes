@@ -1663,13 +1663,14 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         δ_reg ~ truncated(Normal(0, 1); lower = 0)
         # (as a prior term: a plain number would count towards the log likelihood, and so LOO)
         sd_cr = race_walk_sd(τ_cr, τ_co, σ0_ch, δ_own, δ_reg, rwk)
-        Turing.@addlogprob! (; logprior = walk_states_logpdf(xs, sd_cr, rwk.prev))
-        dr === nothing || Turing.@addlogprob! (; logprior = walk_mean_logpdf(xs, sd_cr, rwk))
         xr = center_by(xs, rwk.race, rwk.counts)
+        # with `dr` the walk is conditioned on zero race means, and so taken at the centred states
+        Turing.@addlogprob! (; logprior = dr === nothing ? walk_states_logpdf(xs, sd_cr, rwk.prev) : walk_centred_logpdf(xr, sd_cr, rwk))
         # Each race's mean state is absorbed by its intercept, so only the walk prior sets it: a
         # 326-race random walk, too ill-conditioned for a diagonal metric (probe 108d, depth 10).
         # Pinned softly near zero (sd RACE_MEAN_PIN per state); the likelihood doesn't see it.
-        Turing.@addlogprob! (; logprior = -sum(abs2, xs .- xr) / (2 * RACE_MEAN_PIN^2))
+        # With `dr` the walk doesn't see it either: the pin is then all it has, at the states' own scale.
+        Turing.@addlogprob! (; logprior = -sum(abs2, xs .- xr) / (2 * (dr === nothing ? RACE_MEAN_PIN : RACE_MEAN_PIN_DR)^2))
         # No engine walk: beside a works' chassis walk, which takes each season's change, only
         # customer engines told it apart, and its scales went to zero (probe 108f, all chains).
         b = 0 .* a_π .+ zeros(length(d.machines))             # no car-season part: a tracked placeholder
@@ -1931,6 +1932,7 @@ end
 # Step sd of each race-level chassis state: a works' first race σ0; within a season
 # τ_cr per race; across an off-season τ_co·exp(δ_own·own + δ_reg·reg)
 const RACE_MEAN_PIN = 0.02
+const RACE_MEAN_PIN_DR = 0.1     # where the race means are free of everything else (`walk_centred_logpdf`)
 
 # Log density of walk states x whose state k is N(x[prev[k]], sd[k]) (N(0, sd[k]) at a walk's start).
 walk_states_logpdf(x, sd, prev::Vector{Int}) = sum(normlogpdf.(walk_diffs(x, prev) ./ sd)) - sum(log.(sd))
