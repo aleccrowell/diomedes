@@ -20,11 +20,11 @@ jobs:
         version: ['1.13']
         os: [ubuntu-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: julia-actions/setup-julia@v2
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
         with:
           version: ${{ matrix.version }}
-      - uses: julia-actions/cache@v2
+      - uses: julia-actions/cache@v3
       - uses: julia-actions/julia-buildpkg@v1
       # Fast, offline suite. Slow (NUTS) and network tests are opt-in via
       # DIOMEDES_SLOW_TESTS / DIOMEDES_NETWORK_TESTS and are not run here.
@@ -39,11 +39,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: julia-actions/setup-julia@v2
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
         with:
           version: '1.13'
-      - uses: julia-actions/cache@v2
+      - uses: julia-actions/cache@v3
       # docs/Project.toml takes Diomedes from the checkout ([sources]). The build
       # fails on an exported name without a docstring, a broken cross-reference
       # or a failing doctest.
@@ -51,7 +51,7 @@ jobs:
       - run: julia --project=docs docs/make.jl
       # Every figure must render from the built pages with their own scripts
       # (RequireJS, Vega from the CDN) before the site is published (#56).
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - run: npm ci --prefix docs/test
