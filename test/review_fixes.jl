@@ -210,12 +210,20 @@ end
     v1, g1 = LDP.logdensity_and_gradient(rd, x)
     v2, g2 = LDP.logdensity_and_gradient(fd, x)
     @test v1 ≈ v2 && isapprox(g1, g2; rtol = 1.0e-7, atol = 1.0e-8)
+    # a race whose laps are nearly all held up (the loss share rounds to 1), or none of them: still a true gradient
+    for s in (300.0, -3000.0)
+        y = copy(x); y[first(rg.κπ_r.range)] = s
+        v, g = LDP.logdensity_and_gradient(rd, y)
+        @test isfinite(v) && all(isfinite, g)
+        u = [0.1 * sin(3.1i) for i in 1:n]
+        @test isapprox((LDP.logdensity(rd, y .+ 1.0e-6 .* u) - LDP.logdensity(rd, y .- 1.0e-6 .* u)) / 2.0e-6, dot(g, u); rtol = 1.0e-4)
+    end
     # races at the shared slopes: the same likelihood as the model without the term
     x[rg.κπ_r.range] .= x[first(rg.κ_fp.range)]; x[rg.κλ_r.range] .= x[last(rg.κ_fp.range)]
     x0 = zeros(n0)
     foreach(k -> x0[rg0[k].range] = x[rg[k].range], keys(rg0))
     H(s) = Turing.truncated(Normal(0, s); lower = 0)
-    want = nr * (logpdf(Normal(0, 0.4), 0.0) + logpdf(Normal(0, 0.1), 0.0)) + logpdf(H(0.5), 0.4) + logpdf(H(0.2), 0.1)
+    want = nr * (logpdf(Normal(0, 0.4), 0.0) + logpdf(Normal(0, 0.1), 0.0)) + logpdf(H(2.0), 0.4) + logpdf(H(0.5), 0.1)
     @test LDP.logdensity(LDF(m), x) - LDP.logdensity(LDF(m0), x0) ≈ want
     @test_throws ArgumentError lap_effects(d; kw..., ctx = LapContext(c.tbin, c.tnames, zeros(length(d.y)), true, false, true), racekappa = true)
 end

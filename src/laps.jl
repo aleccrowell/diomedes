@@ -809,6 +809,10 @@ end
 # or each race its own (`racekappa`), the π slopes first
 @inline κ_row(κ, k, r) = length(κ) == 2 ? k : (k - 1) * (length(κ) ÷ 2) + r
 
+# logistic(x) kept inside (0, 1): from x ≈ 37 it rounds to 1 and ∂ℓ/∂q is 0/0 (every trajectory through such a race
+# failed in the first `racekappa` trial, #210). The value keeps its exact log weights (log q, log(1 - q)).
+@inline open_logistic(x) = clamp(logistic(x), floatmin(Float64), prevfloat(1.0))
+
 # One clean lap's shortfall-branch derivatives scattered into the gradients: pμ, pπ and pλ are
 # ∂ℓ/∂μ, ∂ℓ/∂q and ∂ℓ/∂λ_lap at the lap's q, λ_lap and the base q_b, λ_b (see `lap_loglik`)
 @inline function _short_scatter!(g, j, r, c, m, nc, nm, pμ, pπ, pλ, q, λl, qb, λb, f, big, cshort, πr, λr, ctx, cond, d)
@@ -860,7 +864,7 @@ function _lap_pass!(
             f = ctx.fpace ? ctx.fp[j] : 0.0         # the field pace on the shortfall, per lap
             cq, cλ = cshort ? cond_short(cv, cond, j) : (0.0, 0.0)   # wet tyres and rain on the shortfall (#116)
             x = xb + κπ * f + cq
-            q = logistic(x)
+            q = open_logistic(x)
             lq = (-log1pexp(x), x - log1pexp(x))
             λl = λb * exp(κλ * f + cλ)
             qb = logistic(xb)
@@ -899,7 +903,7 @@ function _lap_pass!(
             q, lq = πr[r], lqr[r]
         elseif (r, c) != rc_last
             x = Lr[r] + πd[c]
-            q = logistic(x)
+            q = open_logistic(x)
             lq = (-log1pexp(x), x - log1pexp(x))
             rc_last = (r, c)
         end
@@ -1524,7 +1528,7 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
 - `raceloss` (#210): each race's own share and size of the laps' losses, logit π_r ~ N(the shared mean, τ_rl[1]) and
   log λ_r ~ N(…, τ_rl[2]), τ_rl ~ half-N(0, 1); the shared mean is a_π and a_λ with the `track` terms.
 - `racekappa` (#210): each race's own slopes of the shortfall on the field pace, κπ_r ~ N(κ_fp[1], τ_κr[1]) and
-  κλ_r ~ N(κ_fp[2], τ_κr[2]), τ_κr ~ half-N(0, (0.5, 0.2)).
+  κλ_r ~ N(κ_fp[2], τ_κr[2]), τ_κr ~ half-N(0, (2, 0.5)).
 """
 @model function lap_effects(
         d::LapData, mach_counts::Vector{Int}, age_basis, tyres::Bool, slopes::Bool, dev::Bool,
@@ -1735,7 +1739,7 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         φ = β_fp .+ τ_fp .* center_by(u_fp, d.mach_season, mach_counts)
         κ_fp ~ StdNormalVec(2)  # the field pace on the shortfall's logit π and log λ (used with `short`)
         if racekappa        # each race its own, around those (#210): wet spells disagree on them, so one pair had two solutions
-            τ_κr ~ arraydist([truncated(Normal(0, s); lower = 0) for s in (0.5, 0.2)])   # their spreads: on logit π, on log λ
+            τ_κr ~ arraydist([truncated(Normal(0, s); lower = 0) for s in (2.0, 0.5)])   # their spreads: on logit π, on log λ
             κπ_r ~ FlatVec(length(d.races))
             κλ_r ~ FlatVec(length(d.races))
             Turing.@addlogprob! (;
