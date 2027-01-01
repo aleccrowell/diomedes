@@ -22,7 +22,7 @@ function joint_labels(rm, lm, jd)
     for k in ("race.z_en", "race.xs_en", "race.zl_en", "race.zn_en")
         L[k] = String.(cw.engine.names)
     end
-    for k in ("lap.γ", "lap.δ", "lap.γ1", "lap.u_rd")
+    for k in ("lap.γ", "lap.δ", "lap.γ1", "lap.u_rd", "lap.lπ_r", "lap.lλ_r")
         L[k] = d.races
     end
     for k in ("lap.u_td", "lap.u_sd", "lap.u_wetd")

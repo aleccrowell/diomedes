@@ -149,3 +149,39 @@ end
     cond = DataFrame(event_id = "e", driver_number = [1, 1, 2], lap = [3, 4, 4], neutral = [1, 0, 1])
     @test Diomedes.neutral_laps(cond, Dict(("e", 1) => "a", ("e", 2) => "b")) == Set([("e", "a", 3), ("e", "b", 4)])
 end
+
+@testset "each race's own loss share and size (#210)" begin
+    lt, rows = lap_golden_data()
+    LDF, LDP = Turing.DynamicPPL.LogDensityFunction, Turing.LogDensityProblems
+    d = prepare_laps(lt, rows; pits = :inferred, alllaps = true)
+    c = LapContext(d, lt; traffic = true)
+    ctx = LapContext(c.tbin, c.tnames, [0.4 * sin(0.9j) for j in eachindex(d.y)], true, true, true)
+    kw = (; starts = true, slopes = true, ctx, cond = lap_golden_conditions(d, lt), alllaps = true, incident = true)
+    m0, m = lap_effects(d; kw...), lap_effects(d; kw..., raceloss = true)
+    nr = length(d.races)
+    # races at the shared values: the same likelihood as the model without the term
+    vn(model) = Turing.DynamicPPL.link!!(Turing.DynamicPPL.VarInfo(Xoshiro(3), model), model)
+    rd, fd = LDF(m; adtype = Diomedes.gap_sampler().adtype), LDF(m; adtype = AutoForwardDiff())
+    rg, rg0 = NamedTuple(getfield(rd, :_varname_ranges)), NamedTuple(getfield(LDF(m0), :_varname_ranges))
+    n, n0 = LDP.dimension(rd), LDP.dimension(LDF(m0))
+    @test n == n0 + 2nr + 2
+    x = lap_golden_x(n)
+    for (k, r) in pairs(rg)
+        s = string(k)
+        (startswith(s, "σ") || startswith(s, "τ") || k in (:δ_own, :δ_reg, :δ_λi)) && (x[r.range] .= 0.3 .+ abs.(x[r.range]))
+    end
+    x[rg.a_πi.range] .= -1.0
+    x[rg.τ_rl.range] .= [0.8, 0.4]
+    v1, g1 = LDP.logdensity_and_gradient(rd, x)
+    v2, g2 = LDP.logdensity_and_gradient(fd, x)
+    @test v1 ≈ v2 && isapprox(g1, g2; rtol = 1.0e-7, atol = 1.0e-8)
+    x[rg.lπ_r.range] .= x[rg.a_π.range]; x[rg.lλ_r.range] .= x[rg.a_λ.range]
+    x0 = zeros(n0)
+    foreach(k -> x0[rg0[k].range] = x[rg[k].range], keys(rg0))
+    H = Turing.truncated(Normal(0, 1); lower = 0)
+    want = nr * (logpdf(Normal(0, 0.8), 0.0) + logpdf(Normal(0, 0.4), 0.0)) + logpdf(H, 0.8) + logpdf(H, 0.4)
+    @test LDP.logdensity(LDF(m), x) - LDP.logdensity(LDF(m0), x0) ≈ want
+    # one race's share only moves that race's laps; the prior is the normal one
+    e = [0.3, -0.7, 1.1]
+    @test Diomedes.race_loss_logpdf(e, 0.6) ≈ sum(logpdf.(Normal(0, 0.6), e))
+end

@@ -49,6 +49,8 @@ function draw_truth(rng, v, jm)
     l = merge(
         l, (;
             xt_cr = x .+ lm.args.rw.W * (al .- mean(al)), δ = l.μ_δ .+ l.τ_δ .* randn(rng, length(l.δ)),
+            lπ_r = l.a_π .+ d.race_track * l.β_track_π .+ 1.0 .* randn(rng, length(d.races)),
+            lλ_r = l.a_λ .+ d.race_track * l.β_track_λ .+ 0.4 .* randn(rng, length(d.races)), τ_rl = [1.0, 0.4],
             ν_x = l.μ_x[xl.gt] .+ l.τ_x[xl.gt] .* randn(rng, length(xl.gt)),
         )
     )
@@ -86,7 +88,7 @@ end
 function setup()
     y0, y1 = split(opt("race", "2010-2020"), "-")
     l0, l1 = parse.(Int, split(opt("laps", "2021") * "-" * opt("laps", "2021"), "-"))[[1, end]]
-    f = "output/sim_setup_$(y0)_$(y1)_$(l0)_$(l1).jls"
+    f = "output/sim_setup_rl_$(y0)_$(y1)_$(l0)_$(l1).jls"
     if !isfile(f)
         serialize(f, (joint_race_model(; mode = "jolpica$y0-$y1+partial"), joint_lap_model(; seasons = l0:l1)))
     end
@@ -149,6 +151,7 @@ elseif action == "report"
     cen(x) = x .- mean(x)
     covers("race drivers", t -> cen(t.a)); covers("lap drivers", t -> cen(t.a_l)); covers("driver-races", t -> cen(t.lap.t_dr))
     covers("cars' drift", t -> last(lap_race_means(t, js))); covers("race cars", t -> t.race.b_mach)
+    covers("races' loss share", t -> t.lap.lπ_r); covers("races' loss size", t -> t.lap.lλ_r)
     covers("traffic by circuit", t -> D.traffic_circuit_devs(t.lap.τ_tc, t.lap.u_tc, length(js.args.lm.args.ctx.tcirc)))
 else
     error("unknown action $action (check, fit, report)")

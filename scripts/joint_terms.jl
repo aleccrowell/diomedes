@@ -76,6 +76,7 @@ function lap_row_terms(θ, jm)
     bsh = D.short_blocks(nc, nm)
     sh = l.τ_sh[bsh] .* D.center_by(l.u_sh, bsh, [nc, nm, nc, nm])
     πr, λr = logistic.(l.a_π .+ d.race_track * l.β_track_π), exp.(l.a_λ .+ d.race_track * l.β_track_λ)
+    haskey(l, :lπ_r) && ((πr, λr) = (logistic.(l.lπ_r), exp.(l.lλ_r)))          # each race its own (`raceloss`)
     N = length(d.y)
     e, q, λ = zeros(N), zeros(N), zeros(N)
     for j in 1:N

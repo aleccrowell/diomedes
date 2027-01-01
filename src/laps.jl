@@ -1517,6 +1517,8 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
   with `wetdrv`. A profile of probe 1's likelihood showed why the few-lap ones failed: towards
   a faster wet limit the likelihood falls slowly (the losses absorb it; nothing absorbs laps
   faster than the limit), and with ~30 wet laps it is nearly flat there.
+- `raceloss` (#210): each race's own share and size of the laps' losses, logit π_r ~ N(the shared mean, τ_rl[1]) and
+  log λ_r ~ N(…, τ_rl[2]), τ_rl ~ half-N(0, 1); the shared mean is a_π and a_λ with the `track` terms.
 """
 @model function lap_effects(
         d::LapData, mach_counts::Vector{Int}, age_basis, tyres::Bool, slopes::Bool, dev::Bool,
@@ -1524,7 +1526,7 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         dinc::Bool = false, cw = nothing, works::Bool = false, big::Bool = false,
         rw = nothing, sdrv::Bool = true, dinc1::Bool = false, ctx = LapContext(),
         cond = LapConditions(), wcw = nothing, drv = nothing, xl = nothing, sl_ext = nothing,
-        fage_ext = nothing, inc = nothing, dinc_ext = nothing, dr = nothing
+        fage_ext = nothing, inc = nothing, dinc_ext = nothing, dr = nothing, raceloss::Bool = false
     )
     # `drv`: driver effects given from outside (the joint race + lap model, #128), in place
     # of the sampled a_comp and its spread σ_comp
@@ -1624,11 +1626,19 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         nt = size(d.race_track, 2)
         β_track_π ~ StdNormalVec(nt)
         β_track_λ ~ StdNormalVec(nt)
-        πr = logistic.(a_π .+ d.race_track * β_track_π)
-        λr = exp.(a_λ .+ d.race_track * β_track_λ)
+        mπ, mλ = a_π .+ d.race_track * β_track_π, a_λ .+ d.race_track * β_track_λ
     else                    # the same for every race (a vector, so the likelihood has one form)
-        πr = logistic.(a_π .+ zeros(nr))
-        λr = exp.(a_λ .+ zeros(nr))
+        mπ, mλ = a_π .+ zeros(nr), a_λ .+ zeros(nr)
+    end
+    if raceloss             # each race's own loss share and size, around those (#210): at Monaco nearly every lap is held
+        # up, and one effect for all part-wet races had two solutions. Sampled themselves (hundreds of laps tell each).
+        τ_rl ~ filldist(truncated(Normal(0, 1); lower = 0), 2)      # their spreads: logit share, log size
+        lπ_r ~ FlatVec(nr)
+        lλ_r ~ FlatVec(nr)
+        Turing.@addlogprob! (; logprior = race_loss_logpdf(lπ_r .- mπ, τ_rl[1]) + race_loss_logpdf(lλ_r .- mλ, τ_rl[2]))
+        πr, λr = logistic.(lπ_r), exp.(lλ_r)
+    else
+        πr, λr = logistic.(mπ), exp.(mλ)
     end
     if dinc                 # per-driver incident proneness, centred (#108, as #101): on the big-loss share
         # with big losses, else on logit π (see lap_loglik)
@@ -1950,7 +1960,8 @@ function lap_effects(
         big::Bool = false, rwalk::Bool = false, sdrv::Bool = true, dinc1::Bool = false,
         cars = walk || rwalk ? car_table() : nothing, ctx = LapContext(), cond = LapConditions(),
         rwrel::Bool = false, rwrels::Bool = false, age_order::Int = 1, drv = nothing, alllaps::Bool = false,
-        incident::Bool = false, dinc_ext = nothing, xcentred::Bool = false, xτ_sd::Real = 5.0, driverrace::Bool = false
+        incident::Bool = false, dinc_ext = nothing, xcentred::Bool = false, xτ_sd::Real = 5.0, driverrace::Bool = false,
+        raceloss::Bool = false
     )
     driverrace && !(rwalk && circuits) && throw(ArgumentError("driverrace (one pace per driver and race) needs the race walk and circuits (rwalk, circuits)"))
     rwrel && !rwalk && throw(ArgumentError("rwrel reparametrises the race walk: it needs rwalk"))
@@ -1985,9 +1996,12 @@ function lap_effects(
         pool ? CarWalks(d, cars) : nothing, drv,
         alllaps ? OtherLaps(d, dr !== nothing ? dr.cells : rwalk ? RaceWalk(d, cars) : nothing; centred = xcentred, τ_sd = xτ_sd, bydriver = dr !== nothing) : nothing,
         nothing, nothing,
-        incident ? IncidentRows(d; starts, other = alllaps) : nothing, dinc_ext, dr
+        incident ? IncidentRows(d; starts, other = alllaps) : nothing, dinc_ext, dr, raceloss
     )
 end
+
+"Log density of the races' deviations in loss share or size (`raceloss`, #210): iid N(0, τ)."
+race_loss_logpdf(e, τ) = -sum(abs2, e) / (2 * τ^2) - length(e) * (log(τ) + log(2π) / 2)
 
 """
     OtherLaps(d::LapData, rwk)

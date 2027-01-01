@@ -69,6 +69,13 @@ function joint_carry(start, jm; κ0 = 0.7, window = 4)
         put!("lap.a_qx", o.a_qx, 20 ./ nl); put!("lap.a_lx", o.a_lx, 10 ./ nl)
         put!("lap.ν_x", o.ν_x, o.σ_x[xl.gt] .^ 2 ./ ng)
     end
+    if haskey(vr, "lap.lπ_r") && !haskey(start.values, "lap.lπ_r")       # each race's loss share and size: from the shared ones
+        for (q, a, b, m) in (("lap.lπ_r", "lap.a_π", "lap.β_track_π", 0.06), ("lap.lλ_r", "lap.a_λ", "lap.β_track_λ", 0.015))
+            put!(q, V[a] .+ d.race_track * V[b], m)
+        end
+        put!("lap.τ_rl", [0.8, 0.4], [0.005, 0.003])
+        filter!(!in(("lap.lπ_r", "lap.lλ_r", "lap.τ_rl")), fresh)
+    end
     for q in fresh
         r = vr[q]
         occursin("tc", q) || error("no starting value for $q")

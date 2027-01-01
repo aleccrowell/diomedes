@@ -9,10 +9,10 @@ const JOINT_LAP_SEASONS = 2021:2026
 "The joint fit's tag for these options (output/<tag>_chain<k>_block<j>.jls)."
 joint_tag(;
     dev::Symbol = :scaled, alllaps::Bool = true, x170::Bool = true, tcirc::Bool = true, driverrace::Bool = true,
-    probe::Bool = false
+    raceloss::Bool = true, probe::Bool = false
 ) =
     "joint_" * JOINT_RACE_MODEL * "_inc" * (dev === :lap ? "_lapdev" : dev === :scaled ? "_scaled" : "") *
-    (alllaps ? "" : "_cleanlaps") * (x170 ? "_x170" : "") * (tcirc ? "_tcirc" : "") * (driverrace ? "_dr" : "") *
+    (alllaps ? "" : "_cleanlaps") * (x170 ? "_x170" : "") * (tcirc ? "_tcirc" : "") * (driverrace ? "_dr" : "") * (raceloss ? "_rl" : "") *
     (probe ? "_probe" : "")
 
 "The race part: the published race model on `mode`, 1950–2020 (`res` its results, `g` its data, `s` its spec)."
@@ -32,11 +32,13 @@ end
 The lap part on 2021–2026: recorded (reconciled) pit stops, every lap (`alllaps`), the conditions terms; with
 `x170` the #170 other-lap changes (suspension laps out, wet-switch pit laps grouped apart, centred group shifts,
 τ_x ~ N⁺(0, 20)). With `tcirc` the cost of the two closest dirty-air bins varies by circuit (#125); with `driverrace`
-the laps see one pace per driver and race, with the driver's and the car's race-day scatter (#210). `lm` is the lap part as the joint model uses it, `lm_std` the lap model as the standalone lap
+the laps see one pace per driver and race, with the driver's and the car's race-day scatter (#210); with
+`raceloss` each race has its own share and size of the laps' losses (#210). `lm` is the lap part as the joint model uses it, `lm_std` the lap model as the standalone lap
 fit had it (for warm-start metrics); `res` the results (names), `cnd` the conditions.
 """
 function joint_lap_model(;
-        alllaps::Bool = true, x170::Bool = true, tcirc::Bool = true, driverrace::Bool = true, seasons = JOINT_LAP_SEASONS
+        alllaps::Bool = true, x170::Bool = true, tcirc::Bool = true, driverrace::Bool = true, raceloss::Bool = true,
+        seasons = JOINT_LAP_SEASONS
     )
     jol = JolpicaF1()
     ss = collect(seasons)
@@ -66,7 +68,7 @@ function joint_lap_model(;
     # incident process (`incident`) replaces the lap model's big losses and incident proneness
     lm = lap_effects(
         d; kw..., age = true, alllaps, big = false, dinc = false, incident = true,
-        xcentred = x170, xτ_sd = x170 ? 20.0 : 5.0, driverrace
+        xcentred = x170, xτ_sd = x170 ? 20.0 : 5.0, driverrace, raceloss
     )
     # the lap model as the lap fit had it (clean laps only): its layout maps that fit's adapted metric
     lm_std = lap_effects(d; kw...)
