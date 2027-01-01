@@ -1529,6 +1529,8 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
   log λ_r ~ N(…, τ_rl[2]), τ_rl ~ half-N(0, 1); the shared mean is a_π and a_λ with the `track` terms.
 - `racekappa` (#210): each race's own slopes of the shortfall on the field pace, κπ_r ~ N(κ_fp[1], τ_κr[1]) and
   κλ_r ~ N(κ_fp[2], τ_κr[2]), τ_κr ~ half-N(0, (2, 0.5)).
+- `onesize` (#210): the incident term has one size, no share of big ones (a_ρi, δ_λi). With two, the routine size could
+  slide to losses of ~1 s in most driver-races, and the big one took the incidents.
 """
 @model function lap_effects(
         d::LapData, mach_counts::Vector{Int}, age_basis, tyres::Bool, slopes::Bool, dev::Bool,
@@ -1537,7 +1539,7 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         rw = nothing, sdrv::Bool = true, dinc1::Bool = false, ctx = LapContext(),
         cond = LapConditions(), wcw = nothing, drv = nothing, xl = nothing, sl_ext = nothing,
         fage_ext = nothing, inc = nothing, dinc_ext = nothing, dr = nothing, raceloss::Bool = false,
-        racekappa::Bool = false
+        racekappa::Bool = false, onesize::Bool = false
     )
     # `drv`: driver effects given from outside (the joint race + lap model, #128), in place
     # of the sampled a_comp and its spread σ_comp
@@ -1862,8 +1864,13 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
     if inc !== nothing
         a_πi ~ Normal(-1.5, 1)                                  # logit of a driver-race's incident probability
         a_λi ~ Normal(log(2.0), 1)                              # log mean routine size, % of race time
-        a_ρi ~ Normal(log(0.05 / 0.95), 1)                      # share of incidents that are big, ~5%
-        δ_λi ~ truncated(Normal(log(10), 1); lower = 0)         # big size = routine·e^δ
+        if onesize          # equal sizes, so their shares don't matter; 1/2 keeps both log weights finite
+            δ_λi, ρI = 0.0, 0 * a_λi + 0.5     # still a function of a_λi: the gradient rules want every share tracked
+        else
+            a_ρi ~ Normal(log(0.05 / 0.95), 1)                  # share of incidents that are big, ~5%
+            δ_λi ~ truncated(Normal(log(10), 1); lower = 0)     # big size = routine·e^δ
+            ρI = logistic(a_ρi)
+        end
         if dinc_ext === nothing
             τ_inc ~ truncated(Normal(0, 0.5); lower = 0)
             u_inc ~ StdNormalVec(nc)
@@ -1875,7 +1882,6 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         # sizes in the laps' units (% of the race's clean lap): % of race time × the race's laps
         λI1 = exp(a_λi) .* inc.laps
         λI2 = exp(a_λi + δ_λi) .* inc.laps
-        ρI = logistic(a_ρi)
         ng = length(inc.comp)
         so = 0 .* a_πi .+ fill(-Inf, ng)                        # each driver-race's Σ f₁/f₀ over the segments so far
         if starts
@@ -1982,8 +1988,9 @@ function lap_effects(
         cars = walk || rwalk ? car_table() : nothing, ctx = LapContext(), cond = LapConditions(),
         rwrel::Bool = false, rwrels::Bool = false, age_order::Int = 1, drv = nothing, alllaps::Bool = false,
         incident::Bool = false, dinc_ext = nothing, xcentred::Bool = false, xτ_sd::Real = 5.0, driverrace::Bool = false,
-        raceloss::Bool = false, racekappa::Bool = false
+        raceloss::Bool = false, racekappa::Bool = false, onesize::Bool = false
     )
+    onesize && !incident && throw(ArgumentError("onesize is the incident term's: it needs incident"))
     racekappa && !ctx.fpace && throw(ArgumentError("racekappa needs the field pace (ctx.fpace)"))
     driverrace && !(rwalk && circuits) && throw(ArgumentError("driverrace (one pace per driver and race) needs the race walk and circuits (rwalk, circuits)"))
     rwrel && !rwalk && throw(ArgumentError("rwrel reparametrises the race walk: it needs rwalk"))
@@ -2018,7 +2025,7 @@ function lap_effects(
         pool ? CarWalks(d, cars) : nothing, drv,
         alllaps ? OtherLaps(d, dr !== nothing ? dr.cells : rwalk ? RaceWalk(d, cars) : nothing; centred = xcentred, τ_sd = xτ_sd, bydriver = dr !== nothing) : nothing,
         nothing, nothing,
-        incident ? IncidentRows(d; starts, other = alllaps) : nothing, dinc_ext, dr, raceloss, racekappa
+        incident ? IncidentRows(d; starts, other = alllaps) : nothing, dinc_ext, dr, raceloss, racekappa, onesize
     )
 end
 

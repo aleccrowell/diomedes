@@ -227,3 +227,36 @@ end
     @test LDP.logdensity(LDF(m), x) - LDP.logdensity(LDF(m0), x0) ≈ want
     @test_throws ArgumentError lap_effects(d; kw..., ctx = LapContext(c.tbin, c.tnames, zeros(length(d.y)), true, false, true), racekappa = true)
 end
+
+@testset "incidents of one size (#210)" begin
+    lt, rows = lap_golden_data()
+    LDF, LDP = Turing.DynamicPPL.LogDensityFunction, Turing.LogDensityProblems
+    d = prepare_laps(lt, rows; pits = :inferred, alllaps = true)
+    c = LapContext(d, lt; traffic = true)
+    ctx = LapContext(c.tbin, c.tnames, [0.4 * sin(0.9j) for j in eachindex(d.y)], true, true, true)
+    kw = (; starts = true, slopes = true, ctx, cond = lap_golden_conditions(d, lt), alllaps = true, incident = true, raceloss = true, racekappa = true)
+    m0, m = lap_effects(d; kw...), lap_effects(d; kw..., onesize = true)
+    rd, fd = LDF(m; adtype = Diomedes.gap_sampler().adtype), LDF(m; adtype = AutoForwardDiff())
+    rg, rg0 = NamedTuple(getfield(rd, :_varname_ranges)), NamedTuple(getfield(LDF(m0), :_varname_ranges))
+    n, n0 = LDP.dimension(rd), LDP.dimension(LDF(m0))
+    @test n == n0 - 2 && Set(setdiff(keys(rg0), keys(rg))) == Set((:a_ρi, :δ_λi))
+    x = lap_golden_x(n)
+    for (k, r) in pairs(rg)
+        s = string(k)
+        (startswith(s, "σ") || startswith(s, "τ") || k in (:δ_own, :δ_reg)) && (x[r.range] .= 0.3 .+ abs.(x[r.range]))
+    end
+    x[rg.a_πi.range] .= -1.0
+    v1, g1 = LDP.logdensity_and_gradient(rd, x)
+    v2, g2 = LDP.logdensity_and_gradient(fd, x)
+    @test v1 ≈ v2 && isapprox(g1, g2; rtol = 1.0e-7, atol = 1.0e-8)
+    # the two-size model where the big size is the routine one, whatever the share
+    x0 = zeros(n0)
+    foreach(k -> x0[rg0[k].range] = x[rg[k].range], keys(rg))
+    δ = 1.0e-12
+    for ρ in (-3.0, 1.0)
+        x0[rg0.a_ρi.range] .= ρ; x0[rg0.δ_λi.range] .= δ
+        want = logpdf(Normal(log(0.05 / 0.95), 1), ρ) + logpdf(Turing.truncated(Normal(log(10), 1); lower = 0), δ)
+        @test LDP.logdensity(LDF(m0), x0) - v1 ≈ want atol = 1.0e-6
+    end
+    @test_throws ArgumentError lap_effects(d; starts = true, onesize = true)
+end

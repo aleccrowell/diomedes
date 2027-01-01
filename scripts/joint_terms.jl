@@ -97,7 +97,7 @@ function lap_row_terms(θ, jm)
     return (;
         clean = (; e, σ = fill(l.σ, N), q, λ), start = (; e = μs, σ = fill(l.σ1, ns), q = fill(logistic(l.a_π1), ns), λ = fill(exp(l.a_λ1), ns)),
         other = (; e = μx, σ = l.σ_x[xl.xt], q = logistic.(l.a_qx[xl.xt]), λ = exp.(l.a_lx[xl.xt])),
-        inc = (; π = logistic.(l.a_πi .+ oil[inc.comp]), λI1 = exp(l.a_λi) .* inc.laps, λI2 = exp(l.a_λi + l.δ_λi) .* inc.laps, ρI = logistic(l.a_ρi)),
+        inc = (; π = logistic.(l.a_πi .+ oil[inc.comp]), λI1 = exp(l.a_λi) .* inc.laps, λI2 = exp(l.a_λi + get(l, :δ_λi, 0.0)) .* inc.laps, ρI = haskey(l, :a_ρi) ? logistic(l.a_ρi) : 0.5),
     )
 end
 

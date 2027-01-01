@@ -6,6 +6,9 @@
 #
 #   julia --project=. scripts/joint_metric.jl racekappa <dir> <k:block,…>        the same, from the trial of `raceloss`
 #
+#   julia --project=. scripts/joint_metric.jl onesize <dir> <k:block,…>          the same (output/warm_one_chain<i>.jls), from the
+#       trial of `racekappa`, with the one incident size at its best value for a draw of it
+#
 # `raceloss` and `racekappa` write output/warm_kr_chain<i>.jls for the i-th k:block: that block's last draw, each race's loss share and
 # size at the shared values, and its metric, with guessed variances for the new terms and for the shared ones they loosen.
 #
@@ -19,13 +22,14 @@ include("gap_data.jl"); include("joint_setup.jl"); include("joint_terms.jl")
 const DP = Turing.DynamicPPL
 const BLOCK = r"^race\.(z_ch|z_en|e_κ|τ_κ|τ_ch|τ_en|σ0_ch|σ0_en|δ_own|δ_reg|β_works|σ_mach)$"
 action, dir = ARGS[1], ARGS[2]
-R, L = joint_race_model(), joint_lap_model()
+const ONE = action == "onesize"
+R, L = joint_race_model(), joint_lap_model(; onesize = ONE)
 jm = joint_effects(R.rm, L.lm, JointDrivers(R.g, L.d); dev = :scaled)
 vr, n = Diomedes.varranges(jm)
 idx = reduce(vcat, [collect(vr[q]) for q in sort!(filter(q -> occursin(BLOCK, q), collect(keys(vr))))])
 const OLD = action == "raceloss"
 const OLDK = action in ("raceloss", "racekappa")          # draws of the model before each race's slopes on the field pace
-const SUFFIX = action == "racekappa" ? "_trial" : ""
+const SUFFIX = action == "racekappa" ? "_trial" : ONE ? "_trial2" : ""
 file(k, j) = joinpath(dir, "$(joint_tag(; raceloss = !OLD, racekappa = !OLDK))$(SUFFIX)_chain$(k)_block$j.jls")
 linked(θ) = Float64.(last(DP.init!!(jm, DP.VarInfo(jm), Turing.InitFromParams(nest_draw(θ)), DP.LinkAll()))[:])
 if action == "curve"
@@ -54,6 +58,24 @@ elseif action == "build"
         serialize("output/warm_chain$k.jls", (; values = Dict(string(q) => x for (q, x) in pairs(θ)), Minv = M, ϵ = 0.03, logjoint = c[:logjoint][end, 1]))
     end
     println("metric from $(length(X)) draws and $(length(Hs)) curvatures: top curvature $(round(maximum(e.values))), $(count(>(cap), e.values)) directions capped at $cap")
+elseif ONE
+    for (i, kb) in enumerate(split(ARGS[3], ","))
+        k, j = parse.(Int, split(kb, ":"))
+        b = Diomedes.read_block(file(k, j))
+        v = Dict{String, Any}(string(q) => x for (q, x) in pairs(Diomedes.draw_params(b.chain)))
+        M, to, pos = zeros(n), zeros(Int, length(b.Minv)), 0
+        for q in string.(Turing.FlexiChains.parameters(b.chain))
+            m = length(v[q])
+            haskey(vr, q) && (M[vr[q]] .= b.Minv.diag[(pos + 1):(pos + m)]; to[(pos + 1):(pos + m)] .= vr[q])
+            pos += m
+        end
+        foreach(q -> delete!(v, q), setdiff(keys(v), keys(vr)))
+        v["lap.a_πi"], v["lap.a_λi"] = -1.34, -1.86
+        all(>(0), M) && all(>(0), to[b.Minv.idx]) || error("no metric for some terms")
+        vi = last(DP.init!!(jm, DP.VarInfo(jm), Turing.InitFromParams(nest_draw((; (Symbol(q) => v[q] for q in keys(vr))...))), DP.UnlinkAll()))
+        println("start $i from chain $k block $j: log likelihood $(round(DP.getloglikelihood(vi); digits = 1)), with two sizes $(round(b.chain[:loglikelihood][end, 1]; digits = 1))")
+        serialize("output/warm_one_chain$i.jls", (; values = v, Minv = Diomedes.BlockInvMetric(M, to[b.Minv.idx], b.Minv.block), ϵ = b.ϵ, logjoint = DP.getlogjoint(vi)))
+    end
 elseif OLDK
     d = L.d
     for (i, kb) in enumerate(split(ARGS[3], ","))
