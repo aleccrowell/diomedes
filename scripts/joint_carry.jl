@@ -76,6 +76,11 @@ function joint_carry(start, jm; κ0 = 0.7, window = 4)
         put!("lap.τ_rl", [0.8, 0.4], [0.005, 0.003])
         filter!(!in(("lap.lπ_r", "lap.lλ_r", "lap.τ_rl")), fresh)
     end
+    if haskey(vr, "lap.κπ_r") && !haskey(start.values, "lap.κπ_r")       # each race's slopes on the field pace: from the shared ones
+        put!("lap.κπ_r", fill(V["lap.κ_fp"][1], length(d.races)), 0.1); put!("lap.κλ_r", fill(V["lap.κ_fp"][2], length(d.races)), 0.01)
+        put!("lap.τ_κr", [0.4, 0.1], [0.004, 0.0003])
+        filter!(!in(("lap.κπ_r", "lap.κλ_r", "lap.τ_κr")), fresh)
+    end
     for q in fresh
         r = vr[q]
         occursin("tc", q) || error("no starting value for $q")

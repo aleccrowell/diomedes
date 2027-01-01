@@ -6,7 +6,7 @@
 #
 # The model is `joint_race_model()` and `joint_lap_model()` (joint_setup.jl) with `dev = :scaled`: the race part on
 # 1950-2020, the lap part on every lap of 2021-2026, one ability per driver across both and a pace scale for the lap part.
-# Options of the model (all on by default) are part of the fit's name (`joint_tag`): tcirc, driverrace, x170, alllaps, raceloss.
+# Options of the model (all on by default) are part of the fit's name (`joint_tag`): tcirc, driverrace, x170, alllaps, raceloss, racekappa.
 # An unknown option is an error: before #210 one was ignored, and the fit silently was another model's.
 #
 # Chain k starts from `start` (default output/start_chain<k>.jls): the last draw, metric and step size of a chain of an
@@ -21,7 +21,7 @@ import Turing
 import MCMCDiagnosticTools as MDT
 include("gap_data.jl"); include("joint_setup.jl"); include("joint_labels.jl"); include("joint_carry.jl"); include("joint_terms.jl")
 
-const OPTIONS = ["draws", "warmup", "block", "delta", "start", "step", "n", "tcirc", "driverrace", "x170", "alllaps", "raceloss", "tag", "warm"]
+const OPTIONS = ["draws", "warmup", "block", "delta", "start", "step", "n", "tcirc", "driverrace", "x170", "alllaps", "raceloss", "racekappa", "tag", "warm"]
 for a in filter(a -> occursin('=', a), ARGS)
     String(first(split(a, "="))) in OPTIONS || error("unknown option $a (known: $(join(OPTIONS, ", ")))")
 end
@@ -29,7 +29,7 @@ opt(k, d) = (i = findfirst(a -> startswith(a, k * "="), ARGS); i === nothing ? d
 flag(k) = (v = opt(k, "true"); v in ("true", "false") || error("$k=$v: true or false"); v == "true")
 args = filter(a -> !occursin('=', a) && a != "dry", ARGS)
 action = get(args, 1, "bench")
-const MODEL = (; tcirc = flag("tcirc"), driverrace = flag("driverrace"), x170 = flag("x170"), alllaps = flag("alllaps"), raceloss = flag("raceloss"))
+const MODEL = (; tcirc = flag("tcirc"), driverrace = flag("driverrace"), x170 = flag("x170"), alllaps = flag("alllaps"), raceloss = flag("raceloss"), racekappa = flag("racekappa"))
 tag = joint_tag(; MODEL...) * opt("tag", "")
 
 function joint()

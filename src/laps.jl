@@ -642,7 +642,7 @@ function lap_loglik(
             xb = logit(πr[r]) + (iszero(ρ) ? πd[c] : zero(eltype(πd))) + sh[c] + sh[nc + m]
             λb = λr[r] * exp(sh[nc + nm + c] + sh[2nc + nm + m])
             cq, cλ = cond.on ? cond_short(cv, cond, j) : (0.0, 0.0)   # wet tyres and rain on the shortfall (#116)
-            q, λl = logistic(xb + κ[1] * f + cq), λb * exp(κ[end] * f + cλ)
+            q, λl = logistic(xb + κ[κ_row(κ, 1, r)] * f + cq), λb * exp(κ[κ_row(κ, 2, r)] * f + cλ)
             e = μ - logistic(xb) * λb       # the edge from the base shortfall: the field pace only shapes the losses
             s += iszero(ρ) ? paceloss_logpdf(d.y[j] - e, σ, q, λl) :
                 pacebig_logpdf(d.y[j] - e, σ, q, λl, logistic(logit(ρ) + πd[c]), λ2)
@@ -805,6 +805,10 @@ function _lap_h_pullback_rows!(G, js, gμ, gγ, rw::Bool, rwk::RaceWalk, ctx, co
     return nothing
 end
 
+# Where `κ` holds race r's field-pace slope on the shortfall's logit π (k = 1) or log λ (k = 2): one pair for all races,
+# or each race its own (`racekappa`), the π slopes first
+@inline κ_row(κ, k, r) = length(κ) == 2 ? k : (k - 1) * (length(κ) ÷ 2) + r
+
 # One clean lap's shortfall-branch derivatives scattered into the gradients: pμ, pπ and pλ are
 # ∂ℓ/∂μ, ∂ℓ/∂q and ∂ℓ/∂λ_lap at the lap's q, λ_lap and the base q_b, λ_b (see `lap_loglik`)
 @inline function _short_scatter!(g, j, r, c, m, nc, nm, pμ, pπ, pλ, q, λl, qb, λb, f, big, cshort, πr, λr, ctx, cond, d)
@@ -816,7 +820,7 @@ end
     big || (g.gπd[c] += wq)
     g.gsh[c] += wq; g.gsh[nc + m] += wq
     g.gsh[nc + nm + c] += wλ; g.gsh[2nc + nm + m] += wλ
-    ctx.fpace && (g.gκ[1] += wqm * f; g.gκ[end] += wλm * f)
+    ctx.fpace && (g.gκ[κ_row(g.gκ, 1, r)] += wqm * f; g.gκ[κ_row(g.gκ, 2, r)] += wλm * f)
     if cshort
         w, rn = cond.wet[j], cond.rain[j]
         g.gcv[COND_KAPPA[1]] += wqm * w; g.gcv[COND_KAPPA[2]] += wλm * w
@@ -834,14 +838,14 @@ end
 # their own threads (#168)
 function _lap_pass!(
         g, S, js, h, hbar, γ, δ, σ, πr, λr, πd, ρ, λ2, sh, κ, cv, I, V1, P, Qm, Lr, lqr, noπd, ρd, lρd, lρ,
-        big, cshort, κπ, κλ, ctx, cond, d::LapData
+        big, cshort, ctx, cond, d::LapData
     )
     inc = I !== nothing
     nc, nm = length(d.competitors), length(d.machines)
     gπr, gπd, gμ, gγ, gδ, gλr = g.gπr, g.gπd, g.gμ, g.gγ, g.gδ, g.gλr
     # a driver's laps in a race are consecutive, so their π is computed once (afresh in each chunk)
     rc_last, q, lq = (0, 0), 0.0, (0.0, 0.0)
-    λl, xb, λb = 0.0, 0.0, 0.0
+    λl, xb, λb, κπ, κλ = 0.0, 0.0, 0.0, 0.0, 0.0
     for j in js
         r, y, c = d.race[j], d.y[j], d.comp[j]
         μ = γ[r] + δ[r] * d.fracc[j] + h[j] - hbar[r]
@@ -850,6 +854,7 @@ function _lap_pass!(
             if (r, c) != rc_last                    # a driver's laps in a race: consecutive, one machine
                 xb = Lr[r] + (big ? 0.0 : πd[c]) + sh[c] + sh[nc + m]
                 λb = λr[r] * exp(sh[nc + nm + c] + sh[2nc + nm + m])
+                ctx.fpace && ((κπ, κλ) = (κ[κ_row(κ, 1, r)], κ[κ_row(κ, 2, r)]))
                 rc_last = (r, c)
             end
             f = ctx.fpace ? ctx.fp[j] : 0.0         # the field pace on the shortfall, per lap
@@ -959,7 +964,6 @@ function _lap_vg(
     rdmg = cond.on ? race_age_means(cond, d) : Float64[]
     gxr, rw = zeros(length(xr)), !isempty(rwk.lap)
     gηt, gφ, gsh, gκ = zeros(length(ηt)), zeros(length(φ)), zeros(length(sh)), zeros(length(κ))
-    κπ, κλ = ctx.fpace ? (κ[1], κ[end]) : (0.0, 0.0)
     nc = length(d.competitors)
     N = length(d.y)
     gμ = zeros(N)
@@ -988,7 +992,7 @@ function _lap_vg(
     lρd = big && !noπd ? [(log1p(-p), log(p)) for p in ρd] : Tuple{Float64, Float64}[]
     V1o, Po, Qmo = inc ? (V1, P, Qm) : (Float64[], zeros(0, 0), zeros(0, 0))
     pargs = (
-        h, hbar, γ, δ, σ, πr, λr, πd, ρ, λ2, sh, κ, cv, I, V1o, Po, Qmo, Lr, lqr, noπd, ρd, lρd, lρ, big, cshort, κπ, κλ,
+        h, hbar, γ, δ, σ, πr, λr, πd, ρ, λ2, sh, κ, cv, I, V1o, Po, Qmo, Lr, lqr, noπd, ρd, lρd, lρ, big, cshort,
         ctx, cond, d,
     )
     S = zeros(4)
@@ -1105,7 +1109,7 @@ function lap_loglik_inc(
         xb = logit(πr[r]) + πd[c] + sh[c] + sh[nc + m]
         λb = λr[r] * exp(sh[nc + nm + c] + sh[2nc + nm + m])
         cq, cλ = cond.on ? cond_short(cv, cond, j) : (0.0, 0.0)
-        q, λl = logistic(xb + κ[1] * f + cq), λb * exp(κ[end] * f + cλ)
+        q, λl = logistic(xb + κ[κ_row(κ, 1, r)] * f + cq), λb * exp(κ[κ_row(κ, 2, r)] * f + cλ)
         x = d.y[j] - (μ - logistic(xb) * λb)
         v0 = paceloss_logpdf(x, σ, q, λl)
         s0 += v0
@@ -1519,6 +1523,8 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
   faster than the limit), and with ~30 wet laps it is nearly flat there.
 - `raceloss` (#210): each race's own share and size of the laps' losses, logit π_r ~ N(the shared mean, τ_rl[1]) and
   log λ_r ~ N(…, τ_rl[2]), τ_rl ~ half-N(0, 1); the shared mean is a_π and a_λ with the `track` terms.
+- `racekappa` (#210): each race's own slopes of the shortfall on the field pace, κπ_r ~ N(κ_fp[1], τ_κr[1]) and
+  κλ_r ~ N(κ_fp[2], τ_κr[2]), τ_κr ~ half-N(0, (0.5, 0.2)).
 """
 @model function lap_effects(
         d::LapData, mach_counts::Vector{Int}, age_basis, tyres::Bool, slopes::Bool, dev::Bool,
@@ -1526,7 +1532,8 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         dinc::Bool = false, cw = nothing, works::Bool = false, big::Bool = false,
         rw = nothing, sdrv::Bool = true, dinc1::Bool = false, ctx = LapContext(),
         cond = LapConditions(), wcw = nothing, drv = nothing, xl = nothing, sl_ext = nothing,
-        fage_ext = nothing, inc = nothing, dinc_ext = nothing, dr = nothing, raceloss::Bool = false
+        fage_ext = nothing, inc = nothing, dinc_ext = nothing, dr = nothing, raceloss::Bool = false,
+        racekappa::Bool = false
     )
     # `drv`: driver effects given from outside (the joint race + lap model, #128), in place
     # of the sampled a_comp and its spread σ_comp
@@ -1727,7 +1734,17 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
         u_fp ~ StdNormalVec(nm)
         φ = β_fp .+ τ_fp .* center_by(u_fp, d.mach_season, mach_counts)
         κ_fp ~ StdNormalVec(2)  # the field pace on the shortfall's logit π and log λ (used with `short`)
-        κ = κ_fp
+        if racekappa        # each race its own, around those (#210): wet spells disagree on them, so one pair had two solutions
+            τ_κr ~ arraydist([truncated(Normal(0, s); lower = 0) for s in (0.5, 0.2)])   # their spreads: on logit π, on log λ
+            κπ_r ~ FlatVec(length(d.races))
+            κλ_r ~ FlatVec(length(d.races))
+            Turing.@addlogprob! (;
+                logprior = race_loss_logpdf(κπ_r .- κ_fp[1], τ_κr[1]) + race_loss_logpdf(κλ_r .- κ_fp[2], τ_κr[2])
+            )
+            κ = vcat(κπ_r, κλ_r)
+        else
+            κ = κ_fp
+        end
     else
         φ = 0 .* a_π .+ zeros(1)
         κ = 0 .* a_π .+ zeros(2)
@@ -1961,8 +1978,9 @@ function lap_effects(
         cars = walk || rwalk ? car_table() : nothing, ctx = LapContext(), cond = LapConditions(),
         rwrel::Bool = false, rwrels::Bool = false, age_order::Int = 1, drv = nothing, alllaps::Bool = false,
         incident::Bool = false, dinc_ext = nothing, xcentred::Bool = false, xτ_sd::Real = 5.0, driverrace::Bool = false,
-        raceloss::Bool = false
+        raceloss::Bool = false, racekappa::Bool = false
     )
+    racekappa && !ctx.fpace && throw(ArgumentError("racekappa needs the field pace (ctx.fpace)"))
     driverrace && !(rwalk && circuits) && throw(ArgumentError("driverrace (one pace per driver and race) needs the race walk and circuits (rwalk, circuits)"))
     rwrel && !rwalk && throw(ArgumentError("rwrel reparametrises the race walk: it needs rwalk"))
     rwrels && !(rwrel && slopes) && throw(ArgumentError("rwrels adds the career slopes to rwrel: it needs rwrel and slopes"))
@@ -1996,7 +2014,7 @@ function lap_effects(
         pool ? CarWalks(d, cars) : nothing, drv,
         alllaps ? OtherLaps(d, dr !== nothing ? dr.cells : rwalk ? RaceWalk(d, cars) : nothing; centred = xcentred, τ_sd = xτ_sd, bydriver = dr !== nothing) : nothing,
         nothing, nothing,
-        incident ? IncidentRows(d; starts, other = alllaps) : nothing, dinc_ext, dr, raceloss
+        incident ? IncidentRows(d; starts, other = alllaps) : nothing, dinc_ext, dr, raceloss, racekappa
     )
 end
 

@@ -77,6 +77,7 @@ function lap_row_terms(θ, jm)
     sh = l.τ_sh[bsh] .* D.center_by(l.u_sh, bsh, [nc, nm, nc, nm])
     πr, λr = logistic.(l.a_π .+ d.race_track * l.β_track_π), exp.(l.a_λ .+ d.race_track * l.β_track_λ)
     haskey(l, :lπ_r) && ((πr, λr) = (logistic.(l.lπ_r), exp.(l.lλ_r)))          # each race its own (`raceloss`)
+    κ = haskey(l, :κπ_r) ? vcat(l.κπ_r, l.κλ_r) : l.κ_fp           # and its own slopes on the field pace (`racekappa`)
     N = length(d.y)
     e, q, λ = zeros(N), zeros(N), zeros(N)
     for j in 1:N
@@ -84,7 +85,7 @@ function lap_row_terms(θ, jm)
         f, xb = ctx.fpace ? ctx.fp[j] : 0.0, logit(πr[r]) + sh[c] + sh[nc + m]
         λb = λr[r] * exp(sh[nc + nm + c] + sh[2nc + nm + m])
         cq, cλ = cond.on ? D.cond_short(cv, cond, j) : (0.0, 0.0)
-        q[j], λ[j] = logistic(xb + l.κ_fp[1] * f + cq), λb * exp(l.κ_fp[end] * f + cλ)
+        q[j], λ[j] = logistic(xb + κ[D.κ_row(κ, 1, r)] * f + cq), λb * exp(κ[D.κ_row(κ, 2, r)] * f + cλ)
         e[j] = l.γ[r] + l.δ[r] * d.fracc[j] + h[j] - hb[r] - logistic(xb) * λb
     end
     haskey(l, :u_sd) && error("per-driver start effects: not handled")

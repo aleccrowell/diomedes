@@ -51,6 +51,10 @@ if haskey(vr, "lap.lπ_r")
     set!("lap.lπ_r", hid, (v["lap.a_π"] .+ d1.race_track * v["lap.β_track_π"])[hid], v["lap.τ_rl"][1]^2)
     set!("lap.lλ_r", hid, (v["lap.a_λ"] .+ d1.race_track * v["lap.β_track_λ"])[hid], v["lap.τ_rl"][2]^2)
 end
+if haskey(vr, "lap.κπ_r")
+    set!("lap.κπ_r", hid, v["lap.κ_fp"][1], v["lap.τ_κr"][1]^2)
+    set!("lap.κλ_r", hid, v["lap.κ_fp"][2], v["lap.τ_κr"][2]^2)
+end
 g1 = jm.args.rm.args.g
 set!("race.γ", gone(vcat(g1.t_race, g1.c_race), length(g1.races)), v["race.μ_γ"], (4 * jm.args.rm.args.ps.s)^2)
 # the cars' drift states: x̃ = x + W·a, with the shares W of the laps left

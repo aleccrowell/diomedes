@@ -69,7 +69,7 @@ function export_joint(tag)
     outdir = joinpath(OUT, "joint")
     mkpath(outdir)
     R = joint_race_model()
-    all(occursin(tag), ("_scaled", "_x170", "_tcirc", "_dr", "_rl")) || error("$tag: this export is for the model of #210 (scaled, x170, tcirc, dr, rl)")
+    all(occursin(tag), ("_scaled", "_x170", "_tcirc", "_dr", "_rl", "_kr")) || error("$tag: this export is for the model of #210 (scaled, x170, tcirc, dr, rl, kr)")
     L = joint_lap_model()
     g, s, d, cnd = R.g, R.s, L.d, L.cnd
     jd = JointDrivers(g, d)

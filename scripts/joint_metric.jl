@@ -4,7 +4,9 @@
 #   julia --project=. scripts/joint_metric.jl build <dir> <last blocks, e.g. 18,18,17,19> [cap=100]
 #   julia --project=. scripts/joint_metric.jl raceloss <dir> <k:block,…>         starts from draws of the model before `raceloss`
 #
-# `raceloss` writes output/warm_rl_chain<i>.jls for the i-th k:block: that block's last draw, each race's loss share and
+#   julia --project=. scripts/joint_metric.jl racekappa <dir> <k:block,…>        the same, from the trial of `raceloss`
+#
+# `raceloss` and `racekappa` write output/warm_kr_chain<i>.jls for the i-th k:block: that block's last draw, each race's loss share and
 # size at the shared values, and its metric, with guessed variances for the new terms and for the shared ones they loosen.
 #
 # The race cars' chassis and engine walks (with the season pace scale) have a few directions some 10⁴ times as sharply
@@ -22,7 +24,9 @@ jm = joint_effects(R.rm, L.lm, JointDrivers(R.g, L.d); dev = :scaled)
 vr, n = Diomedes.varranges(jm)
 idx = reduce(vcat, [collect(vr[q]) for q in sort!(filter(q -> occursin(BLOCK, q), collect(keys(vr))))])
 const OLD = action == "raceloss"
-file(k, j) = joinpath(dir, "$(joint_tag(; raceloss = !OLD))_chain$(k)_block$j.jls")
+const OLDK = action in ("raceloss", "racekappa")          # draws of the model before each race's slopes on the field pace
+const SUFFIX = action == "racekappa" ? "_trial" : ""
+file(k, j) = joinpath(dir, "$(joint_tag(; raceloss = !OLD, racekappa = !OLDK))$(SUFFIX)_chain$(k)_block$j.jls")
 linked(θ) = Float64.(last(DP.init!!(jm, DP.VarInfo(jm), Turing.InitFromParams(nest_draw(θ)), DP.LinkAll()))[:])
 if action == "curve"
     k, j = parse.(Int, ARGS[3:4])
@@ -50,7 +54,7 @@ elseif action == "build"
         serialize("output/warm_chain$k.jls", (; values = Dict(string(q) => x for (q, x) in pairs(θ)), Minv = M, ϵ = 0.03, logjoint = c[:logjoint][end, 1]))
     end
     println("metric from $(length(X)) draws and $(length(Hs)) curvatures: top curvature $(round(maximum(e.values))), $(count(>(cap), e.values)) directions capped at $cap")
-elseif action == "raceloss"
+elseif OLDK
     d = L.d
     for (i, kb) in enumerate(split(ARGS[3], ","))
         k, j = parse.(Int, split(kb, ":"))
@@ -62,19 +66,29 @@ elseif action == "raceloss"
             M[vr[q]] .= b.Minv.diag[(pos + 1):(pos + m)]; to[(pos + 1):(pos + m)] .= vr[q]
             pos += m
         end
-        v["lap.lπ_r"] = v["lap.a_π"] .+ d.race_track * v["lap.β_track_π"]
-        v["lap.lλ_r"] = v["lap.a_λ"] .+ d.race_track * v["lap.β_track_λ"]
-        v["lap.τ_rl"] = [0.8, 0.4]
-        M[vr["lap.lπ_r"]] .= 0.06; M[vr["lap.lλ_r"]] .= 0.015; M[vr["lap.τ_rl"]] .= [0.005, 0.003]
-        # the shared terms are now known from 136 races, not 128,000 laps: about τ²/(races with the covariate)
-        nc = max.(vec(sum(d.race_track; dims = 1)), 1)
-        M[vr["lap.a_π"]] .= 1 / length(d.races); M[vr["lap.a_λ"]] .= 0.16 / length(d.races)
-        M[vr["lap.β_track_π"]] .= 1 ./ (nc .+ 1); M[vr["lap.β_track_λ"]] .= 0.16 ./ (nc .+ 0.16)
+        if OLD
+            v["lap.lπ_r"] = v["lap.a_π"] .+ d.race_track * v["lap.β_track_π"]
+            v["lap.lλ_r"] = v["lap.a_λ"] .+ d.race_track * v["lap.β_track_λ"]
+            v["lap.τ_rl"] = [0.8, 0.4]
+            M[vr["lap.lπ_r"]] .= 0.06; M[vr["lap.lλ_r"]] .= 0.015; M[vr["lap.τ_rl"]] .= [0.005, 0.003]
+            # the shared terms are now known from 136 races, not 128,000 laps: about τ²/(races with the covariate)
+            nc = max.(vec(sum(d.race_track; dims = 1)), 1)
+            M[vr["lap.a_π"]] .= 1 / length(d.races); M[vr["lap.a_λ"]] .= 0.16 / length(d.races)
+            M[vr["lap.β_track_π"]] .= 1 ./ (nc .+ 1); M[vr["lap.β_track_λ"]] .= 0.16 ./ (nc .+ 0.16)
+        end
+        # each race's slopes on the field pace at the shared ones; the more the field pace varies in a race, the better its
+        # laps tell them (the scale from profiles of the trial's draws)
+        fp = L.ctx.fp
+        local s2 = [(J = findall(==(r), d.race); isempty(J) ? 0.0 : var(fp[J])) for r in eachindex(d.races)]
+        v["lap.κπ_r"] = fill(v["lap.κ_fp"][1], length(s2)); v["lap.κλ_r"] = fill(v["lap.κ_fp"][2], length(s2))
+        v["lap.τ_κr"] = [0.4, 0.1]
+        M[vr["lap.κπ_r"]] .= 1 ./ (6 .+ 15 .* s2); M[vr["lap.κλ_r"]] .= 1 ./ (100 .+ 300 .* s2)
+        M[vr["lap.τ_κr"]] .= [0.004, 0.0003]; M[vr["lap.κ_fp"]] .= [0.16, 0.01] ./ length(s2)
         all(>(0), M) || error("no metric for $([q for (q, r) in vr if any(<=(0), M[r])])")
         vi = last(DP.init!!(jm, DP.VarInfo(jm), Turing.InitFromParams(nest_draw((; (Symbol(q) => v[q] for q in keys(vr))...))), DP.UnlinkAll()))
         was, now_ = b.chain[:loglikelihood][end, 1], DP.getloglikelihood(vi)
         println("start $i from chain $k block $j: log likelihood $(round(now_; digits = 4)), in that fit $(round(was; digits = 4))")
         isapprox(was, now_; rtol = 1.0e-9) || error("the start does not reproduce its draw")
-        serialize("output/warm_rl_chain$i.jls", (; values = v, Minv = Diomedes.BlockInvMetric(M, to[b.Minv.idx], b.Minv.block), ϵ = b.ϵ, logjoint = DP.getlogjoint(vi)))
+        serialize("output/warm_kr_chain$i.jls", (; values = v, Minv = Diomedes.BlockInvMetric(M, to[b.Minv.idx], b.Minv.block), ϵ = b.ϵ, logjoint = DP.getlogjoint(vi)))
     end
 end
