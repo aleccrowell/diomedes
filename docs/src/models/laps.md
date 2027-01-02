@@ -157,8 +157,8 @@ Then:
   #128). The laps left out above, except lap 1, come in typed (`neutral`, `restart`,
   `inlap`, `outlap`, their neutralised versions, `stoppage`) and grouped:
   neutralised and restart laps share a shift per race and lap, the others one per
-  race and type. Each takes the driver's and car's effects, the car's walk state
-  and its group's shift, with a pace + loss noise per type.
+  race and type. Each takes its group's shift and, unless neutralised, the driver's and car's
+  pace, with a pace + loss noise per type.
 - **Suspensions out** (`suspension = Diomedes.SUSPENSION`, #170): an other lap over
   3 times the race's median clean lap holds a red-flag stoppage or a garage repair,
   and is left out.
@@ -170,6 +170,15 @@ Then:
   `dinc = false`): at most one incident per driver-race, its size in % of race
   time landing on one lap, in place of the lap model's own big losses and
   incident proneness (see [Incidents in the lap part](@ref)).
+- **One pace per driver and race** (`driverrace = true`, #210): all of a driver's laps in a race
+  see one pace, scattered around the driver's and car's level by a car race day (τ_cw) and a
+  driver race day (τ_dr), with the chassis walk as a slow drift.
+- **Losses by race** (`raceloss`, `racekappa`, #210): each race has its own share and size of
+  shortfall, and its own slopes of both on the field pace, partially pooled.
+- **One incident size** (`onesize`, #210): without it the routine size could slide to losses of
+  about a second in most driver-races.
+- **Traffic by circuit** (`LapContext(…; circuits)`, #125): the cost of the two closest dirty-air
+  bins varies by circuit, partially pooled.
 - **Terms given from outside** (`drv`, `sl_ext`, `fage_ext`, `dinc_ext`): the
   drivers' effects (shared ability plus lap deviation), career slopes, age curve
   (`age = true`, on the race part's one-year bins) and incident offsets come from

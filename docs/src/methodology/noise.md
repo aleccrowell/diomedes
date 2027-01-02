@@ -122,12 +122,18 @@ though, follow the race part's process, so that "incident" means one thing in bo
 - **At most one per driver per race,** landing on one of its laps (lap 1 and the
   laps outside green-flag running included). The likelihood sums over which lap it
   fell on.
-- **Its size is in % of race time,** routine or big as above, and lands whole on
+- **Its size is in % of race time** and lands whole on
   that lap: in the lap's units it is the race-time size times the race's number of
   laps.
 - **The driver's incident offset is shared** with the race part: one offset per
   driver on the log-odds of an incident, centred across every driver. Each part
   keeps its own baseline rate and loss sizes.
+- **One size, not two.** With a routine and a big size, the routine one slid in some
+  chains to losses of about a second in most driver-races, doing the shortfall's job
+  ([#210](https://github.com/aleccrowell/diomedes/issues/210)).
+
+About 19 % of driver-races have an incident in the fit, and its mean loss is about 10 s in a
+90-minute race.
 
 This replaces the lap model's own big losses and incident proneness.
 

@@ -58,12 +58,13 @@
   }
 
   function isDark() {
-    // Documenter marks the theme with a class on <html>; read the actual background
-    // instead of matching theme names
-    const bg = getComputedStyle(document.body).backgroundColor.match(/\d+/g);
-    if (!bg) return false;
-    const [r, g, b] = bg.map(Number);
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
+    // Documenter marks the theme with a class on <html>; read the page's text colour instead of
+    // matching theme names: light text means a dark theme. (The body's background is transparent,
+    // which reads as black in every theme.)
+    const fg = getComputedStyle(document.body).color.match(/\d+/g);
+    if (!fg) return false;
+    const [r, g, b] = fg.map(Number);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b >= 128;
   }
 
   function resolveUrls(node) {

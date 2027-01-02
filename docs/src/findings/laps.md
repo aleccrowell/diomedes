@@ -8,21 +8,25 @@ Results to 2020 come from finishing gaps and from 2021 from laps; see
 the timing data). Every figure on it is from the lap part, 2021–2026.
 
 The two parts share:
-- **each driver's ability** a. A driver who raced before and after 2021 gets a **lap deviation** δ<sub>l</sub>
-  on top of it, so their lap effect is a + δ<sub>l</sub>; a driver with laps only has
-  lap effect a ([below](#Lap-deviations));
+- **each driver's ability** a, in average-season units. The lap part multiplies it by its own
+  **pace scale** κ<sub>L</sub> to get % of a lap. A driver who raced before and after 2021 also gets
+  a **lap deviation** δ<sub>l</sub>, so their lap effect is κ<sub>L</sub>·a + δ<sub>l</sub>; a driver
+  with laps only has lap effect κ<sub>L</sub>·a ([below](#Lap-deviations));
 - the **age curve** and each driver's **career slope**;
 - each driver's **incident offset**, through the race model's incident process: at most
   one incident per driver per race, on any of its laps, with its probability shifted by
   the driver's offset.
 
 The lap part keeps its own terms:
-- each team's form as a walk from race to race (the chassis walk), in place of a fixed
+- each team's form as a slow drift from race to race (the chassis walk), in place of a fixed
   car-season effect;
+- one pace per driver and race: a driver's and a car's good and bad days, on top of their
+  level ([below](#Race-days));
 - each driver's **peak pace** and how often and how far their laps fall short of
   it ([#113](https://github.com/aleccrowell/diomedes/issues/113), [below](#Peak-pace-and-consistency));
 - traffic around each lap (dirty air, blue flags, lapped cars, a car close
-  behind or a big lead), and the field's pace on each lap of a race, with a
+  behind or a big lead), with the cost of following closely varying by circuit
+  ([below](#Traffic-by-circuit)), and the field's pace on each lap of a race, with a
   slope per car-season ([#113](https://github.com/aleccrowell/diomedes/issues/113));
 - a stint-age curve, with driver and car-season deviations from it (tyre management);
 - lap 1 as its own term, with the grid slot and car-season start effects
@@ -34,9 +38,9 @@ The lap part keeps its own terms:
   the tyre compound, each race's own rate of tyre wear, each stint's true tyre age,
   track temperature, rain, and wet-weather skill of drivers, cars and races;
 - the laps the clean-lap terms leave out: pit-stop in- and out-laps, safety-car and
-  other neutralised laps, and restart laps, each with a shift for its group. The driver
-  and car effects apply to these laps too, as the race model's apply to the whole race
-  time. Laps that hold a red-flag suspension are left out
+  other neutralised laps, and restart laps, each with a shift for its group. A driver's
+  and car's pace applies to these laps too, except the neutralised ones, where nobody runs
+  at their own pace. Laps that hold a red-flag suspension are left out
   ([#170](https://github.com/aleccrowell/diomedes/issues/170)).
 
 ```@raw html
@@ -55,9 +59,8 @@ fetch(documenterBaseURL + "/assets/data/joint/manifest.json").then(r => r.json()
 
 !!! note "What these numbers measure"
     A driver's lap effect is their pace over the laps of 2021–2026, in % of the race's
-    median clean lap, against the average driver. It is on the same scale as the shared
-    ability a, which is centred over every driver since 1950, so the average of today's
-    drivers needn't be zero. Traffic, the tyre compound and its age, and the weather are
+    median clean lap. The shared ability behind it is centred over every driver since 1950,
+    so the average of today's drivers needn't be zero. Traffic, the tyre compound and its age, and the weather are
     terms of their own, and pit-stop and safety-car laps have their own group shifts.
     The tyre, fuel and engine management drivers do when they don't need to push stays
     in, apart from what the lead and big-lead terms take. So the lap effects still
@@ -66,8 +69,8 @@ fetch(documenterBaseURL + "/assets/data/joint/manifest.json").then(r => r.json()
 ## Drivers on laps
 
 ```@raw html
-<p>Each driver's lap effect, a + δ<sub>l</sub> for the drivers who raced before and
-after 2021 and a for the others. Over the
+<p>Each driver's lap effect, κ<sub>L</sub>·a + δ<sub>l</sub> for the drivers who raced before and
+after 2021 and κ<sub>L</sub>·a for the others. Over the
 <span class="diomedes-stat" data-path="assets/data/joint/lap_drivers.csv" data-stat="count" data-filter="laps>=500" data-format="int">…</span>
 drivers with at least 500 clean laps, they run from
 <span class="diomedes-stat" data-path="assets/data/joint/lap_drivers.csv" data-stat="min" data-x="mean" data-filter="laps>=500">…</span> %
@@ -114,22 +117,20 @@ a 90 % interval).
 <p>For the
 <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-filter="race_rows>=1 & lap_races>=1" data-format="int">…</span>
 drivers with race results before 2021 and laps from 2021, the lap deviation δ<sub>l</sub>
-is how far their lap effect departs from the shared ability a. The ability is anchored to
+is how far their lap effect departs from the one their shared ability predicts, κ<sub>L</sub>·a. The ability is anchored to
 the race part, so for these drivers it comes mostly from their results up to 2020, and
-δ<sub>l</sub> is what their laps say on top. Positive means slower on laps than a says.
+δ<sub>l</sub> is what their laps say on top. Positive means slower on laps than that.
 The deviations run from
 <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="min" data-x="lap_dev_mean" data-filter="race_rows>=1 & lap_races>=1">…</span> %
-(Sergio Pérez) to
+(Lando Norris) to
 <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_dev_mean" data-filter="race_rows>=1 & lap_races>=1">…</span> %
 (Valtteri Bottas), and the lap effect correlates
 <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="corr" data-x="mean" data-y="lap_mean" data-filter="race_rows>=1 & lap_races>=1">…</span>
-with the shared ability over these drivers. For 6 of them the 90 % interval
-excludes zero: Pérez and Alexander Albon faster on laps, Bottas, Alonso, Daniel Ricciardo
-and, only just, Lewis Hamilton slower.</p>
+with the shared ability over these drivers. Only for Bottas and Daniel Ricciardo does the
+90 % interval exclude zero, both slower on laps.</p>
 <p>A deviation mixes two things. The race part and the lap part cover different seasons,
 so it takes up any change in the driver after 2020 beyond the shared age curve and
-their career slope: the long careers (Alonso, Lewis Hamilton, Bottas, Ricciardo) mostly
-come out slower on laps than their earlier results suggest. And it takes up what the
+their career slope. And it takes up what the
 two measures see differently: a finishing gap includes strategy and the pit-stop and
 safety-car time the laps give to group shifts.</p>
 ```
@@ -176,7 +177,7 @@ centred within the season. Over the
 car-seasons they run from
 <span class="diomedes-stat" data-path="assets/data/joint/lap_cars.csv" data-stat="min" data-x="mean">…</span> % to
 <span class="diomedes-stat" data-path="assets/data/joint/lap_cars.csv" data-stat="max" data-x="mean">…</span> %
-of lap time.</p>
+of lap time. A car's race days, its scatter around that drift, aren't in them.</p>
 ```
 
 ```@raw html
@@ -203,6 +204,72 @@ diomedesFigure("fig-laps-cars", {
 
 Lap part, 2021–2026: each car-season's lap effect, one colour per constructor.
 
+## Race days
+
+```@raw html
+<p>Drivers and cars have good and bad races. The model gives each driver one pace per race,
+scattered around their level: by
+<span id="sd-driver-race">…</span> % of lap time (sd) for the driver alone and
+<span id="sd-car-race">…</span> % for the car, which its two drivers share. Team-mate gaps change
+from race to race by far more than a model without this can allow, so without it the
+fifty laps of one good day would count as fifty separate pieces of evidence, and the intervals on
+drivers and cars would be too narrow (<a href="https://github.com/aleccrowell/diomedes/issues/210">#210</a>).
+The slow drift of each car's form is much smaller, <span id="sd-car-drift">…</span> % per race.</p>
+<script>
+fetch(documenterBaseURL + "/assets/data/joint/manifest.json").then(r => r.json()).then(m => {
+  for (const [id, k] of [["sd-driver-race", "driver_race_sd"], ["sd-car-race", "car_race_sd"], ["sd-car-drift", "car_drift"]])
+    document.getElementById(id).textContent = m.scalars[k].mean.toFixed(2);
+});
+</script>
+```
+
+## Traffic by circuit
+
+```@raw html
+<p>Following another car costs time, and how much depends on the circuit
+(<a href="https://github.com/aleccrowell/diomedes/issues/125">#125</a>). Within 0.5 s of the car ahead
+a lap costs
+<span id="tr-near">…</span> % on the average circuit and
+<span id="tr-max">…</span> % at Monaco. At 0.5 to 1 s it costs
+<span id="tr-far">…</span> % on average.</p>
+<script>
+fetch(documenterBaseURL + "/assets/data/joint/traffic.csv").then(r => r.text()).then(t => {
+  const [head, ...rows] = t.trim().split("\n").map(l => l.split(",")), g = head.indexOf("gap"), m = head.indexOf("mean");
+  const near = rows.filter(r => r[g] === "under 0.5 s").map(r => +r[m]), far = rows.filter(r => r[g] === "0.5 to 1 s").map(r => +r[m]);
+  const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
+  for (const [id, v] of [["tr-near", avg(near)], ["tr-max", Math.max(...near)], ["tr-far", avg(far)]])
+    document.getElementById(id).textContent = v.toFixed(2);
+});
+</script>
+```
+
+```@raw html
+<div id="fig-laps-traffic" class="diomedes-figure"></div>
+<script>
+diomedesFigure("fig-laps-traffic", {
+  data: { url: "assets/data/joint/traffic.csv",
+          format: { type: "csv", parse: { mean: "number", q05: "number", q95: "number", laps: "number" } } },
+  transform: [{ calculate: "replace(datum.circuit, /_/g, ' ')", as: "track" }],
+  width: "container", height: { step: 15 },
+  encoding: {
+    y: { field: "track", type: "nominal", title: null, sort: { field: "mean", op: "max", order: "descending" } },
+    color: { field: "gap", type: "nominal", title: "Gap to the car ahead",
+             scale: { domain: ["under 0.5 s", "0.5 to 1 s"], range: ["#e45756", "#4c78a8"] }, legend: { orient: "top" } },
+    tooltip: [{ field: "track", title: "Circuit" }, { field: "gap", title: "Gap" }, { field: "laps", title: "Laps" },
+              { field: "mean", title: "Cost (% of lap time)", format: ".2f" },
+              { field: "q05", title: "5%", format: ".2f" }, { field: "q95", title: "95%", format: ".2f" }]
+  },
+  layer: [
+    { mark: { type: "rule", opacity: 0.6 },
+      encoding: { x: { field: "q05", type: "quantitative", title: "Time lost per lap (% of lap time)" }, x2: { field: "q95" } } },
+    { mark: { type: "point", filled: true, size: 45 }, encoding: { x: { field: "mean", type: "quantitative" } } }
+  ]
+});
+</script>
+```
+
+Lap part, 2021–2026: posterior mean and 90 % interval, per circuit.
+
 ## Peak pace and consistency
 
 The model splits each driver's clean laps in two
@@ -224,7 +291,7 @@ drivers with at least 2,000 clean laps, the peaks run from
 and the expected shortfalls only from
 <span class="diomedes-stat" data-path="assets/data/joint/peak.csv" data-stat="min" data-x="short_mean" data-filter="laps>=2000" data-format="3">…</span> % to
 <span class="diomedes-stat" data-path="assets/data/joint/peak.csv" data-stat="max" data-x="short_mean" data-filter="laps>=2000" data-format="3">…</span> %.
-The two are unrelated (correlation
+The two are only weakly related (correlation
 <span class="diomedes-stat" data-path="assets/data/joint/peak.csv" data-stat="corr" data-x="peak" data-y="short_mean" data-filter="laps>=2000">…</span>),
 and peak and mean pace correlate
 <span class="diomedes-stat" data-path="assets/data/joint/peak.csv" data-stat="corr" data-x="peak" data-y="mean_pace" data-filter="laps>=2000">…</span>.
@@ -237,12 +304,17 @@ Drivers differ mostly in how often they fall short, not how far: the mean size o
 shortfall stays between
 <span class="diomedes-stat" data-path="assets/data/joint/peak.csv" data-stat="min" data-x="short_size" data-filter="laps>=2000" data-format="1">…</span> % and
 <span class="diomedes-stat" data-path="assets/data/joint/peak.csv" data-stat="max" data-x="short_size" data-filter="laps>=2000" data-format="1">…</span> %.</p>
+<p>These figures are for a typical race. How often laps fall short differs widely between
+races, from about one in a hundred to nearly all of them, so each race has its own
+share and size of shortfall in the model (<a href="https://github.com/aleccrowell/diomedes/issues/210">#210</a>).
+Those per-race values aren't published: for some races the data fit two readings about equally well, and in
+<a href="../../methodology/validation/">tests on simulated data</a> their intervals were too narrow.</p>
 <p>A caveat: a shortfall the driver chose and one they couldn't avoid look the same.
 Beyond the traffic and lead terms, a car managing its pace (holding a position,
 saving tyres or fuel) reads as falling short. Wet laps are read through the wet
 tyres' own offsets, each race's wetness and each driver's and car's wet skill
 (<a href="#Track-conditions">below</a>), so a wet race doesn't make a driver look
-inconsistent; rain falling still goes mostly to the shortfall.</p>
+inconsistent.</p>
 ```
 
 ```@raw html
@@ -322,15 +394,14 @@ INTERMEDIATE lap is
 <span class="diomedes-stat" data-path="assets/data/joint/conditions.csv" data-stat="min" data-x="mean" data-filter="group==compound & mean>1" data-format="1">…</span> %
 slower than a dry SOFT lap and a WET lap
 <span class="diomedes-stat" data-path="assets/data/joint/conditions.csv" data-stat="max" data-x="mean" data-filter="group==compound & mean>1" data-format="1">…</span> %
-slower. On those tyres laps get faster through the stint. That is probably mostly the
-track drying or the rain easing, not the tyres.</p>
+slower. On intermediates laps get faster through the stint, which is probably mostly the
+track drying or the rain easing, not the tyres; on full wets they get slower.</p>
 <p><b>Temperature and rain.</b> A track 10 °C hotter than the race's mean makes the lap
 <span class="diomedes-stat" data-path="assets/data/joint/conditions.csv" data-stat="mean" data-x="mean" data-filter="group==pace & mean>0">…</span> %
-slower. Rain falling barely moves the peak beyond the tyres (−0.22 %); it goes to the
-shortfall instead. In rain, laps fall short of the peak far more often (logit +2.1)
-and by more (log +0.46). On wet tyres laps fall short by less (log −0.67), as the
-tyres' own offsets already carry the slower limit; how often they fall short on them
-(logit +1.1 ± 0.4) is less well measured.</p>
+slower. Rain falling barely moves the peak beyond the tyres (−0.12 %). It makes the laps that
+fall short lose more (log +0.66), and no more of them fall short (logit −0.5 ± 0.2) than
+the tyres and the race itself account for. On wet tyres nearly every lap falls short of the peak (logit
++5.9), but by less (log −0.51), as the tyres' own offsets already carry the slower limit.</p>
 <p><b>The field's pace.</b> A lap moves with the field's pace on that lap by the
 field-pace slope in the table, well below 1: conditions don't explain why the field's
 pace moves a driver's limit only weakly.</p>
@@ -357,7 +428,7 @@ fetch(documenterBaseURL + "/assets/data/joint/conditions.csv").then(r => r.text(
 <p>Track surface, temperature and the compounds Pirelli brings change how quickly every
 tyre loses pace at a race. So each race has its own stint slope, around the shared
 tyre curve and centred over the races, measured against each stint's age relative
-to the race's average. 116 of the
+to the race's average. 119 of the
 <span class="diomedes-stat" data-path="assets/data/joint/race_degradation.csv" data-stat="count" data-format="int">…</span>
 races' slopes differ from zero by more than 1.645 sd. Japan 2022 wore fastest, at
 +<span class="diomedes-stat" data-path="assets/data/joint/race_degradation.csv" data-stat="max" data-x="mean" data-format="1">…</span> %
@@ -412,7 +483,7 @@ races with wet-tyre laps gets its own offset on them, centred over those races. 
 it the car-seasons' wet deviations would take up how wet their races were. Monaco 2023's
 wet laps were the slowest against the average wet race, by
 +<span class="diomedes-stat" data-path="assets/data/joint/wet_races.csv" data-stat="max" data-x="mean" data-format="1">…</span> %,
-and Singapore 2022's the quickest, at
+and Belgium 2025's the quickest, at
 <span class="diomedes-stat" data-path="assets/data/joint/wet_races.csv" data-stat="min" data-x="mean" data-format="1">…</span> %.
 For races run entirely on wet tyres (Turkey 2021, Japan 2022, São Paulo 2024), the
 offset can't be told apart from the race's mean lap. It stays near zero with a wide sd.</p>
@@ -442,9 +513,9 @@ the same car and the same race. Over the
 <span class="diomedes-stat" data-path="assets/data/joint/wet_drivers.csv" data-stat="count" data-filter="wet_laps>=100" data-format="int">…</span>
 drivers with at least 100 wet-tyre laps, they run from
 <span class="diomedes-stat" data-path="assets/data/joint/wet_drivers.csv" data-stat="min" data-x="mean" data-filter="wet_laps>=100">…</span> %
-(Verstappen) to
+(Hamilton, just ahead of Verstappen) to
 +<span class="diomedes-stat" data-path="assets/data/joint/wet_drivers.csv" data-stat="max" data-x="mean" data-filter="wet_laps>=100">…</span> %
-(Yuki Tsunoda); their spread is in the conditions table above.</p>
+(Guanyu Zhou); their spread is in the conditions table above.</p>
 ```
 
 Read them with two caveats:
@@ -496,7 +567,7 @@ stay close to zero with wide intervals. They run from
 (McLaren 2023) to
 +<span class="diomedes-stat" data-path="assets/data/joint/wet_cars.csv" data-stat="max" data-x="mean">…</span> %
 (Haas 2023). A driver and their car can differ: Red Bull's 2024 car comes out slower
-than average in the wet, while Verstappen is the best of the drivers.</p>
+than average in the wet, while Verstappen is among the best of the drivers.</p>
 ```
 
 ```@raw html

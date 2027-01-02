@@ -66,7 +66,10 @@ function gap_data(mode; io = stdout)
         # F1 from the Jolpica API (responses cached by scripts/fetch_jolpica.jl), all
         # rows; lapped cars with their own time (2023 on) enter at their exact gap
         yrs = parse(Int, jol[1]):parse(Int, jol[2])
-        res = fetch_results(JolpicaF1(), yrs)
+        res = correct_official_times(fetch_results(JolpicaF1(), yrs))
+        # from 1996, race times from the cars' laps, on a clock without red-flag stoppages (#210)
+        clock = racing_clock(res, fetch_laps(JolpicaF1(), filter(>=(1996), yrs)))
+        res = merge_shared_cars(lap_race_times(res, clock))
         if jol[3] == "+timed"
             g = prepare_gaps(res; include_lapped = false)
             return res, g
@@ -75,8 +78,7 @@ function gap_data(mode; io = stdout)
             # retirements as calibrated partial gaps (#13), taken 3 laps before the car
             # stopped (leaving out laps it may have limped through), from Jolpica's lap
             # times (1996 on; cached by fetch_jolpica.jl)
-            cum = cumulative_laps(fetch_laps(JolpicaF1(), filter(>=(1996), yrs)))
-            pg = partial_gaps(res, cum; min_frac = 0.25, trim = 3)
+            pg = partial_gaps(res, clock; min_frac = 0.25, trim = 3)
             res = with_partial_rows(res, pg)
             println(io, "partial-gap rows (retirements): $(nrow(pg))"); flush(io)
         end

@@ -13,6 +13,15 @@
   drivers who raced before and after 2021, several of them late in long careers. A driver with little
   data in one part keeps a deviation near zero, so their ability leans on the
   other part.
+- **Modern drivers' abilities hang on one scale.** The lap part's pace scale turns % of
+  today's laps into the average-season units of the all-time ranking. It rests on the same
+  21 drivers, and its uncertainty is in the intervals, but it moves all
+  the newer drivers together ([#210](https://github.com/aleccrowell/diomedes/issues/210)).
+- **Every generation is assumed equally good on average.** No data can test that
+  ([If generations differ](@ref)).
+- **Some races' losses have two readings.** For about twenty races since 2021 the fit can't settle
+  how many laps lost time. The driver and car results don't depend on it, but those races'
+  own pace and losses are uncertain, so they aren't published.
 - **Car effects can't be compared across 2020/2021,** or across seasons. Race-part
   car-seasons are relative to their season's field; lap-part cars are a chassis
   walk relative to each race's field. They can't say whether the 2004 Ferrari was

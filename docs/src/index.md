@@ -54,7 +54,8 @@ Diomedes
 
 - **Units.** Pace effects are in % of race (or lap) time, on a log scale:
   `100·log(T / T_ref)`. Negative is faster. In the joint model the lap part
-  uses every lap, so its effects are a share of total time, as the race part's are.
+  uses every lap, so its effects are a share of total time, as the race part's are, on its
+  own pace scale.
 - **Identification.** Driver effects sum to zero, so they are relative to the
   average driver in the data. Car-season effects sum to zero *within each
   season*: with race intercepts, only differences between cars in the same

@@ -1,22 +1,27 @@
 # The joint race + lap fit's site tables (#174): every F1 result on the site comes from this one fit.
 # Included by scripts/export_site.jl (`export_site.jl joint [tag]`); needs joint_setup.jl.
 #
-# The fit (scripts/joint_fit.jl, #128/#170): the race model on 1950–2020 and the lap model on every lap of
+# The fit (scripts/joint_fit.jl, #128/#170/#210): the race model on 1950–2020 and the lap model on every lap of
 # 2021–2026, with one ability per driver (`a`), one age curve, one career slope and one incident offset per
-# driver shared by both parts; the lap part adds a deviation δ_l for drivers in both. Its chains are read from
+# driver shared by both parts; the lap part has its own pace scale κ_L and a deviation δ_l for drivers in both: a
+# driver's lap effect is κ_L·a + δ_l, in % of a lap of 2021–2026. Its chains are read from
 # their saved blocks (output/<tag>_chain<k>_block<j>.jls) over the draws all chains have.
 #
 # Writes docs/src/assets/data/joint/:
-#   drivers.csv        every driver (571): the shared ability a (% of race time, average-season units, centred
+#   drivers.csv        every driver: the shared ability a (% of race time, average-season units, centred
 #                      over all drivers; negative = faster) with 90% intervals, career slope, incident offset and
 #                      the pace / incident / overall split (as the race export's, in a reference race of the race
 #                      part), race results (1950–2020) and lap-part races (2021–2026), the lap deviation δ_l and
-#                      lap effect a + δ_l for drivers with laps
+#                      lap effect κ_L·a + δ_l for drivers with laps
 #   ranks.csv          drivers with ≥ 20 races (both parts): P(fastest), P(top 3), P(top 10), rank median and 90%
+#   era_ranks.csv      the same drivers' median rank if generations weren't equally good on average: the data can't
+#                      tell (#210), so for drifts of ±0.05 and ±0.1 % a decade, in average-season units
 #   cars.csv           car-seasons, `part` race (1950–2020: total, chassis / engine / residual / works split,
 #                      development trend, circuit slopes) or lap (2021–2026: the race-level chassis walk's mean
 #                      over the car's laps, centred within season), % of time, negative = faster
-#   driver_seasons.csv driver and car parts of each driver-season (`part` race or lap)
+#   driver_seasons.csv driver and car parts of each driver-season (`part` race or lap); both relative to the season's
+#                      average entrant (weighted by races), draw by draw
+#   traffic.csv        seconds behind the car ahead (the two closest bins): the cost by circuit, % of a lap (#125)
 #   seasons.csv        the race part's seasons: incident probability π, mean loss λ, pace scale κ
 #   walks.csv          the race part's chassis and engine walks
 #   track.csv          the race part's track terms
@@ -52,9 +57,11 @@ end
 function conv_of(X, nc)
     A = permutedims(reshape(X, size(X, 1) ÷ nc, nc, size(X, 2)), (1, 2, 3))
     r, e = MCMCDiagnosticTools.rhat(A), MCMCDiagnosticTools.ess(A)
+    t = MCMCDiagnosticTools.ess(A; kind = :tail)
+    ok = .!isnan.(r)                    # a constant (e.g. the works term of a car without one) has no R-hat
     return (;
-        max_rhat = round(maximum(r); digits = 3), min_ess = round(minimum(e); digits = 1),
-        over_105 = count(>(1.05), r), n = length(r),
+        max_rhat = round(maximum(r[ok]); digits = 3), min_ess = round(minimum(e[ok]); digits = 1),
+        min_tail_ess = round(minimum(t[ok]); digits = 1), over_105 = count(>(1.05), r[ok]), n = count(ok),
     )
 end
 
@@ -62,10 +69,11 @@ function export_joint(tag)
     outdir = joinpath(OUT, "joint")
     mkpath(outdir)
     R = joint_race_model()
-    L = joint_lap_model(; x170 = occursin("_x170", tag))
+    all(occursin(tag), ("_scaled", "_x170", "_tcirc", "_dr", "_rl", "_kr", "_one")) || error("$tag: this export is for the model of #210 (scaled, x170, tcirc, dr, rl, kr, one)")
+    L = joint_lap_model()
     g, s, d, cnd = R.g, R.s, L.d, L.cnd
     jd = JointDrivers(g, d)
-    jm = joint_effects(R.rm, L.lm, jd; dev = :lap)
+    jm = joint_effects(R.rm, L.lm, jd; dev = :scaled)
     rm2, lm2, lapage = jm.args.rm, jm.args.lm, jm.args.lapage
     chs, ni = joint_chains(tag)
     nc = length(chs)
@@ -113,6 +121,9 @@ function export_joint(tag)
     lapscal = (:σ, :β_fp, :τ_wetd, :τ_wetc, :τ_wr, :τ_rd)
     LS = zeros(ndraw, length(lapscal))
     LJ = zeros(ndraw)
+    LE, KL = zeros(ndraw, nl), zeros(ndraw)                                    # lap effects κ_L·a + δ, the lap part's scale
+    tcirc = lm2.args.ctx.tcirc
+    TC = zeros(ndraw, 2length(tcirc))
     SCAL = Dict{String, Vector{Float64}}()
     scal!(k, n, v) = (haskey(SCAL, n) || (SCAL[n] = zeros(ndraw)); SCAL[n][k] = v)
     k = 0
@@ -121,19 +132,23 @@ function export_joint(tag)
         θ = Diomedes.draw_params(chs[c], i)
         top, θr, θl = split_joint_draw(θ)
         LJ[k] = chs[c][:logjoint][i, 1]
-        a = top.a .- mean(top.a)
-        A[k, :] = a
+        jq = Diomedes.joint_drivers(θ, jd)
+        abar = mean(jq.a)
+        A[k, :] = jq.a .- abar
+        LE[k, :] = jq.a_lap .- jq.κL * abar
+        KL[k] = jq.κL
         sl = career_slopes(top.τ_slope, top.u_slope)
         SL[k, :] = sl
         oi = top.τ_inc .* (top.u_inc .- mean(top.u_inc))
         OI[k, :] = oi
         AC[k, :] = age_curve(top.τ_age, top.e_age, B)
-        DL[k, :] = top.δ_l
+        DL[k, :] = jq.δ
         for (n, v) in (
                 ("sigma_a", top.σ_a), ("tau_l", top.τ_l), ("tau_inc", top.τ_inc), ("tau_slope", top.τ_slope),
                 ("chassis_step", θr.τ_ch), ("chassis_first", θr.σ0_ch), ("engine_step", θr.τ_en), ("engine_first", θr.σ0_en),
                 ("residual_sd", θr.σ_mach), ("ownership_multiplier", exp(θr.δ_own)), ("regulation_multiplier", exp(θr.δ_reg)),
                 ("works", θr.β_works), ("tau_dev", θr.τ_dev),
+                ("lap_scale", jq.κL), ("driver_race_sd", θl.τ_dr), ("car_race_sd", θl.τ_cw), ("car_drift", θl.τ_cr),
                 ("tau_cx_speed", θr.τ_cx[1]), ("tau_cx_rough", θr.τ_cx[2]), ("tau_cx_temp", θr.τ_cx[3]),
             )
             scal!(k, n, v)
@@ -158,7 +173,8 @@ function export_joint(tag)
         Lbar, λbar = mean(logit.(πr)), exp(mean(log.(λr)))
         IP[k, :] = (logistic.(Lbar .+ oi) .- logistic(Lbar)) .* ((1 - ρ) * λbar + ρ * λ2)
         # lap part: the car-seasons' race-walk means (states relative to the drivers, x = x̃ - W·a_lap)
-        alap = jd.Sl * top.a .+ jd.Pl * top.δ_l
+        alap = jq.a_lap
+        TC[k, :] = repeat(θl.η_tr[1:2]; inner = length(tcirc)) .+ Diomedes.traffic_circuit_devs(θl.τ_tc, θl.u_tc, length(tcirc))
         xr = Diomedes.center_by(θl.xt_cr .- Wrel * alap, rwk.race, rwk.counts)
         LC[k, :] = sum_to_zero_by(
             [isempty(lapsof[m]) ? 0.0 : mean(xr[rwk.lap[lapsof[m]]]) for m in eachindex(d.machines)],
@@ -210,8 +226,8 @@ function export_joint(tag)
         a0, b0 = lapspan(l); fs[i] = min(fs[i], a0); ls_[i] = max(ls_[i], b0)
     end
     OV = A .+ IP
-    LA = zeros(ndraw, nid)                                   # lap effect a + δ_l (drivers with laps)
-    LA[:, jd.lap_idx] = A[:, jd.lap_idx] .+ DL * jd.Pl'
+    LA = zeros(ndraw, nid)                                   # lap effect κ_L·a + δ_l (drivers with laps), % of a lap
+    LA[:, jd.lap_idx] = LE
     dt = DataFrame(
         id = jd.ids, name = [names_of[x] for x in jd.ids], race_rows = rrows, lap_races = lraces,
         rows = rrows .+ lraces, first_season = fs, last_season = ls_,
@@ -255,6 +271,23 @@ function export_joint(tag)
     )
     sort!(rt, :rank_median)
     CSV.write(joinpath(outdir, "ranks.csv"), round_floats!(rt))
+
+    # ---- the ranking if generations differ (#210) ----
+    # Adding g·(year of the driver's mean race) to every ability and taking it out of the career slopes leaves the
+    # likelihood as it is, so the data say nothing on g. The fit's prior puts it at 0: every generation equally good.
+    yr = zeros(nid)
+    for (r, i) in enumerate(jd.race_idx)
+        yr[i] += sum(rowseason[comps .== r])
+    end
+    for (l, r, y) in unique(zip(d.comp, d.race, d.rows.season))
+        yr[jd.lap_idx[l]] += y
+    end
+    yr ./= max.(nraces, 1)
+    er = DataFrame(id = jd.ids[elig], name = [names_of[x] for x in jd.ids[elig]], mean_year = round.(yr[elig]; digits = 1))
+    for (col, g10) in ((:rank_newer_slower_10, 0.1), (:rank_newer_slower_05, 0.05), (:rank_equal, 0.0), (:rank_newer_faster_05, -0.05), (:rank_newer_faster_10, -0.1))
+        er[!, col] = [median(x) for x in eachcol(ranks(OV .+ (g10 / 10) .* (yr .- mean(yr[elig]))'))]
+    end
+    CSV.write(joinpath(outdir, "era_ranks.csv"), round_floats!(sort!(er, :rank_equal)))
 
     # ---- car-seasons: race part to 2020, lap part from 2021 ----
     TOT = BM .+ CH .+ EN .+ WK
@@ -333,7 +366,8 @@ function export_joint(tag)
         )
     )
 
-    # ---- driver-seasons: race part (κ × (a + career terms)) and lap part (a + δ_l + career terms) ----
+    # ---- driver-seasons: race part (κ × (a + career terms)) and lap part (κ_L·(a + career terms) + δ_l), each less the
+    # season's mean over its entries (weighted by races), so 0 is the season's average entrant (#210) ----
     K = exp.(lk)
     qs(x) = (mean(x), quantile(x, 0.05), quantile(x, 0.95))
     ds = DataFrame(
@@ -359,9 +393,19 @@ function export_joint(tag)
         end
     end
     H ./= [dm[p] for p in keys_dm]'
+    DP = [K[:, g.mach_season[m]] .* (A[:, jd.race_idx[x]] .+ H[:, pj]) for (pj, (x, m)) in enumerate(keys_dm)]
+    function centre!(D, season, w)          # less the season's weighted mean, draw by draw
+        for s in unique(season)
+            i = findall(==(s), season)
+            m = sum(w[j] .* D[j] for j in i) ./ sum(w[i])
+            foreach(j -> D[j] .-= m, i)
+        end
+        return D
+    end
+    centre!(DP, [g.mach_season[m] for (_, m) in keys_dm], [dm[p] for p in keys_dm])
     for (pj, (x, m)) in enumerate(keys_dm)
         si = g.mach_season[m]
-        dpart = K[:, si] .* (A[:, jd.race_idx[x]] .+ H[:, pj])
+        dpart = DP[pj]
         push!(
             ds, (
                 g.competitors[x], names_of[g.competitors[x]], seasons[si], "race", g.machines[m],
@@ -371,13 +415,15 @@ function export_joint(tag)
     end
     # lap part: the driver's lap effect plus career terms over its laps (lm2's agec, on the joint age centre)
     fl = AC[:, lapage]
-    for (l, m) in unique(zip(d.comp, d.mach))
-        idx = findall(j -> d.comp[j] == l && d.mach[j] == m, eachindex(d.y))
-        i = jd.lap_idx[l]
-        ag = d.abin[idx]
-        car_ = lm2.args.d.agec[idx]
-        H2 = [mean((ag[j] > 0 ? fl[k, ag[j]] : 0.0) + SL[k, i] * car_[j] for j in eachindex(idx)) for k in 1:ndraw]
-        dpart = LA[:, i] .+ H2
+    lpairs = unique(zip(d.comp, d.mach))
+    lidx = [findall(j -> d.comp[j] == l && d.mach[j] == m, eachindex(d.y)) for (l, m) in lpairs]
+    LP = map(zip(lpairs, lidx)) do ((l, m), idx)          # the career terms are the same on all of a season's laps
+        j, i = first(idx), jd.lap_idx[l]
+        LA[:, i] .+ KL .* ((d.abin[j] > 0 ? fl[:, d.abin[j]] : zeros(ndraw)) .+ SL[:, i] .* lm2.args.d.agec[j])
+    end
+    centre!(LP, [d.mach_season[m] for (_, m) in lpairs], [length(unique(d.race[idx])) for idx in lidx])
+    for (pj, (l, m)) in enumerate(lpairs)
+        idx, dpart = lidx[pj], LP[pj]
         push!(
             ds, (
                 d.competitors[l], names_of[d.competitors[l]], lseason[m], "lap", d.machines[m],
@@ -416,6 +462,12 @@ function export_joint(tag)
         short_freq = mn(col(SH, 1)), short_size = mn(col(SH, 2))
     )
     CSV.write(joinpath(outdir, "peak.csv"), round_floats!(sort!(pt, :peak)))
+    tt = DataFrame(
+        circuit = repeat(tcirc, 2), gap = repeat(["under 0.5 s", "0.5 to 1 s"]; inner = length(tcirc)), mean = mn(TC), sd = sdv(TC),
+        q05 = q(TC, 0.05), q95 = q(TC, 0.95),
+        laps = [count(==(length(lm2.args.ctx.tnames) + j), lm2.args.ctx.tbin[:, end]) for j in 1:size(TC, 2)]
+    )
+    CSV.write(joinpath(outdir, "traffic.csv"), round_floats!(tt))
     nocomma(x) = replace(x, ", " => "; ", "," => ";")    # docs/src/assets/figures.js splits rows on every comma
     clab = Dict(k => (gr, lab, u) for (k, gr, lab, u) in vcat(COND_LABELS, COND_LABELS_OPT))
     cdt = DataFrame(term = String[], group = String[], label = String[], unit = String[], mean = Float64[], sd = Float64[])
@@ -477,14 +529,19 @@ function export_joint(tag)
         race_circuits = conv_of(CX, nc), lap_drivers = conv_of(lapA, nc), lap_cars = conv_of(LC, nc),
         lap_tyres_starts = conv_of(hcat(TD, TM, SC), nc), lap_circuits = conv_of(LCX, nc), peak = conv_of(SH, nc),
         wet = conv_of(hcat(WTD, WTC[:, cnd.wetcars], WR), nc), race_degradation = conv_of(RD, nc),
-        conditions = conv_of(hcat(CND, LS), nc),
+        conditions = conv_of(hcat(CND, LS), nc), overall = conv_of(hcat(OV, IP), nc),
+        car_split = conv_of(hcat(CH, EN, BM, DV), nc), track = conv_of(TR, nc), traffic = conv_of(TC, nc),
+        driver_seasons = conv_of(hcat(reduce(hcat, DP), reduce(hcat, LP)), nc),
+        scalars = conv_of(reduce(hcat, values(SCAL)), nc),
+        mean_pace = conv_of(LA[:, jd.lap_idx] .- mean(LA[:, jd.lap_idx]; dims = 2), nc),
     )
     divs = sum(count(chs[c][:numerical_error] .> 0) for c in 1:nc)
     write_manifest(
         outdir, (;
-            model = "joint race + lap model (src/joint.jl, #128): race part $(JOINT_RACE_MODEL) on " *
+            model = "joint race + lap model (src/joint.jl, #128, #210): race part $(JOINT_RACE_MODEL) on " *
                 "$(first(seasons))–$(last(seasons)), lap part on every lap of $(first(d.seasons))–$(last(d.seasons)); shared " *
-                "driver ability, age curve, career slopes and incident offsets; lap deviations for drivers in both",
+                "driver ability, age curve, career slopes and incident offsets; the lap part's own pace scale, lap deviations for " *
+                "drivers in both, and one pace per driver and race",
             fit = tag, chains = nc, draws_per_chain = ni, mean_logjoint_by_chain = round.(lj; digits = 1),
             race_data = "F1 $(first(seasons))–$(last(seasons)), Jolpica API, all classified finishers and retirements from 1996 as partial gaps",
             lap_data = "F1 $(first(d.seasons))–$(last(d.seasons)), every lap (Jolpica lap times, reconciled pit stops; " *

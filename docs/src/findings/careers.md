@@ -110,10 +110,9 @@ diomedesFigure("fig-career-slopes", {
 Colour shows what measured each driver; left of the dashed line at zero they
 improved more than the average driver, right of it less. Intervals are ±1.645
 sd (about 90%). A slope is a trend over the seasons a
-driver raced, put in units of a decade. Several of the largest belong to
-drivers who started in 2021 or later, such as Antonelli and Colapinto: over
-two or three seasons the slope is how they changed in that time, not the shape
-of a career. Raise the minimum career span to leave them out.
+driver raced, put in units of a decade, and most intervals are wide. For a driver
+with two or three seasons, such as Antonelli, it is how they changed in that time,
+not the shape of a career. Raise the minimum career span to leave them out.
 
 ## Download the data
 

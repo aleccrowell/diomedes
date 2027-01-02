@@ -15,6 +15,9 @@ the race's median clean lap (see [The lap-time model](@ref)).
 
 ## Lapped cars are interval-censored, not dropped
 
+This is for races before 1996. From then every car's laps are known, so a lapped car's pace
+over its own laps gives its gap exactly ([#210](https://github.com/aleccrowell/diomedes/issues/210)).
+
 In F1, only lead-lap finishers have a race time: the original model, using
 times alone, dropped the slower half of most fields. Lapped cars still carry
 information. A car that completed ``l`` of the winner's ``L`` laps crossed the
@@ -61,6 +64,22 @@ would discard the slower half of most fields ([#19](https://github.com/aleccrowe
 identified by their status ("+2 Laps"), not their position: an early version
 counted retirements with numeric positions as lapped ([#19](https://github.com/aleccrowell/diomedes/issues/19)).
 
+## Race times from laps
+
+Official times are wrong in places (Malaysia 2009's winner has 1:10:52 for a race of 55:31), and
+include penalties added after the race, which aren't pace. From 1996 the race part therefore takes
+each car's time as the sum of its laps, on a clock that stops during red flags
+([#210](https://github.com/aleccrowell/diomedes/issues/210)). Before 1996, seven races have a time
+corrected where F1DB and Wikipedia agree against Jolpica, listed with both values in
+[`reference/f1/`](https://github.com/aleccrowell/diomedes/tree/master/reference/f1).
+
+Two more kinds of row are treated as what they were:
+
+- **A car shared by several drivers** in the 1950s is one result, with the mean of its drivers'
+  abilities, not one result each.
+- **A car that had stopped before the flag** but is classified some laps down is a
+  retirement, not a slow finisher.
+
 ## Retirements as partial gaps
 
 A retired car has no finishing time. From 1996, when lap times start, the race
@@ -83,10 +102,6 @@ in a car's laps and with no running position (Vettel, Australia 2014: laps 1–3
 retired, then a lap 26). Each would make its car's laps unusable, so they are
 dropped: a car keeps its laps up to its first gap.
 
-From 2023 Jolpica records a lapped car's own elapsed time. From that and its laps,
-the car's pace over the full distance gives an exact gap, not an interval. The
-race part ends in 2020, so it doesn't use these.
-
 ## Two periods, no race counted twice
 
 A finishing gap is the sum of a driver's laps, so a race can't be in both parts.
@@ -105,9 +120,11 @@ suspensions are detected from lap times, per car: every car carries the stoppage
 in exactly one lap. Over 2005–2019 this flagged exactly the races red-flagged and
 resumed, and each detected duration matched the excess in the official time to
 within a minute or two ([#17](https://github.com/aleccrowell/diomedes/issues/17)).
-Times are then racing times: official time minus suspension.
+Each stoppage's length is taken off every car's clock from the lap in which that car went
+through it, for finishers and retirements alike.
 
-In the lap part, the lap that holds the stoppage is left out: any lap outside
+In the lap part, a lap is neutralised if a safety car, VSC or red flag was out while that
+car was on it, by the clock. The lap that holds the stoppage is left out: any lap outside
 green-flag running that takes over 3 times the race's median clean lap. Laps
 under a safety car or VSC stay well below that
 ([#170](https://github.com/aleccrowell/diomedes/issues/170)).
@@ -143,3 +160,5 @@ aren't available: the official archive needs an account, which is why the lap pa
 starts in 2021. They join the Jolpica laps by car number
 ([`jolpica_driver_numbers`](@ref)); almost every lap matches, with lap times that
 agree to within half a second ([#116](https://github.com/aleccrowell/diomedes/issues/116)).
+Laps missing from OpenF1 are placed from Jolpica's times, and cars that started from the pit
+lane, from F1DB, don't count as grid starts.

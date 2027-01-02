@@ -5,7 +5,10 @@
 # metric can't match. A dense metric over all ~10k parameters would cost O(n²) per
 # leapfrog step; this one is dense over the scalars only and diagonal elsewhere,
 # written as AdvancedHMC's `RankUpdateEuclideanMetric` (M⁻¹ = A + B·D·Bᵀ with B
-# selecting the block), so a step costs O(n·k) for k block coordinates.
+# selecting the block). B is a `SelectRows`, which only gathers and scatters the block's
+# entries, so a step costs O(n + k²) for k block coordinates. As a dense matrix it cost
+# O(n·k) of memory traffic: 0.7 s per leapfrog step with n = 15,475, k = 1,333 and four
+# chains at once, more than twice the model's own gradient (#210).
 
 """
     BlockInvMetric(diag, idx, block)
@@ -36,6 +39,25 @@ Base.string(b::BlockInvMetric) = "BlockInvMetric($(length(b.diag)) coordinates, 
 BlockInvMetric(Minv::AbstractVector, idx::AbstractVector{<:Integer}) =
     BlockInvMetric(Minv, idx, Matrix(Diagonal(Vector{Float64}(Minv)[idx])))
 
+"The n × k matrix whose column j is the unit vector e_idx[j]: `B' * r` is `r[idx]`."
+struct SelectRows <: AbstractMatrix{Float64}
+    n::Int
+    idx::Vector{Int}
+end
+Base.size(B::SelectRows) = (B.n, length(B.idx))
+Base.getindex(B::SelectRows, i::Int, j::Int) = Float64(B.idx[j] == i)
+function Base.:*(Bt::LinearAlgebra.Adjoint{Float64, SelectRows}, r::StridedVector{Float64})
+    B = parent(Bt)
+    length(r) == B.n || throw(DimensionMismatch("vector has $(length(r)) entries, B' $(B.n) columns"))
+    return r[B.idx]
+end
+function Base.:*(B::SelectRows, v::StridedVector{Float64})
+    length(v) == length(B.idx) || throw(DimensionMismatch("vector has $(length(v)) entries, B $(length(B.idx)) columns"))
+    out = zeros(B.n)
+    out[B.idx] .= v
+    return out
+end
+
 """
     rank_update_metric(b::BlockInvMetric) -> AdvancedHMC.RankUpdateEuclideanMetric
 
@@ -43,18 +65,16 @@ The metric with inverse M⁻¹ = A + B·D·Bᵀ equal to `b`: A is `b.diag`, B s
 block's coordinates, D = block − diag(block).
 """
 function rank_update_metric(b::BlockInvMetric)
-    n, k = length(b.diag), length(b.idx)
-    B = zeros(n, k)
-    for (j, i) in enumerate(b.idx)
-        B[i, j] = 1.0
-    end
+    A = Diagonal(copy(b.diag))
+    B = SelectRows(length(b.diag), b.idx)
     D = b.block - Diagonal(LinearAlgebra.diag(b.block))
-    return AdvancedHMC.RankUpdateEuclideanMetric(Diagonal(copy(b.diag)), B, D)
+    # The factorisation (used once a draw, for the momentum) needs the dense matrix.
+    return AdvancedHMC.RankUpdateEuclideanMetric(A, B, D, AdvancedHMC.woodbury_factorize(A, Matrix(B), D))
 end
 
 "The `BlockInvMetric` of a metric built by `rank_update_metric`."
 function block_inv_metric(m::AdvancedHMC.RankUpdateEuclideanMetric)
-    idx = [findfirst(!iszero, c) for c in eachcol(m.B)]
+    idx = m.B isa SelectRows ? copy(m.B.idx) : [findfirst(!iszero, c) for c in eachcol(m.B)]
     a = Vector{Float64}(m.A.diag)
     return BlockInvMetric(a, idx, Matrix(Diagonal(a[idx])) + Matrix(m.D))
 end
@@ -112,13 +132,16 @@ end
 NUTS (AdvancedHMC via `externalsampler`, uncompiled ReverseDiff) with the block
 metric `M0` and step size `ϵ`. With `adapt`, Stan's windowed adaptation of the step
 size and of the metric (diagonal plus the dense block, `BlockCovAdaptor`), as
-Turing's `NUTS` does for a diagonal one; without, both stay fixed (as `fixed_nuts`).
+Turing's `NUTS` does for a diagonal one; without, both stay fixed (as `fixed_nuts`);
+with `adapt = :step` the metric stays and the step size adapts.
 """
-function block_nuts(M0::BlockInvMetric, ϵ::Real; δ::Real = 0.8, adapt::Bool = true)
+function block_nuts(M0::BlockInvMetric, ϵ::Real; δ::Real = 0.8, adapt::Union{Bool, Symbol} = true)
+    adapt isa Bool || adapt === :step || throw(ArgumentError("adapt is true, false or :step"))
     metric = rank_update_metric(M0)
     integrator = AdvancedHMC.Leapfrog(Float64(ϵ))
     κ = AdvancedHMC.HMCKernel(AdvancedHMC.Trajectory{AdvancedHMC.MultinomialTS}(integrator, AdvancedHMC.GeneralisedNoUTurn()))
-    adaptor = adapt ? AdvancedHMC.StanHMCAdaptor(BlockCovAdaptor(M0), AdvancedHMC.StepSizeAdaptor(δ, integrator)) :
+    adaptor = adapt === :step ? AdvancedHMC.StepSizeAdaptor(δ, integrator) :
+        adapt ? AdvancedHMC.StanHMCAdaptor(BlockCovAdaptor(M0), AdvancedHMC.StepSizeAdaptor(δ, integrator)) :
         AdvancedHMC.NoAdaptation()
     return externalsampler(AdvancedHMC.HMCSampler(κ, metric, adaptor); adtype = gap_sampler().adtype)
 end

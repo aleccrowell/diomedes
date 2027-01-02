@@ -12,22 +12,27 @@ y = 100\log\frac{t}{\text{median clean lap}} = \gamma_r + \delta_r\,(f - \bar f_
 
 with ``f`` the lap's fraction of the race distance (fuel burn, track
 evolution), ``s`` the tyres' stint age, and pace + loss noise as in the race
-part. Here ``a_d`` is the driver's shared ability, plus their lap deviation if they
-also raced before 2021 (see [Joint race + lap model](@ref)). On top of this
+part. Here ``a_d`` is the driver's shared ability on the lap part's own pace scale, plus their
+lap deviation if they also raced before 2021 (see [Joint race + lap model](@ref)). On top of this
 ([#108](https://github.com/aleccrowell/diomedes/issues/108),
 [#113](https://github.com/aleccrowell/diomedes/issues/113),
 [#116](https://github.com/aleccrowell/diomedes/issues/116),
-[#124](https://github.com/aleccrowell/diomedes/issues/124)):
+[#124](https://github.com/aleccrowell/diomedes/issues/124),
+[#210](https://github.com/aleccrowell/diomedes/issues/210)):
 
+- **one pace per driver and race**: a driver's and a car's scatter from race day to
+  race day around their level (see [One pace per driver and race](@ref));
 - **peak pace and shortfall** ([#113](https://github.com/aleccrowell/diomedes/issues/113)): the
   small-loss part of the noise becomes each driver's shortfall from their peak.
-  Its probability and size get driver and car-season offsets, so a driver has a
+  Its probability and size vary by race and get driver and car-season offsets, so a driver has a
   peak (the clean-lap edge), a frequency and a size of falling short, and a mean
   pace (peak plus expected shortfall). The driver and car effects are sampled on
   the mean pace, which the data pins tightly, and the peak is derived from it;
 - **traffic**: shared effects of the gap to the car ahead on track (dirty air),
   of lapped cars ahead and blue flags, of a car close behind on the same lap
-  (defending), and of leading by over 5 s (cruising), from cumulative lap times;
+  (defending), and of leading by over 5 s (cruising), from cumulative lap times. The
+  cost of running within 0.5 s and within 1 s of the car ahead varies by circuit
+  ([#125](https://github.com/aleccrowell/diomedes/issues/125));
 - **track conditions** ([#116](https://github.com/aleccrowell/diomedes/issues/116),
   [#124](https://github.com/aleccrowell/diomedes/issues/124)), from the F1 timing data:
   the tyre compound, track temperature and rain on each lap; drivers', car-seasons'
@@ -78,8 +83,8 @@ effects are a share of total time, as the race part's are:
 - **Clean green-flag laps** carry all the terms above.
 - **Lap 1** enters the start term.
 - **The other laps**: safety-car, VSC and red-flag laps, restart laps, pit in- and
-  out-laps. Each takes the driver's and car's effects, the car's walk state and a
-  shift for its group, with its own pace + loss noise for each lap type. Neutralised
+  out-laps. Each takes a shift for its group and, unless the lap was neutralised, the
+  driver's and car's pace in that race, with its own pace + loss noise for each lap type. Neutralised
   and restart laps share a shift per race and lap; the others one per race and
   type. The shifts are pooled by type and sampled centred
   ([#172](https://github.com/aleccrowell/diomedes/issues/172)).

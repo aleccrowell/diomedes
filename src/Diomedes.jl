@@ -61,10 +61,13 @@ include("loo.jl")
 include("kfold.jl")
 include("retirement.jl")
 include("partial.jl")
+include("racetimes.jl")
 include("laps.jl")
+include("driverraces.jl")
 include("lapcontext.jl")
 include("lapconditions.jl")
 include("joint.jl")
+include("heldout.jl")
 
 export RESULT_SCHEMA, empty_results, validate_results, LAP_SCHEMA, PIT_SCHEMA, fetch_laps, fetch_pit_stops
 export DataSource, fetch_results, ErgastCSV, JolpicaF1, WRCTiming, wrc_top_tiers, wrc_tier, wrc_machine_key
@@ -79,6 +82,7 @@ export JointDrivers, joint_effects, joint_init, LapData, prepare_laps, infer_pit
     RaceCircuits, CircuitRows, circuit_slopes, circuit_offsets, car_table, CarWalks, WalkStates, car_walk_states, RaceWalk
 export LapTraffic, field_pace, LapContext, LapConditions, read_lap_conditions, jolpica_driver_numbers, COMPOUNDS, reconcile_pit_stops
 export ergast_cumulative_laps, cumulative_laps, partial_gaps, with_partial_rows, partial_mask
+export correct_official_times, racing_clock, lap_race_times, merge_shared_cars
 export RETIRE_CAUSES, retirement_cause, RetireData, prepare_retirements, retirement_effects, fit_retirement
 
 end

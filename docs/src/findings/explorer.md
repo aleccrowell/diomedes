@@ -9,7 +9,8 @@ components:
 - **Driver component:** the driver's pace that season: their ability plus their
   career terms at that age (the shared age curve and their career slope). To
   2020 it comes from the race part and is scaled by that season's pace scale κ;
-  from 2021 it comes from the lap part and adds the lap deviation of drivers who
+  from 2021 it comes from the lap part, on that part's own pace scale, and adds the
+  lap deviation of drivers who
   raced before and after 2021 (see [Drivers who raced before and after 2021](@ref)).
 - **Car component:** the car-season's effect, relative to the other cars that season.
   To 2020 it is the race part's car-season effect; from 2021 the lap part's car

@@ -14,7 +14,7 @@ posterior intervals (`q05`, `q95`). `sd` is the posterior standard deviation.
 the race model on F1 results 1950–2020 (Jolpica API) and the lap model on every lap of 2021–2026 (Jolpica lap times, pit stops
 checked against the timing data, tyre compound, track temperature and rain from FastF1 for 2021–22 and OpenF1 from 2023). The two parts
 share each driver's ability, the age curve, the career slopes and the incident offsets; drivers who raced before and after 2021 get a lap deviation.
-Race-part effects are % of race time in average-season units; lap-part effects are % of the race's median clean lap, and start effects
+Race-part effects are % of race time in average-season units; lap-part effects are % of the race's median clean lap, on that part's own pace scale κ<sub>L</sub>, and start effects
 % of lap 1. The manifest records the fit, its data, the driver counts, and convergence by group.
 <a class="diomedes-data" data-path="assets/data/joint/manifest.json">manifest.json</a></p>
 ```
@@ -35,12 +35,17 @@ Race-part effects are % of race time in average-season units; lap-part effects a
 race time the driver's incident offset adds (negative = saves) in a reference race of the race part, with the average incident rate and loss size;
 <code>overall_mean</code>, <code>overall_q05</code>, <code>overall_q95</code>: the two together (see <a href="../drivers/#Speed-and-incident-proneness">Speed and incident proneness</a>);
 <code>lap_dev_mean</code>, <code>lap_dev_q05</code>, <code>lap_dev_q95</code>: lap deviation δ<sub>l</sub> (drivers who raced before and after 2021; empty otherwise);
-<code>lap_mean</code>, <code>lap_sd</code>: lap effect a + δ<sub>l</sub>, or a for drivers with laps only (empty for drivers without laps)</td></tr>
+<code>lap_mean</code>, <code>lap_sd</code>: lap effect κ<sub>L</sub>·a + δ<sub>l</sub>, % of lap time, or κ<sub>L</sub>·a for drivers with laps only (empty for drivers without laps)</td></tr>
 <tr><td><a class="diomedes-data" data-path="assets/data/joint/ranks.csv">ranks.csv</a></td><td>driver with ≥ 20 races, counting races in both parts</td>
 <td><code>id</code>, <code>name</code>, <code>rows</code> (races); <code>p_top1</code>, <code>p_top3</code>, <code>p_top10</code>: share of the
 posterior draws in which the driver ranks fastest, in the top 3, in the top 10 among these drivers, on race pace
 (ability + incident part, see <code>drivers.csv</code>); <code>rank_median</code>, <code>rank_q05</code>, <code>rank_q95</code>;
 <code>p_top1_pace</code>, <code>p_top3_pace</code>, <code>p_top10_pace</code>, <code>rank_median_pace</code>: the same on the ability alone</td></tr>
+<tr><td><a class="diomedes-data" data-path="assets/data/joint/era_ranks.csv">era_ranks.csv</a></td><td>driver with ≥ 20 races</td>
+<td><code>id</code>, <code>name</code>; <code>mean_year</code>: the mean year of the driver's races; the driver's median rank on race pace if each
+decade's drivers were slower than the last's by 0.1 % or 0.05 % of race time (<code>rank_newer_slower_10</code>, <code>rank_newer_slower_05</code>),
+equally good (<code>rank_equal</code>, as the model assumes), or faster (<code>rank_newer_faster_05</code>, <code>rank_newer_faster_10</code>).
+The data can't tell these apart</td></tr>
 <tr><td><a class="diomedes-data" data-path="assets/data/joint/age_curve.csv">age_curve.csv</a></td><td>age (years)</td>
 <td><code>age</code>; <code>race_rows</code>: race results at that age; <code>lap_races</code>: driver-races with laps at that age;
 <code>mean</code>, <code>q05</code>, <code>q95</code>: the shared population career curve, % of time.
@@ -83,8 +88,8 @@ lap effect + career terms averaged over its laps; <code>car_*</code>: car part (
 <thead><tr><th>File</th><th>One row per</th><th>Columns</th></tr></thead>
 <tbody>
 <tr><td><a class="diomedes-data" data-path="assets/data/joint/lap_drivers.csv">lap_drivers.csv</a></td><td>driver with laps</td>
-<td><code>id</code>, <code>name</code>; <code>laps</code>: clean laps; <code>races</code>; <code>mean</code>, <code>sd</code>: lap effect a + δ<sub>l</sub> (a for drivers with laps only),
-on the scale of the shared ability (centred over all drivers);
+<td><code>id</code>, <code>name</code>; <code>laps</code>: clean laps; <code>races</code>; <code>mean</code>, <code>sd</code>: lap effect κ<sub>L</sub>·a + δ<sub>l</sub> (κ<sub>L</sub>·a for drivers with laps only),
+% of lap time;
 <code>tyre_mean</code>, <code>tyre_sd</code>: tyre management, % per 10 laps of stint age against the shared curve (negative = less degradation)</td></tr>
 <tr><td><a class="diomedes-data" data-path="assets/data/joint/lap_cars.csv">lap_cars.csv</a></td><td>car-season, 2021–2026</td>
 <td><code>id</code>, <code>constructor</code>, <code>season</code>, <code>laps</code> (clean laps); <code>mean</code>, <code>sd</code>: the team's race-to-race walk averaged over the car's laps, centred within the season;
@@ -94,7 +99,10 @@ on the scale of the shared ability (centred over all drivers);
 <td><code>driver</code>, <code>name</code>, <code>laps</code>; <code>peak</code>, <code>peak_sd</code>: peak pace (the clean-lap edge); <code>mean_pace</code>: the lap effect;
 <code>short_mean</code>, <code>short_mean_sd</code>: expected shortfall, how often × how far; <code>short_sd</code>, <code>short_sd_sd</code>: its standard deviation;
 <code>short_freq</code>: share of laps that fall short; <code>short_size</code>: mean shortfall on those laps. All in % of lap time, lower = better,
-at the base rates (a dry race, a car with zero shortfall offsets); <code>peak</code> and <code>mean_pace</code> are centred over the drivers with laps</td></tr>
+at the base rates (a typical dry race, a car with zero shortfall offsets); <code>peak</code> and <code>mean_pace</code> are centred over the drivers with laps</td></tr>
+<tr><td><a class="diomedes-data" data-path="assets/data/joint/traffic.csv">traffic.csv</a></td><td>circuit × gap to the car ahead</td>
+<td><code>circuit</code>; <code>gap</code>: under 0.5 s or 0.5 to 1 s; <code>mean</code>, <code>sd</code>, <code>q05</code>, <code>q95</code>: time lost by following that closely, % of lap time;
+<code>laps</code>: clean laps run at that gap there</td></tr>
 <tr><td><a class="diomedes-data" data-path="assets/data/joint/conditions.csv">conditions.csv</a></td><td>term</td>
 <td><code>term</code> (the fit's parameter name), <code>group</code>, <code>label</code>, <code>unit</code>; <code>mean</code>, <code>sd</code>: the compound offsets against SOFT, compound stint slopes, track temperature and rain on the pace, wet tyres and rain on the shortfall, and for reference the spreads of the wet deviations (drivers, car-seasons, races) and of the races' stint slopes, the field-pace slope and the lap noise</td></tr>
 <tr><td><a class="diomedes-data" data-path="assets/data/joint/wet_drivers.csv">wet_drivers.csv</a></td><td>driver with laps</td>

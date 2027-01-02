@@ -214,12 +214,36 @@ function pit_tyre_switches(cond::AbstractDataFrame, numbers::AbstractDict; reach
 end
 
 """
+    neutral_laps(cond, numbers) -> Set{Tuple{String,String,Int}}
+
+The `(event_id, competitor_id, lap)` of the conditions table run partly under a safety car, VSC or red flag (`neutral`:
+over 5 % of the lap's time, #210). `prepare_laps(…; neutral)` leaves them and each car's next lap out of the clean laps.
+"""
+function neutral_laps(cond::AbstractDataFrame, numbers::AbstractDict)
+    hasproperty(cond, :neutral) || throw(ArgumentError("no `neutral` column: re-run scripts/conditions/fetch_conditions.py"))
+    out = Set{Tuple{String, String, Int}}()
+    for r in eachrow(cond)
+        coalesce(r.neutral, 0) == 1 || continue
+        c = get(numbers, (r.event_id, r.driver_number), nothing)
+        c === nothing || push!(out, (r.event_id, c, r.lap))
+    end
+    return out
+end
+
+const PIT_LANE_STARTS = joinpath(dirname(@__DIR__), "reference", "f1", "pit_lane_starts.csv")
+
+"The `(event_id, competitor_id)` that started from the pit lane, 2021 on (reference/f1/, #210)."
+pit_lane_starts(path::AbstractString = PIT_LANE_STARTS) = Set(
+    (r.event_id, r.competitor_id) for r in eachrow(CSV.read(path, DataFrame; stringtype = String, types = Dict(:event_id => String)))
+)
+
+"""
     wet_green_laps(cond; share = 0.5) -> Set{Tuple{String,Int}}
 
 Race laps `(event_id, lap)` of the conditions table run in the wet under green flag: at least
 `share` of the cars with a known compound on intermediates or wets, and neither the lap nor the one
-before it neutralised (safety car, VSC or red flag; `neutral`, from the timing data's track status
-or race-control messages). `prepare_laps(…; keep_laps)` exempts them from the slow-lap cut, which
+before it neutralised for half the field or more (safety car, VSC or red flag; `neutral`, per car, from the
+timing data's track status or race-control messages). `prepare_laps(…; keep_laps)` exempts them from the slow-lap cut, which
 otherwise drops them with the neutralisations (2021–2026: Monaco 2023 laps 54–63, Zandvoort 2023
 laps 3, 61 and 63, Suzuka 2022 laps 4–5, #116).
 """
@@ -230,7 +254,11 @@ function wet_green_laps(cond::AbstractDataFrame; share::Real = 0.5)
     for r in eachrow(ok)
         push!(get!(wet, (r.event_id, r.lap), Bool[]), r.compound in ("INTERMEDIATE", "WET"))
     end
-    neutral = Set((r.event_id, r.lap) for r in eachrow(cond) if coalesce(r.neutral, 0) == 1)
+    flags = Dict{Tuple{String, Int}, Vector{Bool}}()
+    for r in eachrow(cond)
+        push!(get!(flags, (r.event_id, r.lap), Bool[]), coalesce(r.neutral, 0) == 1)
+    end
+    neutral = Set(k for (k, v) in flags if mean(v) >= 0.5)
     return Set(k for (k, v) in wet if mean(v) >= share && k ∉ neutral && (k[1], k[2] - 1) ∉ neutral)
 end
 
@@ -264,8 +292,7 @@ function reconcile_pit_stops(pits::AbstractDataFrame, cond::AbstractDataFrame, n
         (c === nothing || ismissing(r.tyre_age)) && continue
         push!(get!(src, (r.event_id, c), Tuple{Int, Float64, String}[]), (r.lap, Float64(r.tyre_age), coalesce(r.compound, "")))
     end
-    neutral = hasproperty(cond, :neutral) ? Set((r.event_id, r.lap) for r in eachrow(cond) if coalesce(r.neutral, 0) == 1) :
-        Set{Tuple{String, Int}}()
+    neutral = hasproperty(cond, :neutral) ? neutral_laps(cond, numbers) : Set{Tuple{String, String, Int}}()
     jol = Dict{Tuple{String, String}, Vector{Int}}()
     for r in eachrow(pits)
         push!(get!(jol, (r.event_id, r.competitor_id), Int[]), r.lap)
@@ -295,7 +322,7 @@ function reconcile_pit_stops(pits::AbstractDataFrame, cond::AbstractDataFrame, n
             covered = all(l -> l in lapset, (s1 - 1):(s2 + 2))
             if !covered || any(L -> s1 <= L <= s2 + 2, ch)
                 append!(keep_s, g)                       # unchecked, or confirmed by a tyre change
-            elseif any(l -> (k[1], l) in neutral, s1:(s2 + 1))
+            elseif any(l -> (k..., l) in neutral, s1:(s2 + 1))
                 rep[:dropped_neutral] += length(g)       # rule 4
             else
                 append!(keep_s, g); push!(unconfirmed, s2)   # rule 3
@@ -396,6 +423,15 @@ function LapConditions(
             end
         end
     end
+    # still unknown (a stint without any label, e.g. Austria 2022): the field's commonest compound on that lap (#210);
+    # left at 0 they would count as SOFT, the reference
+    onlap = Dict{Tuple{Int, Int}, Vector{Int}}()
+    for j in 1:n
+        comp[j] > 0 && push!(get!(onlap, (d.race[j], d.rows.lap[j]), Int[]), comp[j])
+    end
+    guess = [comp[j] > 0 ? 0 : (v = get(onlap, (d.race[j], d.rows.lap[j]), Int[]); isempty(v) ? 0 : argmax(k -> count(==(k), v), unique(v))) for j in 1:n]
+    guessed = count(>(0), guess)
+    comp .= max.(comp, guess)
     # track temperature: minus the race's mean over its laps, per 10 °C
     tt = zeros(n)
     for r in eachindex(d.races)
@@ -408,7 +444,7 @@ function LapConditions(
     wet = [Float64(k in WET_COMPOUNDS) for k in comp]
     check = (;
         laps = n, matched = matched / n, time_agrees = timed > 0 ? agree / timed : NaN,
-        compound_known = count(>(0), comp) / n, compound_filled = filled, wet = sum(wet) / n, rain = sum(rain) / n,
+        compound_known = count(>(0), comp) / n, compound_filled = filled, compound_guessed = guessed, wet = sum(wet) / n, rain = sum(rain) / n,
         track_temp_known = count(!isnan, ttraw) / n, unknown_cars = length(unknown_cars),
         compounds = Dict((k == 0 ? "unknown" : COMPOUNDS[k]) => count(==(k), comp) for k in 0:length(COMPOUNDS)),
     )
@@ -447,7 +483,7 @@ function Base.show(io::IO, c::LapConditions)
     return print(
         io, "LapConditions($(k.laps) laps: matched $(round(k.matched; digits = 3)), lap time agrees ",
         "$(round(k.time_agrees; digits = 3)), compound known $(round(k.compound_known; digits = 3)) ",
-        "($(k.compound_filled) filled from the stint), wet tyres $(round(k.wet; digits = 3)), rain ",
+        "($(k.compound_filled) filled from the stint, $(get(k, :compound_guessed, 0)) from the field), wet tyres $(round(k.wet; digits = 3)), rain ",
         "$(round(k.rain; digits = 3)), track temp known $(round(k.track_temp_known; digits = 3))",
         c.wetdev ? (
                 !c.wetcar ? "; drivers' wet deviations" : c.wetpool ? "; wet deviations, cars pooled by works" :

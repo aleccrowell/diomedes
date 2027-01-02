@@ -1811,6 +1811,13 @@ end
         h = Diomedes.AdvancedHMC.Hamiltonian(m, x -> 0.0, x -> (0.0, zero(x)))
         r = randn(rng, n)
         @test Diomedes.AdvancedHMC.∂H∂r(h, r) ≈ want * r
+        @test Diomedes.AdvancedHMC.neg_energy(h, r, zeros(n)) ≈ -(r' * want * r) / 2
+        # B only gathers and scatters: the same numbers as the dense selection matrix, without
+        # its n × k memory traffic at every leapfrog step (#210)
+        @test m.B isa Diomedes.SelectRows && Matrix(m.B) == Float64[idx[j] == i for i in 1:n, j in 1:3]
+        @test m.B' * r == Matrix(m.B)' * r && m.B * r[1:3] == Matrix(m.B) * r[1:3]
+        @test_throws DimensionMismatch m.B' * r[1:3]
+        @test_throws DimensionMismatch m.B * r
         R = reduce(hcat, [Diomedes.AdvancedHMC.rand_momentum(rng, m, Diomedes.AdvancedHMC.GaussianKinetic(), zeros(n)) for _ in 1:20_000])
         @test maximum(abs.(cov(R; dims = 2) .- inv(want))) < 0.1 * maximum(abs.(inv(want)))
         # the adaptor estimates the block's covariance and every coordinate's variance
@@ -1874,6 +1881,17 @@ end
             warm = (; Minv = fill(0.5, 10), ϵ = 0.2)
         )
         @test Diomedes.read_block(joinpath(dir3, "t_block1.jls")).Minv isa BlockInvMetric
+        # adapt = :step: warm-up tunes the step size and leaves the metric alone
+        dir4 = mktempdir()
+        Diomedes.run_nuts_checkpointed(
+            bm, Turing.InitFromParams((; μ = 0.0, z = zeros(6), s = 1.0, v = zeros(2))),
+            joinpath(dir4, "t"); n_samples = 20, n_adapts = 60, block = 20,
+            external = Diomedes.block_nuts(b1.Minv, 0.001; adapt = :step)
+        )
+        b4 = Diomedes.read_block(joinpath(dir4, "t_block1.jls"))
+        @test b4.Minv.idx == b1.Minv.idx && b4.Minv.block ≈ b1.Minv.block && b4.Minv.diag ≈ b1.Minv.diag
+        @test b4.ϵ > 0.01
+        @test_throws ArgumentError Diomedes.block_nuts(b1.Minv, 0.1; adapt = :metric)
         @test Diomedes.lap_warm_sampler(b1.Minv, b1.ϵ) isa typeof(Diomedes.block_nuts(b1.Minv, b1.ϵ))
         @test_throws ArgumentError Diomedes.run_nuts_checkpointed(
             bm, Turing.InitFromParams((; μ = 0.0, z = zeros(6), s = 1.0, v = zeros(2))),
@@ -1956,6 +1974,74 @@ end
         else
             @test_skip "run the suite with julia --threads 2 to test the threaded path"
         end
+    end
+
+    @testset "held-out races (#120)" begin
+        ev = ["$(y)-$(lpad(r, 2, '0'))" for y in 2001:2005 for r in 1:(15 + y % 3)]
+        f = Diomedes.race_folds(ev, 4)
+        @test sort(unique(f)) == 1:4 && f == Diomedes.race_folds(ev, 4)
+        # balanced in every season, and overall
+        @test all(maximum(n) - minimum(n) <= 1 for y in 2001:2005 for n in [[count(==(k), f[startswith.(ev, string(y))]) for k in 1:4]])
+        @test maximum(count(==(k), f) for k in 1:4) - minimum(count(==(k), f) for k in 1:4) <= 1
+        # hiding a set of races, and hiding the others, split the likelihood
+        lt, rows = lap_golden_data()
+        d = prepare_laps(lt, rows; pits = :inferred, alllaps = true)
+        ctx = LapContext(d, lt; traffic = true, short = true, circuits = [isodd(r) ? "a" : "b" for r in eachindex(d.races)])
+        lm = lap_effects(d; ctx, starts = true, lead = true, tyre_mgmt = true, slopes = true, alllaps = true, incident = true, xcentred = true)
+        DP = Turing.DynamicPPL
+        v = Diomedes.draw_params(Turing.sample(Xoshiro(3), lm, Turing.Prior(), 1; progress = false))
+        loglik(m) = DP.getloglikelihood(last(DP.init!!(m, DP.VarInfo(m), Turing.InitFromParams(v), DP.UnlinkAll())))
+        A = d.races[1:1]
+        ha, hb = Diomedes.hide_races(lm, A), Diomedes.hide_races(lm, setdiff(d.races, A))
+        @test loglik(ha) + loglik(hb) ≈ loglik(lm)
+        @test isfinite(loglik(ha)) && length(ha.args.d.y) == count(!=(1), d.race) && ha.args.d.races == d.races
+        @test_throws ArgumentError Diomedes.hide_races(lm, ["1900-01"])
+        # one driver out of one race: the likelihood is that of the data without their laps, measured against the rest
+        e = [(d.competitors[2], d.races[1])]
+        he = Diomedes.hide_entries(lm, e)
+        d2 = he.args.d
+        gone = (d.comp .== 2) .& (d.race .== 1)
+        @test any(gone) && d2.y == d.y[.!gone] && d2.race_n[1] == d.race_n[1] - count(gone) && d2.race_n[2:end] == d.race_n[2:end]
+        @test d2.s_race_n[1] == d.s_race_n[1] - count((d.s_comp .== 2) .& (d.s_race .== 1))
+        # hiding every driver of a race is hiding the race
+        all1 = [(c, d.races[1]) for c in d.competitors]
+        @test loglik(Diomedes.hide_entries(lm, all1)) ≈ loglik(ha) && isfinite(loglik(he))
+        # folds of driver-team pairs: movers only, a driver's teams apart
+        ps = vcat(fill(("x", "A"), 9), fill(("x", "B"), 6), fill(("y", "A"), 30), fill(("z", "A"), 8), fill(("z", "C"), 2))
+        pf = Diomedes.pair_folds(ps, 2)
+        @test Set(keys(pf)) == Set([("x", "A"), ("x", "B")]) && pf[("x", "A")] != pf[("x", "B")]
+    end
+
+    @testset "traffic costs by circuit (#125)" begin
+        lt, rows = lap_golden_data()
+        d = prepare_laps(lt, rows; pits = :inferred)
+        c0 = LapContext(d, lt; traffic = true, short = true)
+        circuits = [isodd(r) ? "a" : "b" for r in eachindex(d.races)]
+        c1 = LapContext(d, lt; traffic = true, short = true, circuits)
+        nT = length(c0.tnames)
+        # the extra column: the lap's circuit within its dirty-air bin, for the two closest bins only
+        @test c1.tcirc == ["a", "b"] && c1.tbin[:, 1:(end - 1)] == c0.tbin
+        @test all(eachindex(d.y)) do j
+            b = c0.tbin[j, 1]
+            c1.tbin[j, end] == (1 <= b <= 2 ? nT + 2(b - 1) + (circuits[d.race[j]] == "a" ? 1 : 2) : 0)
+        end
+        @test any(>(0), c1.tbin[:, end])
+        dev = Diomedes.traffic_circuit_devs([0.2, 0.4], [1.0, 3.0, -1.0, 0.0], 2)
+        @test dev ≈ [-0.2, 0.2, -0.2, 0.2]
+        @test_throws ArgumentError LapContext(d, lt; circuits)
+        @test_throws DimensionMismatch LapContext(d, lt; traffic = true, circuits = ["a"])
+        DP = Turing.DynamicPPL
+        m0, m1 = lap_effects(d; ctx = c0), lap_effects(d; ctx = c1)
+        v0 = Diomedes.draw_params(Turing.sample(Xoshiro(1), m0, Turing.Prior(), 1; progress = false))
+        loglik(m, v) = DP.getloglikelihood(last(DP.init!!(m, DP.VarInfo(m), Turing.InitFromParams(v), DP.UnlinkAll())))
+        with(u) = merge(v0, (; τ_tc = [0.2, 0.4], u_tc = u))
+        # equal circuits: the model without; otherwise the likelihood moves
+        @test loglik(m1, with(fill(0.7, 4))) ≈ loglik(m0, v0)
+        @test !(loglik(m1, with([1.0, -1.0, 2.0, 0.0])) ≈ loglik(m0, v0))
+        f(ad) = DP.LogDensityFunction(m1, DP.getlogjoint_internal, DP.LinkAll(); adtype = ad)
+        x = 0.1 .* randn(Xoshiro(2), DP.LogDensityProblems.dimension(f(AutoForwardDiff())))
+        g1, g2 = (last(DP.LogDensityProblems.logdensity_and_gradient(f(ad), x)) for ad in (AutoForwardDiff(), AutoReverseDiff()))
+        @test g1 ≈ g2
     end
 
     @testset "the incident term in the lap likelihood (#128)" begin
@@ -2086,6 +2172,8 @@ end
             RaceWalk(), cs, LapConditions(), d
         )
     end
+
+    include("review_fixes.jl")
 
     @testset "joint race + lap model (#128)" begin
         rng = Xoshiro(128)
@@ -2253,6 +2341,34 @@ end
         pl = Diomedes.joint_init_values(rdraw, ldraw, jd)
         @test !haskey(pl, :τ_r) && !haskey(pl, :δ_r) && pl.a == p.a && pl.δ_l == p.δ_l
         @test_throws ArgumentError joint_effects(rm, lm, jd; dev = :race)
+        # dev = :scaled (#210): the lap part continues the race part's pace scale. A driver in both parts without a
+        # deviation has the same advantage in the lap part, in %, as in the race part's last season times exp(l_κ)
+        js = joint_effects(rm, lm, jd; dev = :scaled)
+        θs = Diomedes.draw_params(Turing.sample(Xoshiro(5), js, Turing.Prior(), 1; progress = false))
+        rs = NamedTuple(Symbol(string(k)[6:end]) => v for (k, v) in pairs(θs) if startswith(string(k), "race."))
+        κL = Diomedes.season_pace_scale(rs)[end] * exp(θs.l_κ)
+        q = Diomedes.joint_drivers(θs, jd)
+        @test q.κL ≈ κL && length(q.a) == length(jd.ids) && q.a[jd.race_idx] == θs.a
+        @test q.a_lap ≈ κL .* (jd.Sl * q.a) .+ jd.Pl * q.δ                     # as `joint_model`'s, with the scale
+        on = merge(θs, (; a_l = κL .* (jd.Sl * q.a)))
+        @test all(<(1.0e-12), abs.(Diomedes.joint_drivers(on, jd).δ))
+        val(θ) = Turing.DynamicPPL.returned(js, Diomedes.joint_resume_values(θ))
+        r = val(on)
+        both = [(findfirst(==(i), jd.lap_idx), i) for i in jd.both]
+        (la, ra), (lb, rb) = both[1], both[2]
+        κ20 = Diomedes.season_pace_scale(rs)[end]
+        @test r.a_l[la] - r.a_l[lb] ≈ κ20 * (r.a[ra] - r.a[rb]) * exp(θs.l_κ)
+        # the prior: a_l ~ N(κ_L·a, τ_l) for drivers in both, N(0, κ_L·σ_a) for the others
+        lpr(θ) = Turing.DynamicPPL.logprior(js, Diomedes.joint_resume_values(θ))
+        k = findfirst(>(length(jd.race_idx)), jd.lap_idx)
+        moved = copy(θs.a_l); moved[k] += 0.1; moved[la] -= 0.2
+        @test lpr(merge(θs, (; a_l = moved))) - lpr(θs) ≈
+            logpdf(Normal(0, κL * θs.σ_a), moved[k]) - logpdf(Normal(0, κL * θs.σ_a), θs.a_l[k]) +
+            logpdf(Normal(κL * q.a[ra], θs.τ_l), moved[la]) - logpdf(Normal(κL * q.a[ra], θs.τ_l), θs.a_l[la])
+        rds = LDF(js, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = Diomedes.gap_sampler().adtype)
+        fds = LDF(js, Turing.DynamicPPL.getlogjoint_internal, Turing.DynamicPPL.LinkAll(); adtype = AutoForwardDiff())
+        x = 0.1 .* randn(rng, LDP.dimension(rds))
+        @test LDP.logdensity_and_gradient(rds, x)[2] ≈ LDP.logdensity_and_gradient(fds, x)[2]
         # restarting a dev = :lap fit from a dev = :both draw: each driver in both keeps both effects
         let dr = (; θj..., Symbol("race.σ") => 0.3, Symbol("lap.σ") => 0.5)
             v = Diomedes.joint_restart_values(dr, jd)
