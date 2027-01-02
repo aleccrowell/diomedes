@@ -93,9 +93,9 @@ for part in (what == "forecast" ? ["laps"] : ["laps", "results"])
             X["last"] = spread(ifelse.(isnan.(l), 0.0, l), res)
         end
         for (name, A) in X, (against, T, y, use) in (
-                ("field", A, s, new),
-                (what == "pairs" ? (("team-mates", reduce(hcat, [A[:, i] .- (isempty(mates[i]) ? NaN : 1.0) .* vec(mean(A[:, isempty(mates[i]) ? [i] : mates[i]]; dims = 2)) for i in eachindex(s)]), [isempty(mates[i]) ? NaN : s[i] - mean(s[mates[i]]) for i in eachindex(s)], filter(i -> !isempty(mates[i]) && all(j -> (who[j], ev[j]) ∉ hidden, mates[i]), new)),) : ())...,
-            )
+                    ("field", A, s, new),
+                    (what == "pairs" ? (("team-mates", reduce(hcat, [A[:, i] .- (isempty(mates[i]) ? NaN : 1.0) .* vec(mean(A[:, isempty(mates[i]) ? [i] : mates[i]]; dims = 2)) for i in eachindex(s)]), [isempty(mates[i]) ? NaN : s[i] - mean(s[mates[i]]) for i in eachindex(s)], filter(i -> !isempty(mates[i]) && all(j -> (who[j], ev[j]) ∉ hidden, mates[i]), new)),) : ())...,
+                )
             isempty(use) && continue
             t = score_rows(name, T[:, use], y[use])
             t.against .= against; t.fold .= k; t.driver = who[use][t.row]; t.race = ev[use][t.row]; t.team = team[use][t.row]

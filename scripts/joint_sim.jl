@@ -115,8 +115,12 @@ function setup()
     ch = D.block_chain(lev)
     println("levels and scales: the last draw of $lev")
     θ = draw_truth(rng, real_levels(v, nest_draw(D.draw_params(ch, size(ch[:σ_a], 1)))), jm)
-    for k in (:σ_a, :τ_l, :τ_slope, :τ_inc, :l_κ); println("  $k ", round(θ[k]; digits = 3)); end
-    for k in (:τ_rl, :τ_κr, :a_πi, :a_λi, :τ_dr, :τ_cw, :τ_cr, :β_track_π, :κ_fp, :σ_x, :g1); println("  lap.$k ", round.(θ.lap[k]; digits = 3)); end
+    for k in (:σ_a, :τ_l, :τ_slope, :τ_inc, :l_κ)
+        println("  $k ", round(θ[k]; digits = 3))
+    end
+    for k in (:τ_rl, :τ_κr, :a_πi, :a_λi, :τ_dr, :τ_cw, :τ_cr, :β_track_π, :κ_fp, :σ_x, :g1)
+        println("  lap.$k ", round.(θ.lap[k]; digits = 3))
+    end
     println("  races' loss shares ", sort(round.(1 ./ (1 .+ exp.(-θ.lap.lπ_r)); digits = 2)))
     return θ, simulate_joint(rng, θ, jm)
 end

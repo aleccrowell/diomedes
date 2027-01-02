@@ -1745,7 +1745,7 @@ Lap time (% of the race's median clean lap) = race intercept + race slope·frac
             κπ_r ~ FlatVec(length(d.races))
             κλ_r ~ FlatVec(length(d.races))
             Turing.@addlogprob! (;
-                logprior = race_loss_logpdf(κπ_r .- κ_fp[1], τ_κr[1]) + race_loss_logpdf(κλ_r .- κ_fp[2], τ_κr[2])
+                logprior = race_loss_logpdf(κπ_r .- κ_fp[1], τ_κr[1]) + race_loss_logpdf(κλ_r .- κ_fp[2], τ_κr[2]),
             )
             κ = vcat(κπ_r, κλ_r)
         else

@@ -107,8 +107,10 @@ function lap_race_times(results::AbstractDataFrame, clock)
         L = g.laps[timed[1]]
         ismissing(L) && continue
         susp = coalesce(first(g.suspended_ms), 0.0)
-        own(i) = (C = get(clock, (g.event_id[i], g.competitor_id[i]), nothing); l = g.laps[i];
-            C === nothing || ismissing(l) || length(C) != l ? nothing : C[end] + susp)
+        own(i) = (
+            C = get(clock, (g.event_id[i], g.competitor_id[i]), nothing); l = g.laps[i];
+            C === nothing || ismissing(l) || length(C) != l ? nothing : C[end] + susp
+        )
         w = timed[argmin(g.time_ms[timed])]
         own(w) === nothing && continue
         for i in eachindex(g.status)

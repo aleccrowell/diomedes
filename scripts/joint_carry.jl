@@ -15,7 +15,7 @@ function joint_carry(start, jm; κ0 = 0.7, window = 4)
     fresh = String[]
     function put!(q, v, m)
         V[q] = v
-        M[vr[q]] .= m
+        return M[vr[q]] .= m
     end
     by(l, v) = Dict(zip(l, v))
     pick(new, old, v, def) = [get(by(old, v), x, def) for x in new]
