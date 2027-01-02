@@ -2,7 +2,7 @@
 
 ```@autodocs
 Modules = [Diomedes]
-Pages = ["joint.jl"]
+Pages = ["joint.jl", "heldout.jl"]
 Private = false
 ```
 
@@ -10,6 +10,6 @@ Private = false
 
 ```@autodocs
 Modules = [Diomedes]
-Pages = ["joint.jl"]
+Pages = ["joint.jl", "heldout.jl"]
 Public = false
 ```

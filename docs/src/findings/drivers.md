@@ -99,16 +99,14 @@ diomedesFigure("fig-driver-ranking", {
 drivers with at least 20 races in every posterior draw does: the bars show how
 often each driver ranks first, in the top 3 and in the top 10, on race pace (or
 on open-track pace with the toggle). No driver is a clear leader: on race pace
-the most likely fastest driver is first in only
+the most likely fastest driver, Fangio, is first in only
 <span class="diomedes-stat" data-path="assets/data/joint/ranks.csv" data-stat="max" data-x="p_top1" data-format="pct">…</span>
-of the draws, and on open-track pace in only
-<span class="diomedes-stat" data-path="assets/data/joint/ranks.csv" data-stat="max" data-x="p_top1_pace" data-format="pct">…</span>.
-On race pace Hunt, Senna, Stewart, Fangio and Clark share the top between them.
-Verstappen, the fastest of the 2026 field on open-track pace, is
-first on it in
+of the draws. Hunt and Verstappen
+(<span class="diomedes-stat" data-path="assets/data/joint/ranks.csv" data-stat="max" data-x="p_top1" data-filter="id==max_verstappen" data-format="pct">…</span>)
+come next, then Stewart and Senna. On open-track pace Verstappen is first in
 <span class="diomedes-stat" data-path="assets/data/joint/ranks.csv" data-stat="max" data-x="p_top1_pace" data-filter="id==max_verstappen" data-format="pct">…</span>
-of the draws; on race pace, where his incident part is smaller than theirs, he
-is almost never first.</p>
+of the draws; his incident part is smaller than the others', so on race pace he
+leads less often.</p>
 ```
 
 ```@raw html
@@ -155,6 +153,36 @@ diomedesFigure("fig-driver-ranks", {
 <span class="diomedes-stat" data-path="assets/data/joint/ranks.csv" data-stat="count" data-format="int">…</span>
 drivers with at least 20 races are in
 <a class="diomedes-data" data-path="assets/data/joint/ranks.csv"><code>ranks.csv</code></a>.</p>
+```
+
+### If generations differ
+
+The ranking rests on an assumption no data can test. Add the same small amount to every
+driver's ability for each year later they raced, take it out of the career slopes, and
+every result is predicted exactly as before. The model settles this by assuming that
+each generation is equally good on average. The table shows each driver's median rank
+on race pace if newer generations were slower or faster instead, by 0.05 or 0.1 % of
+race time per decade.
+
+```@raw html
+<div id="era-ranks"><p>(Table: loading.)</p></div>
+<script>
+fetch(documenterBaseURL + "/assets/data/joint/era_ranks.csv").then(r => r.text()).then(t => {
+  const [head, ...rows] = t.trim().split("\n").map(l => l.split(","));
+  const k = Object.fromEntries(head.map((h, i) => [h, i])), n = x => Math.round(+x);
+  const cols = ["rank_newer_slower_10", "rank_newer_slower_05", "rank_equal", "rank_newer_faster_05", "rank_newer_faster_10"];
+  document.getElementById("era-ranks").innerHTML =
+    `<table><thead><tr><th>Driver</th><th>Newer slower by 0.1 %</th><th>by 0.05 %</th><th>Equal (the model)</th>
+     <th>Newer faster by 0.05 %</th><th>by 0.1 %</th></tr></thead><tbody>` +
+    rows.slice(0, 15).map(r => `<tr><td>${r[k.name]}</td>` + cols.map(c => `<td>${n(r[k[c]])}</td>`).join("") + "</tr>").join("") +
+    "</tbody></table>";
+}).catch(() => {});
+</script>
+<p>Verstappen's rank runs from <span class="diomedes-stat" data-path="assets/data/joint/era_ranks.csv" data-stat="max" data-x="rank_newer_faster_10" data-filter="id==max_verstappen" data-format="int">…</span> to
+<span class="diomedes-stat" data-path="assets/data/joint/era_ranks.csv" data-stat="max" data-x="rank_newer_slower_10" data-filter="id==max_verstappen" data-format="int">…</span> and Fangio's from
+<span class="diomedes-stat" data-path="assets/data/joint/era_ranks.csv" data-stat="max" data-x="rank_newer_slower_10" data-filter="id==fangio" data-format="int">…</span> to
+<span class="diomedes-stat" data-path="assets/data/joint/era_ranks.csv" data-stat="max" data-x="rank_newer_faster_10" data-filter="id==fangio" data-format="int">…</span> across the table. All the drivers ranked are in
+<a class="diomedes-data" data-path="assets/data/joint/era_ranks.csv"><code>era_ranks.csv</code></a>.</p>
 ```
 
 ## Every driver
@@ -236,8 +264,9 @@ The vertical axis is reversed, so faster drivers are higher.
 <p><span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-filter="race_rows>=1 & lap_races>=1" data-format="int">…</span>
 drivers raced both before and after the end of 2020, from Räikkönen and Alonso
 to Norris and Russell. For them the shared ability is their effect in the race
-part, and the lap part adds a <b>lap deviation</b> δ<sub>l</sub>: their effect on
-laps from 2021 is the ability plus δ<sub>l</sub>. The deviations are drawn around
+part. On laps from 2021 their effect is that ability times the lap part's own pace
+scale (a given ability is worth fewer % of a lap today than of an average season's
+race), plus a <b>lap deviation</b> δ<sub>l</sub>. The deviations are drawn around
 zero (their mean here is
 <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="mean" data-x="lap_dev_mean" data-filter="race_rows>=1 & lap_races>=1">…</span>%),
 so as a group these drivers are as fast on laps as their results to 2020 say,
@@ -291,11 +320,13 @@ diomedesFigure("fig-lap-deviation", {
 <p>Most deviations are small, and most intervals include zero: for
 <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="count" data-filter="race_rows>=1 & lap_races>=1 & lap_dev_q05<=0 & lap_dev_q95>=0" data-format="int">…</span>
 of the drivers, the laps from 2021 agree with their results to 2020. The
-clearest exception is Pérez, faster on laps
-(<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_dev_mean" data-filter="id==perez">…</span>%)
-than his results to 2020 suggest; Alonso
-(<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_dev_mean" data-filter="id==alonso">…</span>%),
-Bottas, Ricciardo and, only just, Hamilton were slower, and Albon faster.</p>
+exceptions are Bottas
+(<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_dev_mean" data-filter="id==bottas">…</span>%)
+and Ricciardo
+(<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_dev_mean" data-filter="id==ricciardo">…</span>%),
+both slower on laps than their earlier results suggest. Norris
+(<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="lap_dev_mean" data-filter="id==norris">…</span>%)
+is the furthest the other way, with an interval that only just reaches zero.</p>
 ```
 
 A deviation isn't only a change in the driver. It also takes up whatever the
@@ -402,19 +433,19 @@ right were slower and lost more. What stands out:
   the pace and incident parts correlate with
   r = <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="corr" data-x="pace_part_mean" data-y="incident_part_mean" data-filter="rows>=40">…</span>.</li>
 <li><b>Rarely losing time is worth a lot.</b> Fangio,
-  Piquet, Bruce McLaren, Stewart, Lauda, Prost and Senna gain the most from it, up to
+  Piquet, Frentzen, Bruce McLaren, Lauda, Prost and Stewart gain the most from it, up to
   <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="min" data-x="incident_part_mean" data-filter="rows>=40">…</span>%.
   Verstappen's pace part
   (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="pace_part_mean" data-filter="id==max_verstappen">…</span>%)
-  is among the fastest, but his incident part is smaller
+  is the fastest, but his incident part is smaller
   (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="incident_part_mean" data-filter="id==max_verstappen">…</span>%).</li>
 <li><b>Overall, the top five are close:</b> Fangio
   (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="overall_mean" data-filter="id==fangio">…</span>%),
-  Hunt, Senna, Stewart and Clark
-  (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="overall_mean" data-filter="id==clark">…</span>%),
+  Hunt, Verstappen, Stewart and Senna
+  (<span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="overall_mean" data-filter="id==senna">…</span>%),
   with heavily overlapping intervals.</li>
 <li><b>The most incident-prone,</b> among drivers with at least 40 races, are
-  Karthikeyan, Sato, Alliot, Katayama and Latifi: their proneness costs up to
+  Karthikeyan, Glock, Sato, Katayama and Alliot: their proneness costs up to
   <span class="diomedes-stat" data-path="assets/data/joint/drivers.csv" data-stat="max" data-x="incident_part_mean" data-filter="rows>=40">…</span>%.</li>
 </ul>
 ```

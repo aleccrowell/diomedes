@@ -21,7 +21,8 @@ separate a driver from their car, and moves between teams link cars.
 The published model has two such parts: this race model on 1950–2020 and the
 lap model on 2021–2026 (see [The lap-time model](@ref)). A driver's ability
 ``a_d`` is the same in both. In the lap part a driver who also raced before 2021
-has ``a_d + \delta_d``, with a lap deviation ``\delta_d`` (see
+has ``\kappa_L a_d + \delta_d``, with a pace scale ``\kappa_L`` for the whole lap part and
+a lap deviation ``\delta_d`` (see
 [Joint race + lap model](@ref)).
 
 ## What the data can and can't tell apart
@@ -77,6 +78,13 @@ effects are meaningless even when predictions are fine.
   no car and no race level. What links them is the drivers who appear in both,
   and the shared age curve, career slopes and incident offsets. Abilities before
   and after the boundary are comparable through those drivers only.
+- **The lap part's pace scale** ``\kappa_L`` is measured by how spread out the drivers of
+  both parts are on laps against their abilities before 2021. That rests on 21 drivers, so its
+  interval is wide, and every driver who raced only from 2021 shares it: if it is off,
+  their abilities stretch or shrink together.
+- **Generations.** Adding the same amount per year to every driver's ability, and taking it out
+  of the career slopes, changes no prediction. The prior makes every generation equally
+  good on average; [If generations differ](@ref) shows how the ranking moves otherwise.
 - **The lap deviations** are identified only for drivers who raced before and after 2021: the lap
   part's data against the race part's. They are shrunk towards zero by a learned
   spread ``\tau_l``, so a driver with few laps or few race results keeps a small

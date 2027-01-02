@@ -12,8 +12,9 @@ Results to 2020 come from finishing gaps and from 2021 from laps; see
   [Chassis and engines](#Chassis-and-engines)), with an in-season trend and
   circuit slopes.
 - **2021–2026, the lap part:** every lap, in % of lap time. Each car follows a
-  race-by-race chassis walk, and its season effect is that walk's mean over the
-  car's laps, centred within the season. There's no chassis/engine split, no
+  slow drift from race to race, and its season effect is that drift's mean over the
+  car's laps, centred within the season. What a car gained or lost on one race day
+  only is a separate term, and isn't in the season effect. There's no chassis/engine split, no
   works-team term and no in-season trend in the same form.
 
 Both are a share of the time the cars took, so their scales roughly match, but
@@ -27,7 +28,7 @@ A car effect is what's left of a team's pace once its drivers' abilities are
 taken out, so a team with a very strong driver gets less of the credit. The
 clearest case is Red Bull with Max Verstappen. The model rates Verstappen the
 fastest driver since 2021, and in 2023, the season Red Bull won all but one
-race, it puts the Mercedes car ahead of the Red Bull:
+race, it puts the Red Bull car level with the Mercedes:
 
 ```@raw html
 <p>Mercedes 2023 <span class="diomedes-stat" data-path="assets/data/joint/cars.csv" data-stat="max" data-x="mean" data-filter="id==mercedes_2023">…</span>%,
@@ -339,8 +340,8 @@ In the race part (1950–2020) each car-season's effect combines four parts
 
 A walk moves a little each season, and may take a larger step after a change of
 ownership or a major rule change. The walks carry most of the variation between
-cars. The lap part, from 2021, has a chassis walk per works that moves race by
-race, and nothing else: no engine walk, works-team term or residual. Beside a
+cars. The lap part, from 2021, has a chassis walk per works that drifts race by
+race, with a scatter for each race day, and nothing else: no engine walk, works-team term or residual. Beside a
 chassis walk that already takes each season's change, only the customer engines
 could tell an engine walk apart, and in trials its scale went to zero
 ([#108](https://github.com/aleccrowell/diomedes/issues/108)). So from 2021 a

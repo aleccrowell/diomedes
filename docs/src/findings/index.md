@@ -8,7 +8,7 @@ model, fitted to every F1 race from 1950 to 2026.
 The fit has two parts, fitted together, and each covers its own seasons:
 
 - **The race part**, 1950–2020: the pace + loss model on finishing gaps from the
-  Jolpica API, with every classified finisher, lapped cars as intervals, and
+  Jolpica API, with every classified finisher (lapped cars as intervals before 1996) and
   retirements from 1996 as partial gaps.
 - **The lap part**, 2021–2026: the lap-time model on every lap (Jolpica lap
   times with reconciled pit stops), with the tyres, starts and track conditions
@@ -32,7 +32,8 @@ both parts.
 drivers raced before and after 2021, so they have race results to 2020 and laps
 from 2021. They tie the two parts together: their ability is measured mostly
 from their results, and a <b>lap deviation</b> δ<sub>l</sub> takes up how their
-pace on laps differs from it. Drivers who started in 2021 or later are placed
+pace on laps differs from it. The lap part has its own <b>pace scale</b>, because the
+same ability is worth fewer % of a lap today than of an average season's race. Drivers who started in 2021 or later are placed
 on the historical scale through them. The population age curve, each driver's
 career slope and each driver's incident-proneness offset are shared by both
 parts as well. The other
@@ -49,7 +50,7 @@ The lap deviations are on the Drivers page, under
 probability π and size λ of routine losses) are terms of the race part, so they
 end in 2020. Car-seasons to 2020 come from the race part, split into chassis,
 engine, works-team and residual parts, with in-season trends and circuit
-slopes. Car-seasons from 2021 come from the lap part: each team's chassis walk
+slopes. Car-seasons from 2021 come from the lap part: each team's form, drifting
 from race to race, with no split. Because the data and the terms change at
 2021, a step between 2020 and 2021 in a driver's or a car's line can be the
 change of method as much as a change on track.
@@ -103,8 +104,8 @@ terms for incidents, a pace scale by season, big incident losses, in-season car
 development, car-season circuit slopes, walls and rain on incidents, and
 chassis and engine walks over seasons with a works-team term (see
 [Which pace model to use](@ref)). The lap part is the lap-time model, with
-driver and car effects on every lap so that both parts measure a share of total
-time and no scale factor links them. The model is [`joint_effects`](@ref).
+one pace per driver and race on all its laps, and a pace scale of its own that puts
+the shared abilities in % of today's laps. The model is [`joint_effects`](@ref).
 
 ## Reading the numbers
 
@@ -113,7 +114,8 @@ time and no scale factor links them. The model is [`joint_effects`](@ref).
   in the data over a race distance, all else equal.
 - **Drivers** are in average-season units: in the race part the pace scale κ
   stretches or shrinks every gap in a season, and driver abilities are
-  expressed at κ = 1. Rankings use **race pace**: open-track pace (the
+  expressed at κ = 1. The lap part has one such scale for 2021–2026, so a driver's
+  **lap effect**, in % of a lap, is smaller than their ability. Rankings use **race pace**: open-track pace (the
   ability) plus the time a driver's incident proneness adds or saves in a
   reference race of the race part.
 - **2021–2026 drivers** are on the same scale as earlier ones through the
@@ -127,7 +129,7 @@ time and no scale factor links them. The model is [`joint_effects`](@ref).
 
 ## Pages
 
-- [Drivers](drivers.md): rankings with uncertainty, every driver in one
+- [Drivers](drivers.md): rankings with uncertainty and if generations differ, every driver in one
   explorable chart, the lap deviations of drivers who raced before and after
   2021, and speed against incident proneness.
 - [Driver vs car](explorer.md): every driver-season split into the driver's
