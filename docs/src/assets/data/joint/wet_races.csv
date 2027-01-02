@@ -1,18 +1,19 @@
 id,name,wet_laps,mean,sd
-2021-02,Emilia Romagna Grand Prix,341,-0.5869,0.3955
-2021-15,Russian Grand Prix,49,1.7332,0.4979
-2021-16,Turkish Grand Prix,1088,-0.1919,2.0877
-2022-04,Emilia Romagna Grand Prix,215,0.4381,0.3239
-2022-07,Monaco Grand Prix,286,-2.0246,0.3769
-2022-17,Singapore Grand Prix,466,-3.9094,0.6591
-2022-18,Japanese Grand Prix,386,-0.2062,2.1068
-2023-06,Monaco Grand Prix,416,4.5463,0.3389
-2023-13,Dutch Grand Prix,193,-0.0372,0.3293
-2024-09,Canadian Grand Prix,688,-0.1209,0.3441
-2024-12,British Grand Prix,189,1.7714,0.3305
-2024-21,São Paulo Grand Prix,923,-0.1628,2.1091
-2025-01,Australian Grand Prix,444,-0.0476,0.3522
-2025-12,British Grand Prix,344,-0.8381,0.3941
-2026-05,Canadian Grand Prix,1,-0.4559,1.1833
-2026-16,Bahrain Grand Prix in Malaysia,4,-1.281,0.6751
-2026-20,Brazilian Grand Prix,452,1.3736,0.3248
+2021-02,Emilia Romagna Grand Prix,341,0.4139,0.4232
+2021-15,Russian Grand Prix,49,0.6927,0.465
+2021-16,Turkish Grand Prix,1088,-0.0209,2.4208
+2022-04,Emilia Romagna Grand Prix,215,1.0051,0.3334
+2022-07,Monaco Grand Prix,286,-1.8841,0.3971
+2022-17,Singapore Grand Prix,344,-3.338,0.5163
+2022-18,Japanese Grand Prix,386,-0.1591,2.324
+2023-06,Monaco Grand Prix,416,4.3889,0.3954
+2023-13,Dutch Grand Prix,202,0.0073,0.3378
+2024-09,Canadian Grand Prix,686,-0.0978,0.3512
+2024-12,British Grand Prix,189,1.1307,0.331
+2024-21,São Paulo Grand Prix,905,-0.0778,2.3924
+2025-01,Australian Grand Prix,440,1.5693,0.3714
+2025-12,British Grand Prix,310,0.832,0.3672
+2025-13,Belgian Grand Prix,200,-5.1331,0.379
+2026-05,Canadian Grand Prix,1,0.1255,1.2833
+2026-16,Bahrain Grand Prix in Malaysia,4,-1.3382,0.6573
+2026-20,Brazilian Grand Prix,459,1.8835,0.3406

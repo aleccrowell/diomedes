@@ -1,21 +1,21 @@
 term,group,label,unit,mean,sd
-cond[MEDIUM],compound,MEDIUM against SOFT,% of lap time,0.1758,0.0117
-cond[HARD],compound,HARD against SOFT,% of lap time,0.2544,0.0124
-cond[INTERMEDIATE],compound,INTERMEDIATE against SOFT,% of lap time,7.8938,0.2769
-cond[WET],compound,WET against SOFT,% of lap time,12.1213,0.3561
-cond[stint·MEDIUM],stint,MEDIUM stint slope; on top of the shared curve,% per 10 laps,0.0064,0.0083
-cond[stint·HARD],stint,HARD stint slope; on top of the shared curve,% per 10 laps,-0.0351,0.0089
-cond[stint·INTERMEDIATE],stint,INTERMEDIATE stint slope; on top of the shared curve,% per 10 laps,-0.8378,0.061
-cond[stint·WET],stint,WET stint slope; on top of the shared curve,% per 10 laps,-0.8552,0.225
-cond[track_temp],pace,Track temperature (lap against race mean),% per 10 °C,0.2247,0.0187
-cond[rain],pace,Rain falling; on the peak,% of lap time,-0.2239,0.0289
-cond[κ_wet_π],shortfall,Wet tyres; on how often laps fall short,logit,1.049,0.4005
-cond[κ_wet_λ],shortfall,Wet tyres; on how far laps fall short,log,-0.6687,0.0299
-cond[κ_rain_π],shortfall,Rain falling; on how often laps fall short,logit,2.1149,0.1732
-cond[κ_rain_λ],shortfall,Rain falling; on how far laps fall short,log,0.4606,0.027
-σ,noise,Lap noise σ,% of lap time,0.4687,0.0018
-β_fp,field pace,Field-pace slope,per % of field pace,0.115,0.0025
-τ_wetd,wet skill,Spread of drivers' wet-tyre deviations,% of lap time,0.296,0.0534
-τ_wetc,wet skill,Spread of car-seasons' wet-tyre deviations,% of lap time,0.4796,0.0585
-τ_wr,wet skill,Spread of races' wet-tyre offsets,% of lap time,2.1205,0.438
-τ_rd,stint,Spread of races' own stint slopes,% per 10 laps,0.3995,0.0255
+cond[MEDIUM],compound,MEDIUM against SOFT,% of lap time,0.1922,0.0107
+cond[HARD],compound,HARD against SOFT,% of lap time,0.2657,0.0112
+cond[INTERMEDIATE],compound,INTERMEDIATE against SOFT,% of lap time,4.6319,0.2882
+cond[WET],compound,WET against SOFT,% of lap time,4.6992,0.4435
+cond[stint·MEDIUM],stint,MEDIUM stint slope; on top of the shared curve,% per 10 laps,0.0004,0.0076
+cond[stint·HARD],stint,HARD stint slope; on top of the shared curve,% per 10 laps,-0.0334,0.0081
+cond[stint·INTERMEDIATE],stint,INTERMEDIATE stint slope; on top of the shared curve,% per 10 laps,-0.3233,0.049
+cond[stint·WET],stint,WET stint slope; on top of the shared curve,% per 10 laps,1.6036,0.2685
+cond[track_temp],pace,Track temperature (lap against race mean),% per 10 °C,0.1704,0.0173
+cond[rain],pace,Rain falling; on the peak,% of lap time,-0.118,0.0253
+cond[κ_wet_π],shortfall,Wet tyres; on how often laps fall short,logit,5.9216,0.3376
+cond[κ_wet_λ],shortfall,Wet tyres; on how far laps fall short,log,-0.5107,0.0368
+cond[κ_rain_π],shortfall,Rain falling; on how often laps fall short,logit,-0.4773,0.2009
+cond[κ_rain_λ],shortfall,Rain falling; on how far laps fall short,log,0.6622,0.0346
+σ,noise,Lap noise σ,% of lap time,0.3683,0.0017
+β_fp,field pace,Field-pace slope,per % of field pace,0.4584,0.0061
+τ_wetd,wet skill,Spread of drivers' wet-tyre deviations,% of lap time,0.2489,0.0505
+τ_wetc,wet skill,Spread of car-seasons' wet-tyre deviations,% of lap time,0.5495,0.066
+τ_wr,wet skill,Spread of races' wet-tyre offsets,% of lap time,2.3896,0.4504
+τ_rd,stint,Spread of races' own stint slopes,% per 10 laps,0.3441,0.0221
