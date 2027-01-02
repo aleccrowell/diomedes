@@ -46,12 +46,12 @@ struct SelectRows <: AbstractMatrix{Float64}
 end
 Base.size(B::SelectRows) = (B.n, length(B.idx))
 Base.getindex(B::SelectRows, i::Int, j::Int) = Float64(B.idx[j] == i)
-function Base.:*(Bt::LinearAlgebra.Adjoint{Float64, SelectRows}, r::AbstractVector{Float64})
+function Base.:*(Bt::LinearAlgebra.Adjoint{Float64, SelectRows}, r::StridedVector{Float64})
     B = parent(Bt)
     length(r) == B.n || throw(DimensionMismatch("vector has $(length(r)) entries, B' $(B.n) columns"))
     return r[B.idx]
 end
-function Base.:*(B::SelectRows, v::AbstractVector{Float64})
+function Base.:*(B::SelectRows, v::StridedVector{Float64})
     length(v) == length(B.idx) || throw(DimensionMismatch("vector has $(length(v)) entries, B $(length(B.idx)) columns"))
     out = zeros(B.n)
     out[B.idx] .= v
