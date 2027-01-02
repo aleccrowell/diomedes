@@ -4,7 +4,7 @@
 #   julia --project scripts/joint_sim.jl report <seed> [chains=2]
 #
 # The covariates, calendar, tyres and traffic are the real ones; every pace, effect and loss is drawn from the model, at
-# scales near the last fit's. `check` compares the row terms (joint_terms.jl) with the model's own likelihood and stops.
+# the levels and scales of one draw of the real fit (`levels=<block>`, default chain `seed mod 4`'s last saved block). `check` compares the row terms (joint_terms.jl) with the model's own likelihood and stops.
 # Writes output/sim<seed>_truth.jls and output/sim<seed>_chain<k>_block<j>.jls.
 using Diomedes, Statistics, Printf, Random, Serialization, CSV, DataFrames
 using Accessors: @set
@@ -26,18 +26,28 @@ function cut_start(start, jm)
     return merge(start, (; values = v, Minv = m))
 end
 
-"Known values: `v`'s levels and scales, the scales new to this model set here, every effect drawn given them."
+"`v` with the levels and scales (not the standardised terms, nor what has an entry per race, driver or car) of a real draw."
+function real_levels(v, real)
+    std_term(k) = startswith(string(k), r"[uz]_|e_")
+    take(a, b) = NamedTuple(
+        k => (haskey(b, k) && !(x isa NamedTuple) && !std_term(k) && length(x) <= 14 && length(x) == length(b[k]) ? b[k] : x) for (k, x) in pairs(a)
+    )
+    return merge(take(v, real), (; race = take(v.race, real.race), lap = take(v.lap, real.lap)))
+end
+
+"Known values: `v`'s levels and scales, every effect drawn given them."
 function draw_truth(rng, v, jm)
     rm, lm, jd = jm.args.rm, jm.args.lm, jm.args.jd
     d, dr, rwk, xl, g = lm.args.d, lm.args.dr, lm.args.rw.rwk, lm.args.xl, rm.args.g
     std_(nt) = map(((k, x),) -> k => (x isa AbstractVector && startswith(string(k), r"[uz]_|e_age") ? randn(rng, length(x)) : x), collect(pairs(nt)))
     θ = merge((; std_(v)...), (; race = (; std_(v.race)...), lap = (; std_(v.lap)...)))
-    θ = merge(θ, (; τ_l = 0.25, τ_slope = 0.8, τ_inc = 0.8, a = θ.σ_a .* randn(rng, length(θ.a)), l_κ = -0.2))
+    θ = merge(θ, (; a = θ.σ_a .* randn(rng, length(θ.a))))
+    θ = @set θ.race.μ_γ = mean(θ.race.γ)                         # the races' paces are the real ones, so this is their level
     κ = D.season_pace_scale(θ.race)
     θ = @set θ.race.b_mach = θ.race.σ_mach .* κ[rm.args.cov.mach_season] .* randn(rng, length(g.machines))
     κL, nr = κ[end] * exp(θ.l_κ), length(jd.race_idx)
     al = [i <= nr ? κL * θ.a[i] + θ.τ_l * randn(rng) : κL * θ.σ_a * randn(rng) for i in jd.lap_idx]
-    l = merge(θ.lap, (; τ_dr = 0.22, τ_cw = 0.18, τ_cr = 0.07, τ_tc = fill(0.15, length(θ.lap.τ_tc))))
+    l = θ.lap
     # the cars' drift: each race's states given the race before, their mean 0 (how the model pins them)
     sd = D.race_walk_sd(l.τ_cr, l.τ_co, l.σ0_ch, l.δ_own, l.δ_reg, rwk)
     x = zeros(length(sd))
@@ -49,10 +59,9 @@ function draw_truth(rng, v, jm)
     l = merge(
         l, (;
             xt_cr = x .+ lm.args.rw.W * (al .- mean(al)), δ = l.μ_δ .+ l.τ_δ .* randn(rng, length(l.δ)),
-            lπ_r = l.a_π .+ d.race_track * l.β_track_π .+ 1.0 .* randn(rng, length(d.races)),
-            lλ_r = l.a_λ .+ d.race_track * l.β_track_λ .+ 0.4 .* randn(rng, length(d.races)), τ_rl = [1.0, 0.4],
-            κπ_r = l.κ_fp[1] .+ 0.4 .* randn(rng, length(d.races)), κλ_r = l.κ_fp[2] .+ 0.1 .* randn(rng, length(d.races)),
-            τ_κr = [0.4, 0.1], a_πi = -1.46, a_λi = -1.7,      # incidents: ~19% of driver-races, one size
+            lπ_r = l.a_π .+ d.race_track * l.β_track_π .+ l.τ_rl[1] .* randn(rng, length(d.races)),
+            lλ_r = l.a_λ .+ d.race_track * l.β_track_λ .+ l.τ_rl[2] .* randn(rng, length(d.races)),
+            κπ_r = l.κ_fp[1] .+ l.τ_κr[1] .* randn(rng, length(d.races)), κλ_r = l.κ_fp[2] .+ l.τ_κr[2] .* randn(rng, length(d.races)),
             ν_x = l.μ_x[xl.gt] .+ l.τ_x[xl.gt] .* randn(rng, length(xl.gt)),
         )
     )
@@ -98,7 +107,17 @@ function setup()
     jm = joint_effects(R.rm, L.lm, JointDrivers(R.g, L.d); dev = :scaled)
     v, _ = joint_carry(cut_start(deserialize("output/start_chain1.jls"), jm), jm)
     rng = Xoshiro(seed)
-    θ = draw_truth(rng, v, jm)
+    lev = opt("levels", "")
+    if lev == ""
+        fs = filter(f -> occursin(Regex("^\\Q$(joint_tag())\\E.*_chain$(seed % 4 + 1)_block\\d+\\.jls\$"), f), readdir("output"))
+        lev = joinpath("output", argmax(f -> parse(Int, match(r"block(\d+)", f)[1]), fs))
+    end
+    ch = D.block_chain(lev)
+    println("levels and scales: the last draw of $lev")
+    θ = draw_truth(rng, real_levels(v, nest_draw(D.draw_params(ch, size(ch[:σ_a], 1)))), jm)
+    for k in (:σ_a, :τ_l, :τ_slope, :τ_inc, :l_κ); println("  $k ", round(θ[k]; digits = 3)); end
+    for k in (:τ_rl, :τ_κr, :a_πi, :a_λi, :τ_dr, :τ_cw, :τ_cr, :β_track_π, :κ_fp, :σ_x, :g1); println("  lap.$k ", round.(θ.lap[k]; digits = 3)); end
+    println("  races' loss shares ", sort(round.(1 ./ (1 .+ exp.(-θ.lap.lπ_r)); digits = 2)))
     return θ, simulate_joint(rng, θ, jm)
 end
 
@@ -153,7 +172,8 @@ elseif action == "report"
     cen(x) = x .- mean(x)
     covers("race drivers", t -> cen(t.a)); covers("lap drivers", t -> cen(t.a_l)); covers("driver-races", t -> cen(t.lap.t_dr))
     covers("cars' drift", t -> last(lap_race_means(t, js))); covers("race cars", t -> t.race.b_mach)
-    covers("races' loss share", t -> t.lap.lπ_r); covers("races' loss size", t -> t.lap.lλ_r)
+    covers("races' loss share, 0-1", t -> 1 ./ (1 .+ exp.(-t.lap.lπ_r)))
+    covers("races' loss share, logit", t -> t.lap.lπ_r); covers("races' loss size", t -> t.lap.lλ_r)
     covers("loss share by field pace", t -> t.lap.κπ_r); covers("loss size by field pace", t -> t.lap.κλ_r)
     covers("traffic by circuit", t -> D.traffic_circuit_devs(t.lap.τ_tc, t.lap.u_tc, length(js.args.lm.args.ctx.tcirc)))
 else
