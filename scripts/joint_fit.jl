@@ -6,7 +6,7 @@
 #
 # The model is `joint_race_model()` and `joint_lap_model()` (joint_setup.jl) with `dev = :scaled`: the race part on
 # 1950-2020, the lap part on every lap of 2021-2026, one ability per driver across both and a pace scale for the lap part.
-# Options of the model (on by default, but for onesize) are part of the fit's name (`joint_tag`): tcirc, driverrace, x170, alllaps, raceloss, racekappa, onesize.
+# Options of the model (on by default) are part of the fit's name (`joint_tag`): tcirc, driverrace, x170, alllaps, raceloss, racekappa, onesize.
 # An unknown option is an error: before #210 one was ignored, and the fit silently was another model's.
 #
 # Chain k starts from `start` (default output/start_chain<k>.jls): the last draw, metric and step size of a chain of an
@@ -29,7 +29,7 @@ opt(k, d) = (i = findfirst(a -> startswith(a, k * "="), ARGS); i === nothing ? d
 flag(k, d = "true") = (v = opt(k, d); v in ("true", "false") || error("$k=$v: true or false"); v == "true")
 args = filter(a -> !occursin('=', a) && a != "dry", ARGS)
 action = get(args, 1, "bench")
-const MODEL = (; tcirc = flag("tcirc"), driverrace = flag("driverrace"), x170 = flag("x170"), alllaps = flag("alllaps"), raceloss = flag("raceloss"), racekappa = flag("racekappa"), onesize = flag("onesize", "false"))
+const MODEL = (; tcirc = flag("tcirc"), driverrace = flag("driverrace"), x170 = flag("x170"), alllaps = flag("alllaps"), raceloss = flag("raceloss"), racekappa = flag("racekappa"), onesize = flag("onesize"))
 tag = joint_tag(; MODEL...) * opt("tag", "")
 
 function joint()

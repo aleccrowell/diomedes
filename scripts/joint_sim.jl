@@ -52,7 +52,7 @@ function draw_truth(rng, v, jm)
             lπ_r = l.a_π .+ d.race_track * l.β_track_π .+ 1.0 .* randn(rng, length(d.races)),
             lλ_r = l.a_λ .+ d.race_track * l.β_track_λ .+ 0.4 .* randn(rng, length(d.races)), τ_rl = [1.0, 0.4],
             κπ_r = l.κ_fp[1] .+ 0.4 .* randn(rng, length(d.races)), κλ_r = l.κ_fp[2] .+ 0.1 .* randn(rng, length(d.races)),
-            τ_κr = [0.4, 0.1],
+            τ_κr = [0.4, 0.1], a_πi = -1.46, a_λi = -1.7,      # incidents: ~19% of driver-races, one size
             ν_x = l.μ_x[xl.gt] .+ l.τ_x[xl.gt] .* randn(rng, length(xl.gt)),
         )
     )
@@ -90,7 +90,7 @@ end
 function setup()
     y0, y1 = split(opt("race", "2010-2020"), "-")
     l0, l1 = parse.(Int, split(opt("laps", "2021") * "-" * opt("laps", "2021"), "-"))[[1, end]]
-    f = "output/sim_setup_kr_$(y0)_$(y1)_$(l0)_$(l1).jls"
+    f = "output/sim_setup_one_$(y0)_$(y1)_$(l0)_$(l1).jls"
     if !isfile(f)
         serialize(f, (joint_race_model(; mode = "jolpica$y0-$y1+partial"), joint_lap_model(; seasons = l0:l1)))
     end

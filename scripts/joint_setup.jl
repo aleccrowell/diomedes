@@ -9,7 +9,7 @@ const JOINT_LAP_SEASONS = 2021:2026
 "The joint fit's tag for these options (output/<tag>_chain<k>_block<j>.jls)."
 joint_tag(;
     dev::Symbol = :scaled, alllaps::Bool = true, x170::Bool = true, tcirc::Bool = true, driverrace::Bool = true,
-    raceloss::Bool = true, racekappa::Bool = true, onesize::Bool = false, probe::Bool = false
+    raceloss::Bool = true, racekappa::Bool = true, onesize::Bool = true, probe::Bool = false
 ) =
     "joint_" * JOINT_RACE_MODEL * "_inc" * (dev === :lap ? "_lapdev" : dev === :scaled ? "_scaled" : "") *
     (alllaps ? "" : "_cleanlaps") * (x170 ? "_x170" : "") * (tcirc ? "_tcirc" : "") * (driverrace ? "_dr" : "") * (raceloss ? "_rl" : "") * (racekappa ? "_kr" : "") * (onesize ? "_one" : "") *
@@ -38,7 +38,7 @@ fit had it (for warm-start metrics); `res` the results (names), `cnd` the condit
 """
 function joint_lap_model(;
         alllaps::Bool = true, x170::Bool = true, tcirc::Bool = true, driverrace::Bool = true, raceloss::Bool = true,
-        racekappa::Bool = true, onesize::Bool = false, seasons = JOINT_LAP_SEASONS
+        racekappa::Bool = true, onesize::Bool = true, seasons = JOINT_LAP_SEASONS
     )
     jol = JolpicaF1()
     ss = collect(seasons)

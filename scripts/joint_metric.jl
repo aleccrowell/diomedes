@@ -30,7 +30,7 @@ idx = reduce(vcat, [collect(vr[q]) for q in sort!(filter(q -> occursin(BLOCK, q)
 const OLD = action == "raceloss"
 const OLDK = action in ("raceloss", "racekappa")          # draws of the model before each race's slopes on the field pace
 const SUFFIX = action == "racekappa" ? "_trial" : ONE ? "_trial2" : ""
-file(k, j) = joinpath(dir, "$(joint_tag(; raceloss = !OLD, racekappa = !OLDK))$(SUFFIX)_chain$(k)_block$j.jls")
+file(k, j) = joinpath(dir, "$(joint_tag(; raceloss = !OLD, racekappa = !OLDK, onesize = false))$(SUFFIX)_chain$(k)_block$j.jls")
 linked(θ) = Float64.(last(DP.init!!(jm, DP.VarInfo(jm), Turing.InitFromParams(nest_draw(θ)), DP.LinkAll()))[:])
 if action == "curve"
     k, j = parse.(Int, ARGS[3:4])
