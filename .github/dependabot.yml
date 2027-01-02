@@ -13,6 +13,14 @@ updates:
         patterns: ["Turing", "AdvancedHMC", "ReverseDiff", "ChainRulesCore", "ADTypes", "Distributions", "MCMCDiagnosticTools", "PosteriorStats"]
       other-julia:
         patterns: ["*"]
+    # Releases that another dependency doesn't support yet. Without these entries Dependabot
+    # adds them to [compat], and the tests, which install the newest version allowed there on
+    # its branches, can't resolve. Remove an entry once its condition is met.
+    ignore:
+      - dependency-name: "AdvancedHMC"      # until Turing supports 0.9
+        versions: [">= 0.9"]
+      - dependency-name: "CSV"              # until JSON3 (deprecated) is replaced: it holds Parsers at 2
+        versions: [">= 1"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
